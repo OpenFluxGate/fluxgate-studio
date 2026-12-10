@@ -46,6 +46,9 @@ fluxgate:
       cache-ttl: 10s
       query-timeout: 5s
       key-transforms: none,sha256
+    live:
+      enabled: ${STUDIO_LIVE_ENABLED:true}
+      fingerprint-secret: ${STUDIO_LIVE_FINGERPRINT_SECRET:}
     audit:
       collection: ${STUDIO_AUDIT_COLLECTION:studio_audit_log}
       # Opt in only after reviewing the collection, retention policy, and backup.

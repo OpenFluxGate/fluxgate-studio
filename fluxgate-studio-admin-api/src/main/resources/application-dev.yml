@@ -13,6 +13,8 @@
 # Never activate this profile in a deployment. See the production checklist in the repository README.
 fluxgate:
   studio:
+    live:
+      fingerprint-secret: ${STUDIO_LIVE_FINGERPRINT_SECRET:local-development-only-live-fingerprint-secret}
     security:
       validate-audience: ${STUDIO_JWT_VALIDATE_AUDIENCE:false}
       public-api-docs: ${STUDIO_PUBLIC_API_DOCS:true}

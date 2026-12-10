@@ -1,0 +1,11 @@
+# Studio admin API
+
+See the repository README for authentication and local startup. `GET /api/monitoring/live` requires READER access and the Overview menu permission. It returns masked values for all roles and caches one shared live response for two seconds.
+
+Live aggregation is enabled by default. Set `STUDIO_LIVE_FINGERPRINT_SECRET` to a private, randomly generated value of at least 32 characters in production. It binds to `fluxgate.studio.live.fingerprint-secret`. Startup fails if live aggregation is enabled without a suitable secret. Supply the same secret to every Studio instance. Do not log or commit it. To disable the feature, set `STUDIO_LIVE_ENABLED=false`.
+
+The `dev` profile supplies the clearly local value `local-development-only-live-fingerprint-secret`; startup rejects this known value unless `dev` is an active profile, even when it is explicitly supplied through configuration. Never enable that profile in production. Rotating the secret changes fingerprints. Retained windows must expire or be cleared before correlating clients across a rotation.
+
+The API reads existing events but writes only masked labels and HMAC fingerprints to `studio_live_rollup`. Live fingerprints include the normalized rule set and rule id, so matching ids in different sets remain separate limiter buckets. Instance is excluded so the same bucket can aggregate across instances. The exact canonical input and test vectors are in the shared window contract. This correction changes fingerprints; clear old windows or wait out their 24 hour retention before mixing producer versions. It recomputes the last three closed five second windows, using replacement `$merge` writes and a 24 hour TTL. MongoDB 6.0 or later is required for the database aggregation `$documents` stage. The runtime database user needs read access to events and read, aggregate, index creation and write access to the new collection. Index creation failure is a startup error for this feature, so its retention cannot silently be omitted.
+
+See [the shared window contract](../docs/live-rollup-window.md) for source selection, caps, endpoint normalization, privacy boundaries, late writes, event queue loss and the future starter producer. Live decisions are recorded events, not an offered load measurement. Existing raw key lookup and audit endpoints are outside this feature.
