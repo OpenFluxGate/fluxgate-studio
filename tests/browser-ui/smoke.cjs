@@ -14,6 +14,10 @@ const secret = randomBytes(32).toString('hex');
 const results = [];
 const failures = [];
 const browserDiagnostics = [];
+const privateEndpointChecks = [];
+const privatePaths = ['/api/monitoring/live', '/api/monitoring/top-rejected-private'];
+const maskedClient = {k: 'ip#0123456789abcdef01234567', kind: 'ip', label: 'ip:masked'};
+const maskedRanking = {ruleSetId: 'qa-fixture', key: 'user:ma****ed', k: 'user#89abcdef0123456789abcdef', masked: true};
 let server;
 let browser;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -31,6 +35,19 @@ function fixture(path, params, mode, admin) {
   if (path === '/api/settings/menus' && admin) return {version: 0, admin: ['overview', 'rules', 'keys', 'events', 'audit', 'settings'], user: ['overview', 'rules', 'settings']};
   if (path === '/api/monitoring/timeseries') return {window: '5m', from, to, bucketMillis: 60000, buckets};
   if (path === '/api/monitoring/overview') return {window: '5m', from, to, total, rejected, rejectRate: total ? rejected / total : 0, ruleSets: [set]};
+  if (path === '/api/monitoring/live') {
+    const serverTime = Date.now();
+    const windowStart = Math.floor(serverTime / 5000) * 5000 - 5000;
+    return {serverTime, windowMillis: 5000, windows: mode === 'empty' ? [] : [{
+      source: 'events', instance: 'synthetic-events', ruleSetId: 'qa-fixture', windowStart, windowMillis: 5000,
+      allowed: 20, rejected: 2,
+      keys: [{...maskedClient, allowed: 20, rejected: 2, minRemaining: 0, capacity: 30}],
+      others: {allowed: 0, rejected: 0},
+      endpoints: [{path: '/api/{segment}', method: 'GET', allowed: 20, rejected: 2}],
+      samples: [{timestamp: windowStart + 1000, k: maskedClient.k, kind: maskedClient.kind, allowed: false, remainingTokens: 0, capacity: 30}],
+    }]};
+  }
+  if (path === '/api/monitoring/top-rejected-private') return mode === 'empty' ? [] : [{...maskedRanking, rejected: 2, lastRejectedAt: to - 1000}];
   if (path === '/api/monitoring/top-rejected') return mode === 'empty' ? [] : [{ruleSetId: 'qa-fixture', key: admin ? 'synthetic-key-not-a-real-user' : 'synthetic***', masked: !admin, rejected: 2, lastRejectedAt: to - 1000}];
   if (path === '/api/dashboard/stats') return {totalRules: 1, activeRules: 1, disabledRules: 0, totalRuleSets: 1, lastUpdated: new Date(to).toISOString()};
   if (path === '/api/rules') return params.has('page') ? {...emptyPage, content: [rule], totalElements: 1} : [rule];
@@ -66,8 +83,10 @@ async function contextFor(width, locale, theme, admin = true, timezoneId) {
     if (location.origin === allowedOrigin) localStorage.setItem('studio-color-mode', mode);
   }, {mode: theme, allowedOrigin: origin});
   let mode = 'normal';
+  let privateFailure = null;
   const unexpected = [];
   const eventRequests = [];
+  const privateRequests = [];
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) { unexpected.push('External request: '+url.origin); await route.abort(); return; }
@@ -76,13 +95,19 @@ async function contextFor(width, locale, theme, admin = true, timezoneId) {
       const path = url.pathname.slice('/api/proxy'.length);
       if (path === '/api/events') eventRequests.push(Object.fromEntries(url.searchParams));
       if (route.request().method() !== 'GET') { unexpected.push('Unexpected write: '+path);await route.fulfill({status: 405,json:{message:'No writes in visual QA'}});return; }
+      if (privatePaths.includes(path)) privateRequests.push({path, outcome: privateFailure?.path === path ? privateFailure.outcome : mode});
+      if (privateFailure?.path === path) {
+        if (privateFailure.outcome === 'network') await route.abort('failed');
+        else await route.fulfill({status: privateFailure.outcome, json: {message: privateFailure.outcome === 503 ? 'Live rollup is warming up' : 'Not found'}});
+        return;
+      }
       if ((mode === 'error' && path !== '/api/me') || (mode === 'counts-error' && path === '/api/monitoring/overview')) {await route.fulfill({status:path === '/api/events' ? 500 : 503,json:{message:'Synthetic QA failure'}});return;}
       try {await route.fulfill({json:fixture(path,url.searchParams,mode,admin)});} catch(error) {unexpected.push(error.message);await route.fulfill({status:500,json:{message:error.message}});}
       return;
     }
     await route.continue();
   });
-  return {context, setMode: value => {mode=value;}, unexpected, eventRequests};
+  return {context, setMode: value => {mode=value;}, setPrivateFailure: value => {privateFailure=value;}, unexpected, eventRequests, privateRequests};
 }
 async function capture(page, name) {
   await page.evaluate(() => {
@@ -153,6 +178,42 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       assert.deepEqual(f.unexpected,[]);
     }finally{await f.context.close();}
   });
+  for (const path of privatePaths) for (const outcome of [404, 503, 'network']) for (const admin of [true, false]) for (const theme of ['light', 'dark']) {
+    const name = 'private-' + path.split('/').pop() + '-' + outcome + '-' + (admin ? 'admin' : 'viewer') + '-' + theme;
+    await scenario(name, async () => {
+      const f = await contextFor(admin ? 1280 : 390, 'en', theme, admin);
+      const errors = [];
+      try {
+        f.setPrivateFailure({path, outcome});
+        const page = await f.context.newPage();
+        page.on('pageerror', error => errors.push(error.message));
+        await page.goto(origin + '/overview?refresh=off', {waitUntil: 'networkidle'});
+        const live = page.locator('section[aria-labelledby="row-live"]');
+        const ranking = page.locator('[data-panel]').filter({has: page.getByRole('heading', {name: 'Most rejected keys', exact: true})});
+        const failed = path === privatePaths[0] ? live : ranking;
+        await failed.getByText('Could not load this panel.', {exact: true}).first().waitFor();
+        await page.locator('.uplot canvas').first().waitFor();
+        if (path === privatePaths[0]) await ranking.getByText(maskedRanking.key, {exact: false}).waitFor();
+        else await live.locator('canvas').first().waitFor();
+        assert.ok(f.privateRequests.some(request => request.path === path && request.outcome === outcome), 'Failure was not exercised');
+        assert.ok(f.privateRequests.some(request => request.path !== path && request.outcome === 'normal'), 'Independent private endpoint was not exercised');
+        assert.equal(await page.locator('[data-chart-load-error]').count(), 0, 'Private endpoint failure escaped its panel');
+        assert.equal(await page.locator('#main h1').count(), 1);
+        assert.deepEqual(errors, [], 'Private endpoint failure caused a page exception');
+        await capture(page, name + '-error');
+        f.setPrivateFailure(null);
+        await failed.getByRole('button', {name: 'Retry', exact: true}).first().click();
+        await failed.getByText('Could not load this panel.', {exact: true}).first().waitFor({state: 'hidden'});
+        await live.locator('canvas').first().waitFor();
+        await ranking.getByText(maskedRanking.key, {exact: false}).waitFor();
+        assert.ok(f.privateRequests.some(request => request.path === path && request.outcome === 'normal'), 'Retry did not recover the failed endpoint');
+        assert.deepEqual(errors, []);
+        assert.deepEqual(f.unexpected, []);
+        await capture(page, name + '-recovered');
+        privateEndpointChecks.push({name, path, outcome, admin, theme, requests: f.privateRequests, pageErrors: errors, recovered: true});
+      } finally { await f.context.close(); }
+    });
+  }
   await scenario('tooltip-viewport-and-focus',async()=>{
     for(const width of [360,1280]){
       const f=await contextFor(width,'en','dark');
@@ -384,7 +445,7 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
   });
 })().catch(e=>failures.push({name:'harness',error:e.stack})).finally(async()=>{
   if(browser)await browser.close();if(server)server.kill('SIGTERM');
-  await writeFile(output+'/report.json',JSON.stringify({synthetic:true,playwright:playwrightVersion,results,failures,browserDiagnostics,limitations:['No real backend, auth provider or production data','No manual visual judgement or WCAG certification','Rule create/edit writes use an in-memory browser fixture']},null,2));
+  await writeFile(output+'/report.json',JSON.stringify({synthetic:true,playwright:playwrightVersion,results,failures,browserDiagnostics,privateEndpointChecks,limitations:['No real backend, auth provider or production data','No manual visual judgement or WCAG certification','Rule create/edit writes use an in-memory browser fixture']},null,2));
   console.log('Captured',results.length,'views; failures:',failures.length);process.exitCode=failures.length?1:0;
 });
 
