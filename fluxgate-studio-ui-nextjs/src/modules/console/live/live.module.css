@@ -1,0 +1,475 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-left: auto;
+}
+
+.label {
+  font-size: 11px;
+  color: var(--c-muted);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--n-red);
+  background: color-mix(in srgb, var(--n-red) 14%, transparent);
+}
+
+.chip i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 1280px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wide {
+    grid-column: span 2;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel header h2::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--n-a);
+  box-shadow: 0 0 8px var(--n-a);
+  vertical-align: 1px;
+}
+
+.body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.wrap {
+  position: relative;
+  flex: 1 0 auto;
+  margin: 0 10px;
+  border-radius: 6px;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--n-a) 13%, transparent) 1px,
+    transparent 1.3px
+  );
+  background-size: 22px 22px;
+}
+
+.wrap canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 6px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--c-line);
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+.foot b {
+  color: var(--c-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.foot .rejected b,
+.rejected {
+  color: var(--n-red);
+}
+
+.mode {
+  margin-left: auto;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-radius: 2px;
+  background: var(--n-a);
+  box-shadow: 0 0 6px var(--n-a);
+}
+
+.swatch.red {
+  background: var(--n-red);
+  box-shadow: 0 0 6px var(--n-red);
+}
+
+.note {
+  margin: 0 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--c-line-strong);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--c-fg2);
+}
+
+.alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--n-red) 60%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--n-red) 12%, var(--c-panel));
+  font-size: 12.5px;
+  color: var(--c-fg);
+}
+
+.alert b {
+  color: var(--n-red);
+}
+
+.alertDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--n-red);
+  box-shadow: 0 0 10px var(--n-red);
+  animation: blink 0.9s ease-in-out infinite;
+}
+
+.breach {
+  border-color: var(--n-red) !important;
+  animation: breach 1.2s ease-out infinite;
+}
+
+@keyframes breach {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--n-red) 55%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+
+.edge {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--n-red) 75%, transparent),
+    inset 0 0 70px color-mix(in srgb, var(--n-red) 42%, transparent);
+  animation: edge 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes edge {
+  from {
+    opacity: 0.35;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.legendTitle {
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-fg2);
+}
+
+.legendHint {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--c-faint);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 99px;
+  background: var(--c-panel);
+  font-size: 12px;
+  color: var(--c-fg2);
+}
+
+.item i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sw);
+  box-shadow: 0 0 8px var(--sw);
+}
+
+.item b {
+  font-weight: 600;
+  color: var(--c-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.item em {
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  color: var(--n-red);
+}
+
+.item.hot {
+  border-color: var(--n-red);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--n-red) 40%, transparent);
+}
+
+.item.hot i {
+  background: var(--n-red);
+  box-shadow: 0 0 8px var(--n-red);
+}
+
+.item[aria-pressed='true'] {
+  border-color: var(--sw);
+  background: color-mix(in srgb, var(--sw) 14%, var(--c-panel));
+}
+
+.segment {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 4px;
+  background: var(--c-panel2);
+}
+
+.segment button {
+  height: 100%;
+  padding: 0 9px;
+  border-radius: 3px;
+  font-size: 11.5px;
+  color: var(--c-fg2);
+}
+
+.segment button:hover:not(:disabled) {
+  background: var(--c-line);
+  color: var(--c-fg);
+}
+
+.segment button[aria-pressed='true'] {
+  background: var(--c-primary);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.segment button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.selection {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+/* One shot touches on the rest of the Overview. */
+.pulseDot {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--c-ok);
+  vertical-align: 0;
+}
+
+.pulseDot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: ripple 2s ease-out infinite;
+}
+
+@keyframes ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+.flashA {
+  animation: flashA 2s ease-out;
+}
+
+.flashB {
+  animation: flashB 2s ease-out;
+}
+
+@keyframes flashA {
+  0%,
+  25% {
+    background-color: color-mix(in srgb, var(--n-red) 18%, transparent);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes flashB {
+  0%,
+  25% {
+    background-color: color-mix(in srgb, var(--n-red) 18%, transparent);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+.ringWarnA,
+.ringWarnB {
+  --ring: color-mix(in srgb, var(--c-warning) 60%, transparent);
+}
+
+.ringBadA,
+.ringBadB {
+  --ring: color-mix(in srgb, var(--c-s2) 60%, transparent);
+}
+
+.ringWarnA,
+.ringBadA {
+  animation: ringA 1.1s ease-out 3;
+}
+
+.ringWarnB,
+.ringBadB {
+  animation: ringB 1.1s ease-out 3;
+}
+
+@keyframes ringA {
+  from {
+    box-shadow: 0 0 0 0 var(--ring);
+  }
+
+  to {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+@keyframes ringB {
+  from {
+    box-shadow: 0 0 0 0 var(--ring);
+  }
+
+  to {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+/* Motion off stops every loop, a breach then shows as a still ring. */
+:global([data-motion='off']) .chip i,
+:global([data-motion='off']) .alertDot,
+:global([data-motion='off']) .pulseDot::after {
+  animation: none;
+}
+
+:global([data-live-running='false']) .chip i,
+:global([data-live-running='false']) .alertDot,
+:global([data-live-running='false']) .breach,
+:global([data-live-running='false']) .edge {
+  animation-play-state: paused;
+}
+
+:global([data-motion='off']) .edge {
+  animation: none;
+  opacity: 0.8;
+}
+
+:global([data-motion='off']) .breach,
+:global([data-motion='calm']) .breach {
+  animation: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--n-red) 55%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breach {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--n-red) 55%, transparent);
+  }
+
+  .edge {
+    opacity: 0.8;
+  }
+}
+
+.timeline {
+  grid-column: 1 / -1;
+}

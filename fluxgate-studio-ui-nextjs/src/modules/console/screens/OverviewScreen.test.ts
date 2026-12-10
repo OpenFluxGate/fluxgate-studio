@@ -39,6 +39,7 @@ vi.mock('../useLive', () => ({
           },
           {
             key: 'masked***',
+            k: 'user#0123456789abcdef01234567',
             masked: true,
             ruleSetId: 'masked-set',
             rejected: 3,
@@ -78,7 +79,8 @@ beforeEach(() => {
 
 describe('Overview cross-menu permissions', () => {
   it('removes audit fetches and excludes an unmasked cached row from the table and export data', () => {
-    expect(render()).toContain(state.privateKey);
+    expect(render()).not.toContain(state.privateKey);
+    expect(render()).not.toContain('/keys?value=');
     expect(state.keys.some((key) => key?.startsWith('notes:'))).toBe(true);
     const highScope = state.keys.find((key) => key?.startsWith('top:'));
 
@@ -89,6 +91,8 @@ describe('Overview cross-menu permissions', () => {
     expect(html).not.toContain('private-set');
     expect(html).toContain('masked***');
     expect(state.keys.some((key) => key?.startsWith('notes:'))).toBe(false);
-    expect(state.keys.find((key) => key?.startsWith('top:'))).not.toEqual(highScope);
+    expect(state.keys.find((key) => key?.startsWith('top:'))).toEqual(highScope);
+    expect(html).toContain('012345');
+    expect(html).toContain('user#0123456789abcdef01234567');
   });
 });
