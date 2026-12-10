@@ -469,3 +469,7 @@
     opacity: 0.8;
   }
 }
+
+.timeline {
+  grid-column: 1 / -1;
+}

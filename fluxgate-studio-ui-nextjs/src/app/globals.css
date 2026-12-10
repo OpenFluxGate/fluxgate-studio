@@ -260,6 +260,7 @@ p {
 }
 
 :root.studio-neon[data-theme='light'] {
+  --c-faint: #626870;
   --c-bg: #eef1f8;
   --c-panel2: #f1f4fa;
   --c-line: #d9deea;
@@ -294,6 +295,7 @@ p {
 @media (prefers-color-scheme: light) {
   :root.studio-neon:not([data-theme]) {
     --c-bg: #eef1f8;
+    --c-faint: #626870;
     --c-panel2: #f1f4fa;
     --c-line: #d9deea;
     --n-glow-a: #0e74901a;

@@ -8,6 +8,7 @@ import {
   type CreateRuleRequest,
   exportRules,
   fetchAudit,
+  fetchPrivateTopRejected,
   fetchTimeseries,
   fetchTopRejected,
   importRules,
@@ -148,6 +149,15 @@ describe('console API', () => {
       transform: 'none',
       window: '24h',
     });
+  });
+
+  it('uses the private rejected key endpoint for Overview', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('[]', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await fetchPrivateTopRejected({ window: '24h' }, 5, 'checkout api');
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/proxy/api/monitoring/top-rejected-private?window=24h&limit=5&ruleSetId=checkout+api'
+    );
   });
 
   it('builds monitoring query strings', async () => {

@@ -2,23 +2,11 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  type ApiDecisionEvent,
-  fetchDecisionEvents,
-  fetchOverview,
-  fetchRules,
-  fetchTimeseries,
-} from '@/lib/api';
+import { fetchLiveTraffic } from '@/lib/api';
 import { formatBucket, formatPercent } from '@/lib/format';
 import { type MessageKey } from '@/lib/i18n';
-import {
-  aggregateFeed,
-  breaches,
-  type LiveFeed,
-  rateOf,
-  ruleCapacities,
-  topRuleSets,
-} from '@/lib/liveFeed';
+import { breaches, rateOf } from '@/lib/liveFeed';
+import { liveTrafficFeed } from '@/lib/liveTrafficFeed';
 import { useTheme } from '@/modules/admin';
 
 import { useI18n } from '../I18nProvider';
@@ -39,25 +27,7 @@ import { useOnScreen, usePageVisible, useReducedMotion } from './motion';
 import styles from './live.module.css';
 
 export const LIVE_POLL = 5_000;
-const SAMPLE_KEEP = 70_000;
 const MOTIONS: Motion[] = ['off', 'calm', 'lively'];
-
-// Samples are merged across polls, the event endpoint returns the newest page only.
-const sampleBuffer = new Map<string, ApiDecisionEvent>();
-
-async function fetchSamples(): Promise<ApiDecisionEvent[]> {
-  const now = Date.now();
-  const range = { from: now - SAMPLE_KEEP, to: now + 1 };
-  const [all, rejected] = await Promise.all([
-    fetchDecisionEvents({ ...range, limit: 100 }),
-    fetchDecisionEvents({ ...range, limit: 50, outcome: 'REJECT' }),
-  ]);
-  for (const item of [...all.items, ...rejected.items]) sampleBuffer.set(item.id, item);
-  for (const [id, item] of sampleBuffer) {
-    if (item.occurredAt < now - SAMPLE_KEEP) sampleBuffer.delete(id);
-  }
-  return [...sampleBuffer.values()].sort((a, b) => a.occurredAt - b.occurredAt);
-}
 
 const fixed = (value: number) => value.toFixed(value < 10 ? 1 : 0);
 
@@ -124,66 +94,16 @@ function Segment<T extends string>({
 export function LiveTraffic({
   motion,
   onMotion,
-  canSample,
-  canReadRules,
 }: {
   motion: Motion;
   onMotion: (motion: Motion) => void;
-  /** The viewer may read the decision event sample. */
-  canSample: boolean;
-  /** The viewer may read rules, which give each sample its height. */
-  canReadRules: boolean;
 }) {
   const { t, locale } = useI18n();
   const { resolved } = useTheme();
   const now = useNow();
-
-  const overview = useLive('live:overview', () => fetchOverview({ window: '5m' }), LIVE_POLL);
-  const ruleSets = useMemo(() => topRuleSets(overview.data), [overview.data]);
-  const series = useLive('live:series', () => fetchTimeseries({ window: '5m' }), LIVE_POLL);
-  const bySet = useLive(
-    ruleSets.length ? `live:sets:${ruleSets.join('\u0000')}` : null,
-    () =>
-      Promise.all(
-        ruleSets.map(async (ruleSetId) => ({
-          ruleSetId,
-          series: await fetchTimeseries({ window: '5m' }, ruleSetId),
-        }))
-      ),
-    LIVE_POLL
-  );
-  const events = useLive(canSample ? 'live:events' : null, fetchSamples, LIVE_POLL);
-  const rules = useLive(
-    canSample && canReadRules ? 'live:rules' : null,
-    () => fetchRules(),
-    60_000
-  );
-
-  const capacities = useMemo(() => ruleCapacities(rules.data ?? []), [rules.data]);
-  const waitingForSets = ruleSets.length > 0 && !bySet.data;
-  const feed: LiveFeed | null = useMemo(
-    () =>
-      waitingForSets
-        ? null
-        : aggregateFeed({
-            total: series.data,
-            bySet: bySet.data,
-            ruleSets,
-            events: canSample ? (events.data ?? []) : null,
-            capacities,
-            updatedAt: series.updatedAt ?? 0,
-          }),
-    [
-      waitingForSets,
-      series.data,
-      bySet.data,
-      ruleSets,
-      canSample,
-      events.data,
-      capacities,
-      series.updatedAt,
-    ]
-  );
+  const [grouping, setGrouping] = useState<'set' | 'client'>('client');
+  const live = useLive('live:traffic', fetchLiveTraffic, LIVE_POLL);
+  const feed = useMemo(() => liveTrafficFeed(live.data, grouping), [live.data, grouping]);
 
   const labels: EngineLabels = useMemo(
     () => ({
@@ -252,15 +172,13 @@ export function LiveTraffic({
     pickedBySet.set(sample.ruleSetId, (pickedBySet.get(sample.ruleSetId) ?? 0) + 1);
   }
 
-  const error = series.error ?? overview.error ?? bySet.error;
+  const error = live.error;
   const state: PanelState = {
     loading: !feed && !error,
     error: feed ? undefined : error,
     staleError: feed ? error : undefined,
     onRetry: () => {
-      void overview.mutate();
-      void series.mutate();
-      void bySet.mutate();
+      void live.mutate();
     },
   };
   const modeText = running
@@ -287,17 +205,19 @@ export function LiveTraffic({
           <span className={styles.label}>{t('live.groupBy')}</span>
           <Segment
             label={t('live.groupBy')}
-            value="set"
+            value={grouping}
             options={[
               { value: 'set', label: t('live.group.set') },
               {
                 value: 'client',
                 label: t('live.group.client'),
-                disabled: true,
-                title: t('live.clientLater'),
               },
             ]}
-            onChange={() => undefined}
+            onChange={(value) => {
+              setGrouping(value);
+              setFocus(null);
+              setHover(null);
+            }}
           />
           <span className={styles.label} title={t('live.motionHelp')}>
             {t('live.motion')}
@@ -318,7 +238,9 @@ export function LiveTraffic({
         <div className={styles.alert} role="status" aria-live="polite">
           <span className={styles.alertDot} aria-hidden />
           <b>{t('live.breach')}</b>
-          <span className="mono">{first.ruleSetId || t('live.unassigned')}</span>
+          <span className="mono">
+            {feed?.labels?.[first.ruleSetId] ?? first.ruleSetId ?? t('live.unassigned')}
+          </span>
           <span>
             {t('live.breachDetail', {
               n: first.rejected,
@@ -408,7 +330,9 @@ export function LiveTraffic({
                         list: [...pickedBySet.entries()]
                           .sort((a, b) => b[1] - a[1])
                           .slice(0, 3)
-                          .map(([id, n]) => `${id || t('live.unassigned')} ${n}`)
+                          .map(
+                            ([id, n]) => `${feed?.labels?.[id] ?? id ?? t('live.unassigned')} ${n}`
+                          )
                           .join(', '),
                       })}
                     </span>
@@ -473,11 +397,23 @@ export function LiveTraffic({
             <span className={styles.rejected}>{t('live.redCap')}</span>
           </div>
         </Panel>
+        <Panel
+          title={t('live.timeline')}
+          description={t('live.timelineHelp')}
+          menu={false}
+          className={styles.timeline}
+          bodyClassName={styles.body}
+          state={state}
+        >
+          <LiveCanvas engine={engine} kind="timeline" height={200} label={t('live.timelineHelp')} />
+        </Panel>
       </div>
 
       {groups.length > 0 && (
         <div className={styles.legend} onMouseLeave={() => setHover(null)}>
-          <span className={styles.legendTitle}>{t('live.legend')}</span>
+          <span className={styles.legendTitle}>
+            {t(grouping === 'client' ? 'live.group.client' : 'live.legend')}
+          </span>
           {groups.map((group) => {
             const rate = rateOf(latest, group.key);
             const count = latest?.sets[group.key];

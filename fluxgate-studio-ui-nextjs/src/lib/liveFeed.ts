@@ -35,6 +35,9 @@ export interface LiveSample {
 }
 
 export interface LiveFeed {
+  grouping?: 'set' | 'client';
+  labels?: Record<string, string>;
+  hottest?: { used: number; ruleSetId: string } | null;
   /** Where the counts come from, so panels can label their resolution. */
   source: 'aggregate' | 'live';
   updatedAt: number;

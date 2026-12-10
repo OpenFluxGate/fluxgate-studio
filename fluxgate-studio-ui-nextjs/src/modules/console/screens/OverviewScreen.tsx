@@ -11,12 +11,11 @@ import {
   fetchAudit,
   fetchDashboardStats,
   fetchOverview,
+  fetchPrivateTopRejected,
   fetchTimeseries,
-  fetchTopRejected,
 } from '@/lib/api';
 import { formatAgo, formatBucket, formatCount, formatPercent, formatTimestamp } from '@/lib/format';
 import { type MessageKey } from '@/lib/i18n';
-import { maskKey } from '@/lib/liveFeed';
 import { relativeChange } from '@/lib/relativeChange';
 import { BAD_RATE, bucketRates, rateSeverity, summarize, WARN_RATE } from '@/lib/stats';
 import {
@@ -115,7 +114,6 @@ export function OverviewScreen() {
   const { t, locale } = useI18n();
   const { menus } = useMe();
   const showAudit = menus.includes('audit');
-  const showKeyLookup = menus.includes('keys');
   const { kiosk } = useKiosk();
   const now = useNow();
   const { mutate } = useSWRConfig();
@@ -144,8 +142,8 @@ export function OverviewScreen() {
   );
   const overview = useLive(`overview:${key}`, () => fetchOverview(params), refresh);
   const top = useLive(
-    `top:${showKeyLookup ? 'lookup' : 'masked'}:${key}:${ruleSet ?? ''}`,
-    () => fetchTopRejected(params, 10, ruleSet),
+    `top:private:${key}:${ruleSet ?? ''}`,
+    () => fetchPrivateTopRejected(params, 10, ruleSet),
     refresh
   );
   const stats = useLive('stats', fetchDashboardStats, refresh);
@@ -226,9 +224,9 @@ export function OverviewScreen() {
   const unit = t('overview.perBucket', { bucket: formatBucket(bucketMillis, locale) });
   const allSets = overview.data?.ruleSets ?? [];
   const sets = allSets.filter((set) => !state.ruleSet || set.ruleSetId === state.ruleSet);
-  const topRows = (top.data ?? [])
-    .filter((row) => showKeyLookup || row.masked === true)
-    .map((row) => ({ ...row, key: row.masked ? row.key : maskKey(row.key) }));
+  const topRows = (top.data ?? []).filter(
+    (row) => row.masked === true && /^user#[a-f0-9]{24}$/.test(row.k)
+  );
   const totalShown = useCountUp(summary.total, animate);
   const rejectedShown = useCountUp(summary.rejected, animate);
   const rateShown = useCountUp(summary.rate, animate);
@@ -245,9 +243,7 @@ export function OverviewScreen() {
           : liveStyles.ringWarnB
       : '';
   const setFlash = useFlash(sets.map((set) => ({ id: set.ruleSetId, value: set.rejected })));
-  const keyFlash = useFlash(
-    topRows.map((row) => ({ id: `${row.ruleSetId}:${row.key}`, value: row.rejected }))
-  );
+  const keyFlash = useFlash(topRows.map((row) => ({ id: row.k, value: row.rejected })));
   const flashClass = (flash: typeof setFlash, id: string) =>
     animate && flash.ids.has(id)
       ? flash.generation % 2
@@ -435,12 +431,7 @@ export function OverviewScreen() {
         </p>
       </Row>
 
-      <LiveTraffic
-        motion={motion}
-        onMotion={setMotion}
-        canSample={menus.includes('events')}
-        canReadRules={menus.includes('rules')}
-      />
+      <LiveTraffic motion={motion} onMotion={setMotion} />
 
       <Row id="trend" title={t('row.trend')}>
         <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
@@ -531,9 +522,16 @@ export function OverviewScreen() {
                 onRetry: () => void top.mutate(),
               }}
               data={{
-                headers: [t('col.key'), t('col.ruleSet'), t('col.rejected'), t('col.lastRejected')],
+                headers: [
+                  t('col.key'),
+                  t('col.fingerprint'),
+                  t('col.ruleSet'),
+                  t('col.rejected'),
+                  t('col.lastRejected'),
+                ],
                 rows: topRows.map((row) => [
                   row.key,
+                  row.k,
                   row.ruleSetId,
                   row.rejected,
                   formatTimestamp(row.lastRejectedAt),
@@ -558,12 +556,13 @@ export function OverviewScreen() {
                   </thead>
                   <tbody>
                     {topRows.map((row) => (
-                      <tr
-                        key={`${row.ruleSetId}:${row.key}`}
-                        className={flashClass(keyFlash, `${row.ruleSetId}:${row.key}`)}
-                      >
+                      <tr key={row.k} className={flashClass(keyFlash, row.k)}>
                         <td className={`${TD} mono whitespace-nowrap`}>
                           {row.key}
+                          <span className="text-muted" title={row.k}>
+                            {' · '}
+                            {row.k.split('#')[1].slice(0, 6)}
+                          </span>
                           <div className="text-muted text-[11px]">{row.ruleSetId}</div>
                         </td>
                         <td className={TD}>

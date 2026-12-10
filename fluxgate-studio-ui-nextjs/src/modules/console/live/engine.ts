@@ -17,7 +17,8 @@ import {
 import { BAD_RATE, WARN_RATE } from '@/lib/stats';
 
 export type Motion = 'off' | 'calm' | 'lively';
-export type PanelKind = 'topo' | 'xview' | 'gauges' | 'eq';
+
+export type PanelKind = 'topo' | 'xview' | 'gauges' | 'eq' | 'timeline';
 
 export interface EngineLabels {
   limiter: string;
@@ -71,9 +72,9 @@ const XVIEW_SPAN = 60_000;
 
 const PALETTE = {
   dark: ['#22d3ee', '#a78bfa', '#34d399', '#fbbf24', '#e879f9', '#60a5fa', '#2dd4bf', '#facc15'],
-  light: ['#0e7490', '#6d28d9', '#047857', '#b45309', '#a21caf', '#1d4ed8', '#0f766e', '#a16207'],
+  light: ['#0e7490', '#6d28d9', '#047857', '#a64b08', '#a21caf', '#1d4ed8', '#0f766e', '#945b06'],
 };
-const OTHERS_COLOR = { dark: '#7c8aa5', light: '#64748b' };
+const OTHERS_COLOR = { dark: '#8c98b8', light: '#596a80' };
 /** Arrows per second the topology aims for, so busy traffic stays readable. */
 export const ARROW_BUDGET: Record<Motion, number> = { off: 0, calm: 14, lively: 36 };
 
@@ -318,6 +319,7 @@ export class LiveEngine {
   /** Lowest remaining share among samples of the last ten seconds, with its rule set. */
   hottest(now: number): { used: number; ruleSetId: string } | null {
     const feed = this.feed;
+    if (feed?.source === 'live') return feed.hottest ?? null;
     if (!feed?.samples) return null;
     const play = now - SAMPLE_LAG;
     let best: { used: number; ruleSetId: string } | null = null;
@@ -338,7 +340,13 @@ export class LiveEngine {
   attach(kind: PanelKind, canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const make = { topo: Topology, xview: XView, gauges: Gauges, eq: Equalizer }[kind];
+    const make = {
+      topo: Topology,
+      xview: XView,
+      gauges: Gauges,
+      eq: Equalizer,
+      timeline: Timeline,
+    }[kind];
     const renderer = new make(this, canvas, ctx);
     renderer.resize();
     this.renderers.set(kind, renderer);
@@ -437,7 +445,12 @@ export function groupsFor(
   if (feed?.windows.some((window) => window.sets[OTHERS])) keys.push(OTHERS);
   return keys.map((key, index) => ({
     key,
-    label: key === OTHERS ? labels.others : key === '' ? labels.unassigned : key,
+    label:
+      key === OTHERS
+        ? labels.others
+        : key === ''
+          ? labels.unassigned
+          : (feed?.labels?.[key] ?? key),
     color: key === OTHERS ? OTHERS_COLOR[dark ? 'dark' : 'light'] : palette[index % palette.length],
   }));
 }
@@ -514,6 +527,25 @@ interface Particle {
   off: number;
 }
 
+export function topologyColumns(width: number) {
+  const compact = width < 600;
+  const sw = Math.round(
+    compact ? Math.min(128, width * 0.3) : Math.min(170, Math.max(112, width * 0.17))
+  );
+  const pw = Math.round(
+    compact ? Math.min(110, width * 0.22) : Math.min(150, Math.max(104, width * 0.15))
+  );
+  return {
+    compact,
+    pad: compact ? 8 : 18,
+    xc: Math.round(compact ? width * 0.12 : Math.max(118, width * 0.17)),
+    xs: Math.round(width * (compact ? 0.48 : 0.5)),
+    sw,
+    xp: Math.round(width - pw / 2 - (compact ? 8 : 10)),
+    pw,
+  };
+}
+
 /** Topology. Clients on the left, rule sets inside the limiter, upstream on the right. */
 class Topology extends Base {
   private parts: Particle[] = [];
@@ -527,6 +559,8 @@ class Topology extends Base {
   private pt: Point = { x: 0, y: 0 };
   private pt2: Point = { x: 0, y: 0 };
   private layout = {
+    compact: false,
+    pad: 18,
     top: 0,
     bottom: 0,
     xc: 0,
@@ -545,11 +579,7 @@ class Topology extends Base {
     const L = this.layout;
     L.top = 40;
     L.bottom = h - 14;
-    L.xc = Math.round(Math.max(118, w * 0.17));
-    L.sw = Math.round(Math.min(170, Math.max(112, w * 0.17)));
-    L.xs = Math.round(w * 0.5);
-    L.pw = Math.round(Math.min(150, Math.max(104, w * 0.15)));
-    L.xp = Math.round(w - L.pw / 2 - 10);
+    Object.assign(L, topologyColumns(w));
     L.cy = (L.top + L.bottom) / 2;
     L.py = L.cy;
     this.place();
@@ -611,8 +641,9 @@ class Topology extends Base {
   private seg0(part: Particle, t: number, out: Point) {
     const L = this.layout;
     curve(
-      L.xc + 14,
-      L.cy + part.off * 1.6,
+      L.xc + 18,
+      (this.engine.feed?.grouping === 'client' ? (L.sy.get(part.group) ?? L.cy) : L.cy) +
+        part.off * 1.6,
       L.xs - L.sw / 2,
       (L.sy.get(part.group) ?? L.cy) + part.off,
       t,
@@ -701,7 +732,7 @@ class Topology extends Base {
     const panel = engine.color('--c-panel');
     const labels = engine.labels;
     ctx.clearRect(0, 0, w, h);
-    if (L.sy.size !== engine.groups.length) this.place();
+    this.place();
     const rates = anim ? engine.shown : engine.target;
     let maxIn = 0.001;
     for (const group of engine.groups) {
@@ -711,8 +742,8 @@ class Topology extends Base {
     const breach = engine.hot.size > 0;
 
     // Limiter frame.
-    const fx = L.xs - L.sw / 2 - 18;
-    const fw = L.sw + 36;
+    const fx = L.xs - L.sw / 2 - L.pad;
+    const fw = L.sw + L.pad * 2;
     const fy = L.top - 12;
     const fh = L.bottom - L.top + 18;
     if (dark) glow(ctx, L.xs, (L.top + L.bottom) / 2, fh * 0.7, breach ? red : A, 0.1);
@@ -727,9 +758,11 @@ class Topology extends Base {
       ? rgba(red, anim ? 0.6 + 0.35 * Math.sin(this.tm * 7) : 0.9)
       : gradient;
     ctx.stroke();
-    text(ctx, labels.limiter, L.xs, fy - 9, this.font(11.5, 650), fg, 'center');
-    text(ctx, labels.clients, L.xc, fy - 9, this.font(11, 600), muted, 'center');
-    text(ctx, labels.upstream, L.xp, fy - 9, this.font(11, 600), muted, 'center');
+    ctx.font = this.font(11.5, 650);
+    text(ctx, clip(ctx, labels.limiter, fw), L.xs, fy - 9, ctx.font, fg, 'center');
+    ctx.font = this.font(11, 600);
+    text(ctx, clip(ctx, labels.clients, L.xc * 2 - 8), L.xc, fy - 9, ctx.font, muted, 'center');
+    text(ctx, clip(ctx, labels.upstream, L.pw), L.xp, fy - 9, ctx.font, muted, 'center');
 
     // Edges, width follows the share of traffic.
     ctx.lineCap = 'round';
@@ -740,8 +773,8 @@ class Topology extends Base {
       const dim = engine.isDim(group.key);
       if (n > 0)
         this.edge(
-          L.xc + 14,
-          L.cy,
+          L.xc + 18,
+          engine.feed?.grouping === 'client' ? y : L.cy,
           L.xs - L.sw / 2,
           y,
           1 + 5.5 * Math.sqrt(n / maxIn),
@@ -843,12 +876,12 @@ class Topology extends Base {
         ctx,
         clip(ctx, group.label, L.sw - 14),
         L.xs,
-        y + 4,
+        y + (L.compact && hot ? 9 : 4),
         `500 10.5px ${MONO}`,
         dim ? muted : fg,
         'center'
       );
-      if (rate && rate.rejected > 0) {
+      if (!L.compact && rate && rate.rejected > 0) {
         text(
           ctx,
           `429 ${rate.rejected.toFixed(rate.rejected < 10 ? 1 : 0)}/s`,
@@ -860,10 +893,19 @@ class Topology extends Base {
         );
       }
       if (hot) {
-        roundRect(ctx, x + L.sw - 38, y - 22, 36, 14, 3);
+        const badgeY = L.compact ? y - 14 : y - 22;
+        roundRect(ctx, x + L.sw - 38, badgeY, 36, 14, 3);
         ctx.fillStyle = red;
         ctx.fill();
-        text(ctx, labels.limit, x + L.sw - 20, y - 11.5, this.font(9, 800), '#ffffff', 'center');
+        text(
+          ctx,
+          labels.limit,
+          x + L.sw - 20,
+          badgeY + 10.5,
+          this.font(9, 800),
+          dark ? '#070a12' : '#ffffff',
+          'center'
+        );
       }
     }
 
@@ -879,7 +921,8 @@ class Topology extends Base {
       ctx.strokeStyle = rgba(A, 0.45 + 0.5 * level);
       ctx.lineWidth = 1.2;
       ctx.stroke();
-      text(ctx, labels.allowedTraffic, L.xp, y - 3, this.font(11, 600), fg, 'center');
+      ctx.font = this.font(11, 600);
+      text(ctx, clip(ctx, labels.allowedTraffic, L.pw - 8), L.xp, y - 3, ctx.font, fg, 'center');
       const allowed = (anim ? engine.totals.shown : engine.totals.target).allowed;
       text(
         ctx,
@@ -892,8 +935,30 @@ class Topology extends Base {
       );
     }
 
-    // Client source node. Per client nodes need the live rollup.
-    {
+    if (engine.feed?.grouping === 'client') {
+      for (const group of engine.groups) {
+        const y = L.sy.get(group.key) ?? L.cy;
+        ctx.globalAlpha = engine.isDim(group.key) ? 0.25 : 1;
+        ctx.beginPath();
+        ctx.arc(L.xc, y, 9, 0, TAU);
+        ctx.fillStyle = panel;
+        ctx.fill();
+        ctx.strokeStyle = group.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        const rate = rates.get(group.key);
+        text(
+          ctx,
+          `${((rate?.allowed ?? 0) + (rate?.rejected ?? 0)).toFixed(1)}/s`,
+          L.compact ? L.xc : L.xc - 16,
+          y + (L.compact ? 22 : 4),
+          `10px ${MONO}`,
+          fg,
+          L.compact ? 'center' : 'right'
+        );
+      }
+      ctx.globalAlpha = 1;
+    } else {
       const total = anim ? engine.totals.shown : engine.totals.target;
       const n = total.allowed + total.rejected;
       const radius = 9 + 6 * Math.min(1, n / Math.max(1, engine.peak));
@@ -1525,5 +1590,60 @@ class Equalizer extends Base {
     }
     this.scaleMax = Math.max(5, max * 1.18);
     this.draw(false);
+  }
+}
+
+class Timeline extends Base {
+  private draw() {
+    const { ctx, engine, w, h } = this;
+    ctx.clearRect(0, 0, w, h);
+    const windows = engine.feed?.windows ?? [];
+    const groups = engine.groups;
+    if (!windows.length || !groups.length) return;
+    const left = Math.min(210, w * 0.35);
+    const top = 22;
+    const row = (h - top - 22) / groups.length;
+    const step = (w - left - 12) / windows.length;
+    const maximum = Math.max(
+      1,
+      ...windows.flatMap((window) => Object.values(window.sets).map((c) => c.allowed + c.rejected))
+    );
+    text(ctx, engine.labels.secondsAgo(60), left, 12, this.font(10), engine.color('--c-muted'));
+    text(ctx, engine.labels.now, w - 12, 12, this.font(10), engine.color('--c-muted'), 'right');
+    groups.forEach((group, index) => {
+      const y = top + index * row;
+      ctx.globalAlpha = engine.isDim(group.key) ? 0.22 : 1;
+      ctx.font = `10px ${MONO}`;
+      text(
+        ctx,
+        clip(ctx, group.label, left - 18),
+        left - 12,
+        y + row / 2 + 3,
+        `10px ${MONO}`,
+        engine.color('--c-fg'),
+        'right'
+      );
+      windows.forEach((window, column) => {
+        const count = window.sets[group.key];
+        const sum = count ? count.allowed + count.rejected : 0;
+        const x = left + column * step;
+        ctx.fillStyle = engine.color('--c-panel2');
+        ctx.fillRect(x + 1, y + 2, Math.max(1, step - 3), row - 4);
+        if (!count || !sum) return;
+        const height = Math.max(2, (row - 6) * Math.sqrt(sum / maximum));
+        const redHeight = (height * count.rejected) / sum;
+        ctx.fillStyle = group.color;
+        ctx.fillRect(x + 1, y + row - 3 - height, Math.max(1, step - 3), height);
+        ctx.fillStyle = engine.color('--n-red');
+        ctx.fillRect(x + 1, y + row - 3 - redHeight, Math.max(1, step - 3), redHeight);
+      });
+    });
+    ctx.globalAlpha = 1;
+  }
+  frame() {
+    this.draw();
+  }
+  still() {
+    this.draw();
   }
 }

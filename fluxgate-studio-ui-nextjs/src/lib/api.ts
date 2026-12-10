@@ -173,6 +173,47 @@ export interface ApiRejectedKey {
   lastRejectedAt: number;
 }
 
+export interface ApiPrivateRejectedKey extends ApiRejectedKey {
+  k: string;
+}
+
+export interface ApiLiveTraffic {
+  serverTime: number;
+  windowMillis: number;
+  windows: {
+    source: 'events' | 'starter';
+    instance: string;
+    ruleSetId: string;
+    windowStart: number;
+    windowMillis: number;
+    allowed: number;
+    rejected: number;
+    keys: {
+      k: string;
+      kind: string;
+      label: string;
+      allowed: number;
+      rejected: number;
+      minRemaining: number | null;
+      capacity: number | null;
+    }[];
+    others: { allowed: number; rejected: number };
+    endpoints: { path: string; method: string; allowed: number; rejected: number }[];
+    samples: {
+      timestamp: number;
+      k: string;
+      kind: string;
+      allowed: boolean;
+      remainingTokens: number | null;
+      capacity: number | null;
+    }[];
+  }[];
+}
+
+export async function fetchLiveTraffic(): Promise<ApiLiveTraffic> {
+  return handleResponse<ApiLiveTraffic>(await fetch(`${API_BASE_PATH}/api/monitoring/live`));
+}
+
 export interface ApiKeyDecision {
   timestamp: number;
   ruleSetId: string | null;
@@ -284,6 +325,19 @@ export async function fetchTopRejected(
   if (ruleSetId) params.set('ruleSetId', ruleSetId);
   return handleResponse<ApiRejectedKey[]>(
     await fetch(`${API_BASE_PATH}/api/monitoring/top-rejected?${params.toString()}`)
+  );
+}
+
+export async function fetchPrivateTopRejected(
+  range: RangeParams,
+  limit = 20,
+  ruleSetId?: string
+): Promise<ApiPrivateRejectedKey[]> {
+  const params = new URLSearchParams(range);
+  params.set('limit', String(limit));
+  if (ruleSetId) params.set('ruleSetId', ruleSetId);
+  return handleResponse<ApiPrivateRejectedKey[]>(
+    await fetch(`${API_BASE_PATH}/api/monitoring/top-rejected-private?${params.toString()}`)
   );
 }
 
