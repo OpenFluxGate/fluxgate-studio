@@ -11,7 +11,7 @@ This repository owns `fluxgate-studio-admin-api` and `fluxgate-studio-ui-nextjs`
 > | Demo | Description | Link |
 > |------|-------------|------|
 > | **FluxGate Studio** | Admin UI for rate limit rule management | [Open Demo](http://13.124.192.116:3000/) |
-> | **FluxGate API** | Rate limiting API with Swagger UI | [Open Swagger](http://13.124.192.116:8080/swagger-ui/index.html) |
+> | **FluxGate API** | Rate limiting API with Swagger UI | [Open Swagger](https://demo.openfluxgate.org/swagger-ui/index.html) |
 
 
 ## Architecture
