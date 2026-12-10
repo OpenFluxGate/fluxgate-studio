@@ -12,6 +12,7 @@ import java.util.TreeSet;
 import org.fluxgate.studio.admin.dto.response.RuleResponse;
 import org.fluxgate.studio.admin.exception.InvalidRuleException;
 import org.fluxgate.studio.admin.service.RuleService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /** Aggregates decision history for the console overview, trend chart and top rejected keys. */
@@ -23,6 +24,7 @@ public class MonitoringService {
   private static final long DAY_MILLIS = Duration.ofDays(1).toMillis();
 
   private final MongoEventStore store;
+  private final MongoEventStore overviewStore;
   private final RuleService ruleService;
   private final TtlCache cache;
 
@@ -31,29 +33,54 @@ public class MonitoringService {
       RuleService ruleService,
       MonitoringProperties properties,
       Clock clock) {
+    this(store, ruleService, properties, clock, store);
+  }
+
+  @Autowired
+  public MonitoringService(
+      MongoEventStore store,
+      RuleService ruleService,
+      MonitoringProperties properties,
+      Clock clock,
+      MongoMinuteRollupStore minuteStore) {
+    this(store, ruleService, properties, clock, (MongoEventStore) minuteStore);
+  }
+
+  private MonitoringService(
+      MongoEventStore store,
+      RuleService ruleService,
+      MonitoringProperties properties,
+      Clock clock,
+      MongoEventStore overviewStore) {
     this.store = store;
+    this.overviewStore = overviewStore;
     this.ruleService = ruleService;
     this.cache = new TtlCache(properties.cacheTtl(), clock);
   }
 
   public OverviewResponse overview(MonitoringRange range) {
+    if (MonitoringRange.CUSTOM.equals(range.label())) return computeOverview(range);
     return cache.get("overview:" + range.cacheKey(), () -> computeOverview(range));
   }
 
   public TimeseriesResponse timeseries(MonitoringRange range, String ruleSetId) {
+    if (MonitoringRange.CUSTOM.equals(range.label())) return computeTimeseries(range, ruleSetId);
     return cache.get(
         "timeseries:" + range.cacheKey() + ":" + ruleSetId,
-        () ->
-            new TimeseriesResponse(
-                range.label(),
-                range.from(),
-                range.to(),
-                range.bucketMillis(),
-                fill(
-                    store.buckets(range.from(), range.to(), range.bucketMillis(), ruleSetId, null),
-                    range.from(),
-                    range.to(),
-                    range.bucketMillis())));
+        () -> computeTimeseries(range, ruleSetId));
+  }
+
+  private TimeseriesResponse computeTimeseries(MonitoringRange range, String ruleSetId) {
+    return new TimeseriesResponse(
+        range.label(),
+        range.from(),
+        range.to(),
+        range.bucketMillis(),
+        fill(
+            overviewStore.buckets(range.from(), range.to(), range.bucketMillis(), ruleSetId, null),
+            range.from(),
+            range.to(),
+            range.bucketMillis()));
   }
 
   public List<RejectedKeyResponse> topRejected(
@@ -120,7 +147,7 @@ public class MonitoringService {
     Map<String, RuleSetActivity> activity = new HashMap<>();
     long total = 0;
     long rejected = 0;
-    for (RuleSetActivity entry : store.activityByRuleSet(from, to, null)) {
+    for (RuleSetActivity entry : overviewStore.activityByRuleSet(from, to, null)) {
       total += entry.total();
       rejected += entry.rejected();
       if (entry.ruleSetId() != null) {
@@ -129,7 +156,7 @@ public class MonitoringService {
     }
 
     Map<String, Long> lastSeen = new HashMap<>();
-    for (RuleSetActivity entry : store.activityByRuleSet(to - DAY_MILLIS, to, null)) {
+    for (RuleSetActivity entry : overviewStore.activityByRuleSet(to - DAY_MILLIS, to, null)) {
       if (entry.ruleSetId() != null) {
         lastSeen.put(entry.ruleSetId(), entry.lastDecisionAt());
       }
@@ -143,7 +170,7 @@ public class MonitoringService {
       }
     }
 
-    Map<String, List<Bucket>> trends = store.bucketsByRuleSet(from, to, trendBucket);
+    Map<String, List<Bucket>> trends = overviewStore.bucketsByRuleSet(from, to, trendBucket);
     List<RuleSetSummary> summaries = new ArrayList<>();
     for (String id : ids) {
       RuleSetActivity entry = activity.get(id);

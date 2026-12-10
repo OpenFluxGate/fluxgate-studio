@@ -17,6 +17,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 @Configuration
 @EnableConfigurationProperties({MonitoringProperties.class, AuditProperties.class})
@@ -30,6 +31,7 @@ public class MonitoringConfig {
   }
 
   @Bean
+  @Primary
   public MongoEventStore mongoEventStore(
       ObjectProvider<FluxgateMongoClientHolder> clients,
       @Value("${fluxgate.mongo.database:fluxgate}") String ruleDatabase,
