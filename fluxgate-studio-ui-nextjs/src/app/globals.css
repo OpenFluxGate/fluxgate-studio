@@ -210,6 +210,108 @@ p {
   background: color-mix(in srgb, var(--c-s1) 18%, transparent);
 }
 
+/* Overview live look. Accent tokens for the live row, and the neon palette the Overview adds while it is open. */
+:root {
+  --n-a: #0e7490;
+  --n-b: #a21caf;
+  --n-red: #991b1b;
+  --n-amber: #b45309;
+  --n-ok: #047857;
+}
+
+:root[data-theme='dark'] {
+  --n-a: #22d3ee;
+  --n-b: #e879f9;
+  --n-red: #ff7189;
+  --n-amber: #fbbf24;
+  --n-ok: #34d399;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --n-a: #22d3ee;
+    --n-b: #e879f9;
+    --n-red: #ff7189;
+    --n-amber: #fbbf24;
+    --n-ok: #34d399;
+  }
+}
+
+:root.studio-neon[data-theme='dark'] {
+  --c-bg: #070a12;
+  --c-panel: #0d1220;
+  --c-panel2: #141b2e;
+  --c-line: #1d2741;
+  --c-line-strong: #2c3a5a;
+  --c-fg: #eef2ff;
+  --c-fg2: #c6cfe6;
+  --c-muted: #97a3c2;
+  --c-faint: #8c98b8;
+  --c-s1: #8f80ff;
+  --c-s1-text: #bcb3ff;
+  --c-primary: #5a4ce0;
+  --c-primary-hover: #6a5cf0;
+  --c-select: #1c2145;
+  --c-grid: #8fa6ff1a;
+  --n-glow-a: #22d3ee1f;
+  --n-glow-b: #e879f91f;
+  --n-panel-border: #1f3550;
+  --n-panel-shadow: inset 0 1px 0 #ffffff08, 0 14px 40px -26px #22d3ee8c;
+}
+
+:root.studio-neon[data-theme='light'] {
+  --c-bg: #eef1f8;
+  --c-panel2: #f1f4fa;
+  --c-line: #d9deea;
+  --n-glow-a: #0e74901a;
+  --n-glow-b: #a21caf14;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root.studio-neon:not([data-theme]) {
+    --c-bg: #070a12;
+    --c-panel: #0d1220;
+    --c-panel2: #141b2e;
+    --c-line: #1d2741;
+    --c-line-strong: #2c3a5a;
+    --c-fg: #eef2ff;
+    --c-fg2: #c6cfe6;
+    --c-muted: #97a3c2;
+    --c-faint: #8c98b8;
+    --c-s1: #8f80ff;
+    --c-s1-text: #bcb3ff;
+    --c-primary: #5a4ce0;
+    --c-primary-hover: #6a5cf0;
+    --c-select: #1c2145;
+    --c-grid: #8fa6ff1a;
+    --n-glow-a: #22d3ee1f;
+    --n-glow-b: #e879f91f;
+    --n-panel-border: #1f3550;
+    --n-panel-shadow: inset 0 1px 0 #ffffff08, 0 14px 40px -26px #22d3ee8c;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  :root.studio-neon:not([data-theme]) {
+    --c-bg: #eef1f8;
+    --c-panel2: #f1f4fa;
+    --c-line: #d9deea;
+    --n-glow-a: #0e74901a;
+    --n-glow-b: #a21caf14;
+  }
+}
+
+:root.studio-neon #main {
+  background:
+    radial-gradient(1100px 480px at 78% -12%, var(--n-glow-b), transparent 62%),
+    radial-gradient(900px 520px at -6% 8%, var(--n-glow-a), transparent 60%), var(--c-bg);
+}
+
+:root.studio-neon [data-panel] {
+  border-color: var(--n-panel-border, var(--c-line));
+  box-shadow: var(--n-panel-shadow, none);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

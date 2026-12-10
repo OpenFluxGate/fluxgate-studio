@@ -31,6 +31,8 @@ import { usePersistentFlag } from './persistentFlag';
 import { useNow } from './useLive';
 import { UserMenu } from './UserMenu';
 
+import liveStyles from './live/live.module.css';
+
 export {
   Badge,
   BUTTON,
@@ -271,7 +273,10 @@ export function Panel({
     ) : null;
 
   return (
-    <section className={`border-line bg-panel relative min-w-0 rounded-lg border ${className}`}>
+    <section
+      data-panel
+      className={`border-line bg-panel relative min-w-0 rounded-lg border ${className}`}
+    >
       {title && (
         <header className="flex min-h-10 items-center gap-1.5 px-3 py-1">
           <h2 className="text-fg truncate text-[13px] font-semibold">{title}</h2>
@@ -405,6 +410,7 @@ export function StatPanel({
   description,
   actions,
   state,
+  className,
 }: {
   title: string;
   value: string;
@@ -416,9 +422,11 @@ export function StatPanel({
   description?: string;
   actions?: React.ReactNode;
   state?: PanelState;
+  className?: string;
 }) {
   return (
     <Panel
+      className={className}
       title={title}
       description={description}
       actions={actions}
@@ -494,7 +502,15 @@ export function WindowPicker<T extends string>({
   );
 }
 
-export function LiveStatus({ updatedAt, error }: { updatedAt: number | null; error: unknown }) {
+export function LiveStatus({
+  updatedAt,
+  error,
+  pulse = false,
+}: {
+  updatedAt: number | null;
+  error: unknown;
+  pulse?: boolean;
+}) {
   const { t, locale } = useI18n();
   const now = useNow();
   if (error && updatedAt) {
@@ -511,6 +527,9 @@ export function LiveStatus({ updatedAt, error }: { updatedAt: number | null; err
   if (!updatedAt || !now) return null;
   return (
     <span className="num text-muted text-[11px] whitespace-nowrap">
+      {pulse && !error && now - updatedAt < 30_000 && (
+        <i aria-hidden className={liveStyles.pulseDot} />
+      )}
       {t('common.updated', { ago: formatAgo(updatedAt, now, locale) })}
     </span>
   );

@@ -101,6 +101,7 @@ export function TimeSeries({
   bucketMillis,
   annotations = [],
   formatTooltipTime,
+  scroll = false,
 }: {
   times: number[];
   series: SeriesSpec[];
@@ -111,9 +112,11 @@ export function TimeSeries({
   bucketMillis?: number;
   annotations?: Annotation[];
   formatTooltipTime: (timestamp: number) => string;
+  scroll?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<uPlot | null>(null);
+  const lastTime = useRef(times.at(-1));
   const [Plot, setPlot] = useState<typeof uPlot | null>(null);
   const [chartLoadFailed, setChartLoadFailed] = useState(false);
   const latest = useRef({ times, series, onZoom, annotations });
@@ -141,7 +144,25 @@ export function TimeSeries({
   useEffect(() => {
     latest.current = { times, series, onZoom, annotations };
     chart.current?.setData(toData(times, series));
-  }, [times, series, onZoom, annotations]);
+    const end = times.at(-1);
+    const wrap = host.current?.querySelector<HTMLElement>('.u-wrap');
+    if (
+      scroll &&
+      wrap &&
+      end !== undefined &&
+      lastTime.current !== undefined &&
+      end > lastTime.current
+    ) {
+      const width = Math.min(wrap.clientWidth / Math.max(1, times.length - 1), 80);
+      const animation = wrap.animate(
+        [{ transform: `translateX(${width}px)` }, { transform: 'translateX(0)' }],
+        { duration: 450, easing: 'ease-out' }
+      );
+      lastTime.current = end;
+      return () => animation.cancel();
+    }
+    lastTime.current = end;
+  }, [times, series, onZoom, annotations, scroll]);
 
   useEffect(() => {
     const element = host.current;

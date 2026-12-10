@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useCallback, useMemo } from 'react';
-import Link from 'next/link';
+import React, { useCallback, useLayoutEffect, useMemo } from 'react';
 
 import { ArrowDownRight, ArrowUpRight, ExternalLink } from 'lucide-react';
 import { useSWRConfig } from 'swr';
@@ -17,6 +16,7 @@ import {
 } from '@/lib/api';
 import { formatAgo, formatBucket, formatCount, formatPercent, formatTimestamp } from '@/lib/format';
 import { type MessageKey } from '@/lib/i18n';
+import { maskKey } from '@/lib/liveFeed';
 import { relativeChange } from '@/lib/relativeChange';
 import { BAD_RATE, bucketRates, rateSeverity, summarize, WARN_RATE } from '@/lib/stats';
 import {
@@ -39,6 +39,15 @@ import {
 import { Select } from '../controls';
 import { useI18n } from '../I18nProvider';
 import { useKiosk } from '../kiosk';
+import { LiveTraffic } from '../live/LiveTraffic';
+import {
+  useCountUp,
+  useFlash,
+  useMotion,
+  usePageVisible,
+  useReducedMotion,
+  useThresholdPulse,
+} from '../live/motion';
 import { useMe } from '../MeProvider';
 import { TimeRangePicker } from '../TimeRangePicker';
 import {
@@ -55,6 +64,8 @@ import {
 } from '../ui';
 import { useDashboardState } from '../useDashboardState';
 import { useLive, useNow } from '../useLive';
+
+import liveStyles from '../live/live.module.css';
 
 const RATE_SCALE = 0.2;
 
@@ -109,6 +120,17 @@ export function OverviewScreen() {
   const now = useNow();
   const { mutate } = useSWRConfig();
   const [state, update] = useDashboardState();
+  const [motion, setMotion] = useMotion();
+  const reduced = useReducedMotion();
+  const visible = usePageVisible();
+  const animate = motion !== 'off' && !reduced && visible;
+
+  // The neon palette belongs to the Overview only, so it is removed when the screen closes.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('studio-neon');
+    return () => root.classList.remove('studio-neon');
+  }, []);
 
   const params = apiRangeParams(state.range);
   const key = rangeKey(state.range);
@@ -204,7 +226,34 @@ export function OverviewScreen() {
   const unit = t('overview.perBucket', { bucket: formatBucket(bucketMillis, locale) });
   const allSets = overview.data?.ruleSets ?? [];
   const sets = allSets.filter((set) => !state.ruleSet || set.ruleSetId === state.ruleSet);
-  const topRows = (top.data ?? []).filter((row) => showKeyLookup || row.masked === true);
+  const topRows = (top.data ?? [])
+    .filter((row) => showKeyLookup || row.masked === true)
+    .map((row) => ({ ...row, key: row.masked ? row.key : maskKey(row.key) }));
+  const totalShown = useCountUp(summary.total, animate);
+  const rejectedShown = useCountUp(summary.rejected, animate);
+  const rateShown = useCountUp(summary.rate, animate);
+  const severity = summary.total > 0 ? rateSeverity(summary.rate) : null;
+  const pulse = useThresholdPulse(severity);
+  const ring =
+    animate && pulse && severity !== 'ok' && severity !== null
+      ? severity === 'bad'
+        ? pulse % 2
+          ? liveStyles.ringBadA
+          : liveStyles.ringBadB
+        : pulse % 2
+          ? liveStyles.ringWarnA
+          : liveStyles.ringWarnB
+      : '';
+  const setFlash = useFlash(sets.map((set) => ({ id: set.ruleSetId, value: set.rejected })));
+  const keyFlash = useFlash(
+    topRows.map((row) => ({ id: `${row.ruleSetId}:${row.key}`, value: row.rejected }))
+  );
+  const flashClass = (flash: typeof setFlash, id: string) =>
+    animate && flash.ids.has(id)
+      ? flash.generation % 2
+        ? liveStyles.flashA
+        : liveStyles.flashB
+      : '';
   const maxRejected = Math.max(1, ...topRows.map((row) => row.rejected));
   const invalidRange =
     state.range.kind === 'absolute' &&
@@ -227,7 +276,7 @@ export function OverviewScreen() {
     : t('overview.trendHelp');
 
   return (
-    <div>
+    <div data-motion={animate ? motion : 'off'}>
       <PageHeader title={t('overview.title')}>
         {external && (
           <a
@@ -240,7 +289,7 @@ export function OverviewScreen() {
             <ExternalLink size={12} aria-hidden />
           </a>
         )}
-        <LiveStatus updatedAt={series.updatedAt} error={series.error} />
+        <LiveStatus updatedAt={series.updatedAt} error={series.error} pulse={animate} />
         <TimeRangePicker state={state} onChange={update} onRefresh={() => mutate(() => true)} />
       </PageHeader>
 
@@ -249,7 +298,7 @@ export function OverviewScreen() {
           <h1 className="text-lg font-semibold">{t('overview.title')}</h1>
           <span className="num text-fg2 text-[13px]">{rangeLabel(state.range, locale)}</span>
           {state.ruleSet && <span className="mono text-fg2 text-[13px]">{state.ruleSet}</span>}
-          <LiveStatus updatedAt={series.updatedAt} error={series.error} />
+          <LiveStatus updatedAt={series.updatedAt} error={series.error} pulse={animate} />
         </div>
       ) : (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -302,7 +351,7 @@ export function OverviewScreen() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatPanel
             title={t('overview.decisions')}
-            value={series.data ? formatCount(summary.total) : '–'}
+            value={series.data ? formatCount(Math.round(totalShown)) : '–'}
             spark={settledBuckets.map((bucket) => bucket.allowed + bucket.rejected)}
             color="--c-s1"
             state={{ ...seriesState, empty: false }}
@@ -314,7 +363,7 @@ export function OverviewScreen() {
           />
           <StatPanel
             title={t('overview.rejected')}
-            value={series.data ? formatCount(summary.rejected) : '–'}
+            value={series.data ? formatCount(Math.round(rejectedShown)) : '–'}
             spark={settledBuckets.map((bucket) => bucket.rejected)}
             color="--c-s2"
             state={{ ...seriesState, empty: false }}
@@ -330,8 +379,9 @@ export function OverviewScreen() {
           />
           <StatPanel
             title={t('overview.rejectRate')}
+            className={ring}
             description={t('overview.thresholds')}
-            value={series.data && summary.total > 0 ? (summary.rate * 100).toFixed(1) : '–'}
+            value={series.data && summary.total > 0 ? (rateShown * 100).toFixed(1) : '–'}
             unit={series.data && summary.total > 0 ? '%' : undefined}
             severity={series.data && summary.total > 0 ? rateSeverity(summary.rate) : undefined}
             spark={bucketRates(settledBuckets)}
@@ -385,6 +435,13 @@ export function OverviewScreen() {
         </p>
       </Row>
 
+      <LiveTraffic
+        motion={motion}
+        onMotion={setMotion}
+        canSample={menus.includes('events')}
+        canReadRules={menus.includes('rules')}
+      />
+
       <Row id="trend" title={t('row.trend')}>
         <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
           <div className="flex min-w-0 flex-col gap-3 xl:col-span-2">
@@ -408,6 +465,7 @@ export function OverviewScreen() {
                   <div className="px-2">
                     <TimeSeries
                       times={times}
+                      scroll={animate && state.range.kind === 'relative'}
                       series={allowed}
                       height={large ? 460 : 200}
                       syncKey="overview"
@@ -438,6 +496,7 @@ export function OverviewScreen() {
                   <div className="px-2">
                     <TimeSeries
                       times={times}
+                      scroll={animate && state.range.kind === 'relative'}
                       series={rejected}
                       height={large ? 460 : 160}
                       syncKey="overview"
@@ -463,7 +522,7 @@ export function OverviewScreen() {
               className="lg:absolute lg:inset-0 lg:flex lg:flex-col"
               bodyClassName="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[mask-image:linear-gradient(to_bottom,black_calc(100%-32px),transparent)]"
               title={t('overview.topRejected')}
-              description={t('overview.topHelp')}
+              description={`${t('overview.topHelp')} ${t('live.maskedKeys')}`}
               state={{
                 loading: !top.data && !top.error,
                 error: top.data ? undefined : top.error,
@@ -499,18 +558,12 @@ export function OverviewScreen() {
                   </thead>
                   <tbody>
                     {topRows.map((row) => (
-                      <tr key={`${row.ruleSetId}:${row.key}`}>
+                      <tr
+                        key={`${row.ruleSetId}:${row.key}`}
+                        className={flashClass(keyFlash, `${row.ruleSetId}:${row.key}`)}
+                      >
                         <td className={`${TD} mono whitespace-nowrap`}>
-                          {showKeyLookup && !row.masked ? (
-                            <Link
-                              href={`/keys?value=${encodeURIComponent(row.key)}&transform=none`}
-                              className="text-s1-text hover:underline"
-                            >
-                              {row.key}
-                            </Link>
-                          ) : (
-                            row.key
-                          )}
+                          {row.key}
                           <div className="text-muted text-[11px]">{row.ruleSetId}</div>
                         </td>
                         <td className={TD}>
@@ -596,7 +649,10 @@ export function OverviewScreen() {
                   const severity = rateSeverity(set.rejectRate);
                   const selected = state.ruleSet === set.ruleSetId;
                   return (
-                    <tr key={set.ruleSetId} className={selected ? 'bg-select' : 'hover:bg-panel2'}>
+                    <tr
+                      key={set.ruleSetId}
+                      className={`${selected ? 'bg-select' : 'hover:bg-panel2'} ${flashClass(setFlash, set.ruleSetId)}`}
+                    >
                       <td className={TD}>
                         <button
                           type="button"

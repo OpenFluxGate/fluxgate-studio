@@ -78,7 +78,8 @@ beforeEach(() => {
 
 describe('Overview cross-menu permissions', () => {
   it('removes audit fetches and excludes an unmasked cached row from the table and export data', () => {
-    expect(render()).toContain(state.privateKey);
+    expect(render()).not.toContain(state.privateKey);
+    expect(render()).not.toContain('/keys?value=');
     expect(state.keys.some((key) => key?.startsWith('notes:'))).toBe(true);
     const highScope = state.keys.find((key) => key?.startsWith('top:'));
 
