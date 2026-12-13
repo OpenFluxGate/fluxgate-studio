@@ -7,7 +7,7 @@ import { liveTrafficFeed } from './liveTrafficFeed';
 const key = (k: string, allowed: number, rejected = 0) => ({
   k,
   kind: 'user',
-  label: 'user:pr****er',
+  label: 'user:masked',
   allowed,
   rejected,
   minRemaining: 0,
@@ -47,7 +47,7 @@ describe('private live traffic feed', () => {
         item.allowed = 1;
         item.rejected = 0;
         item.others = { allowed: 0, rejected: 0 };
-        item.keys = [{ ...key(keys[index], 1), kind: 'ip', label: '203.0.113.x' }];
+        item.keys = [{ ...key(keys[index], 1), kind: 'ip', label: 'ip:masked' }];
         item.samples[0].k = keys[index];
         return item;
       });
@@ -88,7 +88,7 @@ describe('private live traffic feed', () => {
       [OTHERS]: { allowed: 4, rejected: 0 },
     });
     expect(rateOf(feed?.windows.at(-1))).toEqual({ allowed: 6, rejected: 2 });
-    expect(feed?.labels?.['user#a']).toContain('user:pr****er');
+    expect(feed?.labels?.['user#a']).toContain('user:masked');
     expect(feed?.samples?.map((s) => s.ratio)).toEqual([0.2, 0.2]);
     expect(new Set(feed?.samples?.map((s) => s.id)).size).toBe(2);
     expect(feed?.hottest?.used).toBe(100);

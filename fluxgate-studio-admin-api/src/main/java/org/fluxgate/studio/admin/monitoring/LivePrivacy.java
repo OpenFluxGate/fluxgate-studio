@@ -54,7 +54,7 @@ public class LivePrivacy {
     String ruleId = text(event, "ruleId");
     String ruleSetId = rule == null ? text(event, "ruleSetId") : normalizeRuleSet(rule.ruleSetId());
     if (ruleSetId.isBlank()) ruleSetId = "unassigned";
-    return new Identity(fingerprint(ruleSetId, ruleId, kind, raw), kind, mask(kind, raw), capacity);
+    return new Identity(fingerprint(ruleSetId, ruleId, kind, raw), kind, label(kind), capacity);
   }
 
   static String normalizeRuleSet(String ruleSetId) {
@@ -92,13 +92,9 @@ public class LivePrivacy {
     }
   }
 
-  static String mask(String kind, String raw) {
+  static String label(String kind) {
     return switch (kind) {
-      case "ip" ->
-          raw.matches("(?:[0-9]{1,3}\\.){3}[0-9]{1,3}")
-              ? raw.substring(0, raw.lastIndexOf('.') + 1) + "x"
-              : "ip:masked";
-      case "user", "key" -> kind + ":" + KeyMasker.mask(raw);
+      case "ip", "user", "key" -> kind + ":masked";
       case "global" -> "global";
       default -> "unknown";
     };

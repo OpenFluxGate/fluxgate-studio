@@ -88,15 +88,15 @@ class LivePrivacyTest {
           .doesNotContain("203.0.113.42", "private-user", "sha256:private-api-key");
       assertThat(value.capacity()).isEqualTo(50L);
     }
-    assertThat(privacy.identify(event, rule("r", "PER_IP", "a")).label()).isEqualTo("203.0.113.x");
+    assertThat(privacy.identify(event, rule("r", "PER_IP", "a")).label()).isEqualTo("ip:masked");
     assertThat(
             privacy
                 .identify(new Document("clientIp", "203.0.113.42"), rule("r", "PER_USER", "a"))
                 .kind())
         .isEqualTo("unknown");
     assertThat(privacy.identify(event, null).kind()).isEqualTo("unknown");
-    assertThat(LivePrivacy.mask("ip", "2001:db8::abcd")).isEqualTo("ip:masked");
-    assertThat(LivePrivacy.mask("user", "abc")).isEqualTo("user:****");
+    assertThat(LivePrivacy.label("ip")).isEqualTo("ip:masked");
+    assertThat(LivePrivacy.label("user")).isEqualTo("user:masked");
   }
 
   @Test

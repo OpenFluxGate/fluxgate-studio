@@ -14,7 +14,7 @@ public record LiveTrafficResponse(long serverTime, long windowMillis, List<Windo
                     new Key(
                         d.getString("k"),
                         kind(d),
-                        label(d),
+                        LivePrivacy.label(kind(d)),
                         n(d, "allowed"),
                         n(d, "rejected"),
                         nullable(d, "minRemaining"),
@@ -78,16 +78,6 @@ public record LiveTrafficResponse(long serverTime, long windowMillis, List<Windo
   private static String kind(Document doc) {
     String value = LivePrivacy.text(doc, "kind");
     return Set.of("ip", "user", "key", "global", "unknown").contains(value) ? value : "unknown";
-  }
-
-  private static String label(Document doc) {
-    String value = LivePrivacy.text(doc, "label");
-    if (value.equals("global")
-        || value.equals("unknown")
-        || value.equals("ip:masked")
-        || value.matches("(?:[0-9]{1,3}\\.){3}x")
-        || value.matches("(?:user|key):[^\\s]{0,2}\\*{4}[^\\s]{0,2}")) return value;
-    return kind(doc) + ":masked";
   }
 
   private static List<Document> documents(Document doc, String field) {
