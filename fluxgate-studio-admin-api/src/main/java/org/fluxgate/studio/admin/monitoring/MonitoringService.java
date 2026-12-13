@@ -11,7 +11,10 @@ import java.util.Set;
 import java.util.TreeSet;
 import org.fluxgate.studio.admin.dto.response.RuleResponse;
 import org.fluxgate.studio.admin.exception.InvalidRuleException;
+import org.fluxgate.studio.admin.exception.StorageConnectionException;
 import org.fluxgate.studio.admin.service.RuleService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -21,12 +24,15 @@ public class MonitoringService {
 
   static final int TREND_POINTS = 12;
   static final int MAX_TOP_KEYS = 100;
+  static final int MAX_LISTED_RULE_SETS = 256;
+  private static final Logger LOG = LoggerFactory.getLogger(MonitoringService.class);
   private static final long DAY_MILLIS = Duration.ofDays(1).toMillis();
 
   private final MongoEventStore store;
   private final MongoEventStore overviewStore;
   private final RuleService ruleService;
   private final TtlCache cache;
+  private boolean listAvailable = true;
 
   public MonitoringService(
       MongoEventStore store,
@@ -155,12 +161,8 @@ public class MonitoringService {
       }
     }
 
-    Map<String, Long> lastSeen = new HashMap<>();
-    for (RuleSetActivity entry : overviewStore.activityByRuleSet(to - DAY_MILLIS, to, null)) {
-      if (entry.ruleSetId() != null) {
-        lastSeen.put(entry.ruleSetId(), entry.lastDecisionAt());
-      }
-    }
+    Map<String, Long> lastSeen = new HashMap<>(recentRuleSets(to - DAY_MILLIS, from));
+    activity.forEach((id, entry) -> lastSeen.put(id, entry.lastDecisionAt()));
 
     Set<String> ids = new TreeSet<>(activity.keySet());
     ids.addAll(lastSeen.keySet());
@@ -197,5 +199,23 @@ public class MonitoringService {
             .thenComparing(RuleSetSummary::ruleSetId));
     return new OverviewResponse(
         range.label(), from, to, total, rejected, rate(rejected, total), summaries);
+  }
+
+  private Map<String, Long> recentRuleSets(long from, long to) {
+    try {
+      Map<String, Long> result = overviewStore.recentRuleSets(from, to, MAX_LISTED_RULE_SETS);
+      listAvailability(true);
+      return result;
+    } catch (StorageConnectionException failure) {
+      listAvailability(false);
+      return Map.of();
+    }
+  }
+
+  private synchronized void listAvailability(boolean available) {
+    if (listAvailable != available) {
+      listAvailable = available;
+      LOG.info(available ? "OVERVIEW_RULE_SETS_READY" : "OVERVIEW_RULE_SETS_FALLBACK");
+    }
   }
 }

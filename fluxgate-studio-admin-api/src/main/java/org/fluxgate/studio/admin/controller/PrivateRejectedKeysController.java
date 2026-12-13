@@ -2,7 +2,6 @@ package org.fluxgate.studio.admin.controller;
 
 import java.time.Clock;
 import java.util.List;
-import org.fluxgate.studio.admin.monitoring.KeyMasker;
 import org.fluxgate.studio.admin.monitoring.LivePrivacy;
 import org.fluxgate.studio.admin.monitoring.LiveRollupProperties;
 import org.fluxgate.studio.admin.monitoring.MonitoringRange;
@@ -46,7 +45,7 @@ public class PrivateRejectedKeysController {
             row ->
                 new PrivateRejectedKey(
                     row.ruleSetId(),
-                    KeyMasker.mask(row.key()),
+                    "****",
                     privacy.rejectedFingerprint(row.ruleSetId(), row.key()),
                     true,
                     row.rejected(),

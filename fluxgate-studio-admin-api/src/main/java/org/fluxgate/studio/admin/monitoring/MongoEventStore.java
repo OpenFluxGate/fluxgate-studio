@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.bson.BsonType;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.fluxgate.studio.admin.exception.StorageConnectionException;
@@ -60,6 +61,25 @@ public class MongoEventStore {
               number(doc, "rejected"),
               number(doc, "lastAt")));
     }
+    return result;
+  }
+
+  /** Last decision per rule set, grouped in MongoDB and bounded before returning to Java. */
+  public Map<String, Long> recentRuleSets(long from, long to, int limit) {
+    Map<String, Long> result = new LinkedHashMap<>();
+    if (from >= to) return result;
+    for (Document doc :
+        aggregate(
+            List.of(
+                Aggregates.match(
+                    Filters.and(
+                        range(from, to, null, null), Filters.type("ruleSetId", BsonType.STRING))),
+                Aggregates.group("$ruleSetId", Accumulators.max("lastAt", FIELD_TIMESTAMP)),
+                Aggregates.limit(limit + 1)))) {
+      result.put(doc.getString("_id"), number(doc, "lastAt"));
+    }
+    if (result.size() > limit)
+      throw new StorageConnectionException("MongoDB", "recent rule set list exceeds the limit");
     return result;
   }
 

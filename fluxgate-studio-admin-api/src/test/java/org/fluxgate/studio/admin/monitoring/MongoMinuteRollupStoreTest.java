@@ -176,6 +176,124 @@ class MongoMinuteRollupStoreTest {
   }
 
   @Test
+  void shortOverviewServesBeforeTheDayIsCoveredAndRecoversTheRecentListWhenReady() {
+    event(START + 60500, "active", false);
+    event(START - 3600000, "older", true);
+    var rules = mock(RuleService.class);
+    when(rules.getAllRules()).thenReturn(List.of());
+    var properties =
+        new MonitoringProperties(
+            "", "events", true, Duration.ZERO, Duration.ofSeconds(5), List.of());
+    var service = new MonitoringService(raw, rules, properties, clock, store);
+    var range = MonitoringRange.of("5m", null, null, clock.millis());
+    assertThatThrownBy(() -> service.overview(range))
+        .isInstanceOf(StorageConnectionException.class);
+    for (long at = START - 180000; at < clock.millis(); at += 60000)
+      store.recompute(at, clock.millis());
+    var response = service.overview(range);
+    assertThat(response.total()).isEqualTo(1);
+    assertThat(response.ruleSets()).extracting(RuleSetSummary::ruleSetId).containsExactly("active");
+    assertThatThrownBy(
+            () -> service.overview(MonitoringRange.of("24h", null, null, clock.millis())))
+        .isInstanceOf(StorageConnectionException.class);
+    for (long at = clock.millis() - 86400000; at < range.from(); at += 60000)
+      db.getCollection(MongoMinuteRollupStore.COLLECTION).insertOne(marker(at));
+    store.recompute(START - 3600000, clock.millis());
+    var full = service.overview(range);
+    assertThat(full)
+        .isEqualTo(new MonitoringService(raw, rules, properties, clock).overview(range));
+    assertThat(full.ruleSets())
+        .extracting(RuleSetSummary::ruleSetId)
+        .containsExactly("active", "older");
+    assertThat(store.recentRuleSets(START - 3600000, START, 2))
+        .containsEntry("older", START - 3600000);
+    assertThatThrownBy(() -> store.recentRuleSets(START - 3600000, clock.millis(), 1))
+        .isInstanceOf(StorageConnectionException.class)
+        .hasMessageContaining("limit");
+  }
+
+  @Test
+  void boundaryGraceMatchesRawForEveryOverviewAndTimeseriesIncludingPartialSeconds() {
+    long now = START + 120005;
+    var boundaryClock = Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC);
+    var boundary =
+        new MongoMinuteRollupStore(db, "events", Duration.ofSeconds(5), boundaryClock, raw);
+    List<Document> markers = new ArrayList<>();
+    for (long at = START + 120000 - 86400000 - 60000; at < START + 60000; at += 60000)
+      markers.add(marker(at));
+    db.getCollection(MongoMinuteRollupStore.COLLECTION).insertMany(markers);
+    for (long at :
+        List.of(
+            START - 179995L,
+            START + 59999L,
+            START + 60000L,
+            START + 60004L,
+            START + 60005L,
+            START + 61001L,
+            START + 119999L,
+            START + 120000L,
+            now - 1,
+            now)) event(at, "a", at % 2 == 0);
+    boundary.recompute(START - 180000, now);
+    boundary.recompute(START, now);
+    boundary.recompute(START + 60000, now);
+    db.getCollection(MongoMinuteRollupStore.COLLECTION)
+        .deleteOne(new Document("_id", marker(START + 60000).get("_id")));
+    event(START + 61002L, "a", false);
+    var rules = mock(RuleService.class);
+    when(rules.getAllRules()).thenReturn(List.of());
+    var properties =
+        new MonitoringProperties(
+            "", "events", true, Duration.ZERO, Duration.ofSeconds(5), List.of());
+    var before = new MonitoringService(raw, rules, properties, boundaryClock);
+    var after = new MonitoringService(raw, rules, properties, boundaryClock, boundary);
+    for (String window : List.of("5m", "1h", "24h")) {
+      var range = MonitoringRange.of(window, null, null, now);
+      assertThat(after.overview(range)).isEqualTo(before.overview(range));
+      assertThat(after.timeseries(range, null)).isEqualTo(before.timeseries(range, null));
+    }
+    long from = START + 123, to = START + 119876;
+    assertThat(boundary.activityByRuleSet(from, to, null))
+        .isEqualTo(raw.activityByRuleSet(from, to, null));
+    assertThat(boundary.buckets(from, to, 25123, null, null))
+        .isEqualTo(raw.buckets(from, to, 25123, null, null));
+    assertThat(boundary.bucketsByRuleSet(from, to, 25123))
+        .isEqualTo(raw.bucketsByRuleSet(from, to, 25123));
+  }
+
+  @Test
+  void graceDoesNotServeColdStartsOlderGapsOrMissingMinutesAfterTheDeadline() {
+    long cut = START + 120000;
+    var during =
+        new MongoMinuteRollupStore(
+            db,
+            "events",
+            Duration.ofSeconds(5),
+            Clock.fixed(Instant.ofEpochMilli(cut + 14999), ZoneOffset.UTC),
+            raw);
+    assertThatThrownBy(() -> during.activityByRuleSet(cut - 60000, cut, null))
+        .isInstanceOf(StorageConnectionException.class)
+        .hasMessageContaining("warming");
+    store.recompute(START, cut);
+    assertThatCode(() -> during.activityByRuleSet(START, cut, null)).doesNotThrowAnyException();
+    assertThatCode(() -> during.activityByRuleSet(START + 60000, cut, null))
+        .doesNotThrowAnyException();
+    assertThatThrownBy(() -> during.activityByRuleSet(START - 60000, cut, null))
+        .isInstanceOf(StorageConnectionException.class)
+        .hasMessageContaining("warming");
+    var expired =
+        new MongoMinuteRollupStore(
+            db,
+            "events",
+            Duration.ofSeconds(5),
+            Clock.fixed(Instant.ofEpochMilli(cut + 15000), ZoneOffset.UTC),
+            raw);
+    assertThatThrownBy(() -> expired.activityByRuleSet(START, cut, null))
+        .isInstanceOf(StorageConnectionException.class)
+        .hasMessageContaining("warming");
+  }
+
+  @Test
   void createsRetentionAndRangeIndexesAndSchedulerContainsFailures() {
     var indexes =
         db.getCollection(MongoMinuteRollupStore.COLLECTION).listIndexes().into(new ArrayList<>());

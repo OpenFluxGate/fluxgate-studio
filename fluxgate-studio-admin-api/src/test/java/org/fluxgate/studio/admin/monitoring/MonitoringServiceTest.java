@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import org.fluxgate.studio.admin.dto.response.RuleResponse;
 import org.fluxgate.studio.admin.exception.InvalidRuleException;
+import org.fluxgate.studio.admin.exception.StorageConnectionException;
 import org.fluxgate.studio.admin.service.RuleService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,8 +74,8 @@ class MonitoringServiceTest {
         .thenReturn(
             List.of(
                 new RuleSetActivity("a", 10, 2, NOW - 5), new RuleSetActivity(null, 5, 1, NOW)));
-    when(store.activityByRuleSet(NOW - DAY, NOW, null))
-        .thenReturn(List.of(new RuleSetActivity("a", 30, 3, NOW - 5)));
+    when(store.recentRuleSets(NOW - DAY, NOW - HOUR, MonitoringService.MAX_LISTED_RULE_SETS))
+        .thenReturn(Map.of("a", NOW - 2 * HOUR));
     when(ruleService.getAllRules()).thenReturn(List.of(rule("c")));
 
     OverviewResponse overview = service.overview(range("1h"));
@@ -105,6 +106,33 @@ class MonitoringServiceTest {
   }
 
   @Test
+  void optionalDayListingCannotFailAnExactRangeAndRecoversOnTheNextRead() {
+    when(store.activityByRuleSet(NOW - HOUR, NOW, null))
+        .thenReturn(List.of(new RuleSetActivity("active", 9, 2, NOW - 1)));
+    when(store.recentRuleSets(NOW - DAY, NOW - HOUR, MonitoringService.MAX_LISTED_RULE_SETS))
+        .thenThrow(new StorageConnectionException("MongoDB", "minute rollups are warming"))
+        .thenThrow(
+            new StorageConnectionException("MongoDB", "recent rule set list exceeds the limit"))
+        .thenThrow(new StorageConnectionException("MongoDB", "query failed"))
+        .thenReturn(Map.of("older", NOW - 2 * HOUR, "active", NOW - 3 * HOUR));
+    var custom = new MonitoringRange("custom", NOW - HOUR, NOW, HOUR / 12);
+    for (int i = 0; i < 3; i++) {
+      var overview = service.overview(custom);
+      assertThat(overview.total()).isEqualTo(9);
+      assertThat(overview.ruleSets())
+          .extracting(RuleSetSummary::ruleSetId)
+          .containsExactly("active");
+      assertThat(overview.ruleSets().getFirst().lastDecisionAt()).isEqualTo(NOW - 1);
+    }
+    var recovered = service.overview(custom);
+    assertThat(recovered.ruleSets())
+        .extracting(RuleSetSummary::ruleSetId)
+        .containsExactly("active", "older");
+    assertThat(recovered.ruleSets().getFirst().lastDecisionAt()).isEqualTo(NOW - 1);
+    assertThat(recovered.ruleSets().getLast().lastDecisionAt()).isEqualTo(NOW - 2 * HOUR);
+  }
+
+  @Test
   void overviewIsCachedPerRange() {
     when(store.activityByRuleSet(anyLong(), anyLong(), isNull())).thenReturn(List.of());
 
@@ -112,7 +140,7 @@ class MonitoringServiceTest {
     service.overview(range("1h"));
     service.overview(range("6h"));
 
-    verify(store, times(4)).activityByRuleSet(anyLong(), anyLong(), isNull());
+    verify(store, times(2)).activityByRuleSet(anyLong(), anyLong(), isNull());
   }
 
   @Test

@@ -90,7 +90,7 @@ class MongoLiveRollupStoreTest {
             "userId",
             "apiKey",
             "?private");
-    assertThat(json).contains("203.0.113.x", "user:pr****er");
+    assertThat(json).contains("ip:masked", "user:masked");
     assertThat(response.windows()).allMatch(w -> w.windowStart() < START + 15000);
   }
 

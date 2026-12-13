@@ -3,6 +3,7 @@ package org.fluxgate.studio.admin.monitoring;
 import com.mongodb.MongoException;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.CountOptions;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.Indexes;
@@ -25,6 +26,7 @@ import org.fluxgate.studio.admin.exception.StorageConnectionException;
 public class MongoMinuteRollupStore extends MongoEventStore {
   public static final String COLLECTION = "studio_minute_rollup";
   private static final long MINUTE = 60000;
+  private static final long BOUNDARY_GRACE = 15000;
   private final MongoDatabase database;
   private final String events;
   private final long timeout;
@@ -158,6 +160,94 @@ public class MongoMinuteRollupStore extends MongoEventStore {
     return new ArrayList<>(result.values());
   }
 
+  /**
+   * Last decision time per rule set, grouped in MongoDB so no older cell reaches Java. Partial
+   * seconds and the open minute come from raw events. Missing coverage fails the optional list
+   * without changing coverage requirements for the requested overview range.
+   */
+  @Override
+  public Map<String, Long> recentRuleSets(long from, long to, int limit) {
+    Map<String, Long> result = new HashMap<>();
+    if (from >= to) return result;
+    long cut = aligned(clock.millis(), MINUTE);
+    long first = Math.addExact(aligned(from, 1000), Math.floorMod(from, 1000) == 0 ? 0 : 1000);
+    long end = aligned(Math.min(to, cut), 1000);
+    List<Span> spans = new ArrayList<>();
+    if (first >= end) {
+      spans.add(new Span(from, to));
+    } else {
+      long firstMinute = aligned(first, MINUTE);
+      long endMinute = aligned(end - 1, MINUTE) + MINUTE;
+      try {
+        long covered =
+            collection()
+                .countDocuments(
+                    Filters.and(
+                        Filters.eq("schemaVersion", 1),
+                        Filters.eq("coverage", true),
+                        Filters.gte("windowStart", firstMinute),
+                        Filters.lt("windowStart", endMinute)),
+                    new CountOptions().maxTime(timeout, TimeUnit.MILLISECONDS));
+        if (covered < (endMinute - firstMinute) / MINUTE)
+          throw new StorageConnectionException(
+              "MongoDB", "minute rollups are warming for this range. Retry shortly");
+        for (Document doc : lastDecisions(first, end, firstMinute, endMinute, limit))
+          result.merge(doc.getString("_id"), number(doc, "lastAt"), Math::max);
+      } catch (MongoException e) {
+        throw unavailable(e);
+      }
+      if (from < first) spans.add(new Span(from, first));
+      if (end < to) spans.add(new Span(end, to));
+    }
+    for (Span span : spans)
+      raw.recentRuleSets(span.from(), span.to(), limit)
+          .forEach((id, at) -> result.merge(id, at, Math::max));
+    if (result.size() > limit)
+      throw new StorageConnectionException("MongoDB", "recent rule set list exceeds the limit");
+    return result;
+  }
+
+  private List<Document> lastDecisions(
+      long first, long end, long firstMinute, long endMinute, int limit) {
+    Document inRange =
+        new Document(
+            "$and",
+            List.of(
+                new Document("$gte", List.of("$$cell.at", first)),
+                new Document("$lt", List.of("$$cell.at", end))));
+    Document cells =
+        new Document(
+            "$filter",
+            new Document("input", "$cells").append("as", "cell").append("cond", inRange));
+    Document lastAt =
+        new Document(
+            "$max",
+            new Document(
+                "$map",
+                new Document("input", cells).append("as", "cell").append("in", "$$cell.lastAt")));
+    return collection()
+        .aggregate(
+            List.of(
+                new Document(
+                    "$match",
+                    new Document("schemaVersion", 1)
+                        .append(
+                            "windowStart",
+                            new Document("$gte", firstMinute).append("$lt", endMinute))
+                        .append("ruleSetId", new Document("$type", "string"))),
+                new Document(
+                    "$project",
+                    new Document("_id", 0).append("ruleSetId", 1).append("lastAt", lastAt)),
+                new Document("$match", new Document("lastAt", new Document("$ne", null))),
+                new Document(
+                    "$group",
+                    new Document("_id", "$ruleSetId")
+                        .append("lastAt", new Document("$max", "$lastAt"))),
+                new Document("$limit", limit + 1)))
+        .maxTime(timeout, TimeUnit.MILLISECONDS)
+        .into(new ArrayList<>());
+  }
+
   @Override
   public List<Bucket> buckets(long from, long to, long bucketMillis, String ruleSetId, String key) {
     if (key != null) return raw.buckets(from, to, bucketMillis, ruleSetId, key);
@@ -202,13 +292,15 @@ public class MongoMinuteRollupStore extends MongoEventStore {
   }
 
   private Slice slice(long from, long to, long bucketMillis) {
-    long cut = aligned(clock.millis(), MINUTE);
+    long now = clock.millis();
+    long cut = aligned(now, MINUTE);
     long first = Math.addExact(aligned(from, 1000), Math.floorMod(from, 1000) == 0 ? 0 : 1000);
     long end = aligned(Math.min(to, cut), 1000);
     if (first >= end) return new Slice(List.of(), List.of(new Span(from, to)));
     List<Cell> cells = new ArrayList<>();
     Set<Long> split = new HashSet<>();
-    for (Document doc : windows(aligned(first, MINUTE), aligned(end - 1, MINUTE) + MINUTE)) {
+    MinuteWindows windows = windows(aligned(first, MINUTE), aligned(end - 1, MINUTE) + MINUTE, now);
+    for (Document doc : windows.documents()) {
       for (Document value : doc.getList("cells", Document.class, List.of())) {
         long at = number(value, "at");
         if (at < first || at >= end) continue;
@@ -229,6 +321,7 @@ public class MongoMinuteRollupStore extends MongoEventStore {
     List<Span> spans = new ArrayList<>();
     if (from < first) spans.add(new Span(from, first));
     if (end < to) spans.add(new Span(end, to));
+    if (windows.rawMinute() != null) spans.add(new Span(Math.max(first, windows.rawMinute()), end));
     for (long at : split) spans.add(new Span(at, at + 1000));
     spans.sort(Comparator.comparingLong(Span::from));
     List<Span> merged = new ArrayList<>();
@@ -241,40 +334,64 @@ public class MongoMinuteRollupStore extends MongoEventStore {
     return new Slice(cells, merged);
   }
 
-  private List<Document> windows(long from, long to) {
-    return cache.get(
-        "minute:" + from + ":" + to,
-        () -> {
-          try {
-            List<Document> docs =
-                collection()
-                    .find(
-                        Filters.and(
-                            Filters.eq("schemaVersion", 1),
-                            Filters.gte("windowStart", from),
-                            Filters.lt("windowStart", to)))
-                    .maxTime(timeout, TimeUnit.MILLISECONDS)
-                    .into(new ArrayList<>());
-            Set<Long> covered = new HashSet<>();
-            for (Document doc : docs)
-              if (Boolean.TRUE.equals(doc.getBoolean("coverage")))
-                covered.add(number(doc, "windowStart"));
-            boolean ready = true;
-            for (long start = from; start < to; start += MINUTE)
-              if (!covered.contains(start)) {
-                ready = false;
-                if (pending.size() < 4320) pending.add(start);
-              }
-            if (!ready)
-              throw new StorageConnectionException(
-                  "MongoDB", "minute rollups are warming for this range. Retry shortly");
-            return docs.stream()
-                .filter(doc -> !Boolean.TRUE.equals(doc.getBoolean("coverage")))
-                .toList();
-          } catch (MongoException e) {
-            throw unavailable(e);
-          }
-        });
+  private MinuteWindows windows(long from, long to, long now) {
+    long cut = aligned(now, MINUTE);
+    // Grace reads bypass the cache so missing coverage cannot outlive the grace period.
+    if (now - cut < BOUNDARY_GRACE && from < cut && to > cut - MINUTE)
+      return loadWindows(from, to, cut, true);
+    return cache.get("minute:" + from + ":" + to, () -> loadWindows(from, to, cut, false));
+  }
+
+  private MinuteWindows loadWindows(long from, long to, long cut, boolean grace) {
+    try {
+      List<Document> docs =
+          collection()
+              .find(
+                  Filters.and(
+                      Filters.eq("schemaVersion", 1),
+                      Filters.gte("windowStart", from),
+                      Filters.lt("windowStart", to)))
+              .maxTime(timeout, TimeUnit.MILLISECONDS)
+              .into(new ArrayList<>());
+      Set<Long> covered = new HashSet<>();
+      for (Document doc : docs)
+        if (Boolean.TRUE.equals(doc.getBoolean("coverage")))
+          covered.add(number(doc, "windowStart"));
+      Long rawMinute = null;
+      boolean ready = true;
+      for (long start = from; start < to; start += MINUTE)
+        if (!covered.contains(start)) {
+          if (pending.size() < 4320) pending.add(start);
+          if (grace && start == cut - MINUTE) rawMinute = start;
+          else ready = false;
+        }
+      if (rawMinute != null && !covered.contains(cut - 2 * MINUTE)) {
+        // A recent earlier marker distinguishes writer lag from an uninitialized store.
+        ready =
+            ready
+                && collection()
+                        .find(
+                            Filters.and(
+                                Filters.eq("_id", markerId(cut - 2 * MINUTE)),
+                                Filters.eq("schemaVersion", 1),
+                                Filters.eq("coverage", true)))
+                        .maxTime(timeout, TimeUnit.MILLISECONDS)
+                        .first()
+                    != null;
+      }
+      if (!ready)
+        throw new StorageConnectionException(
+            "MongoDB", "minute rollups are warming for this range. Retry shortly");
+      Long missing = rawMinute;
+      return new MinuteWindows(
+          docs.stream()
+              .filter(doc -> !Boolean.TRUE.equals(doc.getBoolean("coverage")))
+              .filter(doc -> missing == null || number(doc, "windowStart") != missing)
+              .toList(),
+          missing);
+    } catch (MongoException e) {
+      throw unavailable(e);
+    }
   }
 
   private MongoCollection<Document> collection() {
@@ -348,4 +465,6 @@ public class MongoMinuteRollupStore extends MongoEventStore {
   private record Span(long from, long to) {}
 
   private record Slice(List<Cell> cells, List<Span> raw) {}
+
+  private record MinuteWindows(List<Document> documents, Long rawMinute) {}
 }

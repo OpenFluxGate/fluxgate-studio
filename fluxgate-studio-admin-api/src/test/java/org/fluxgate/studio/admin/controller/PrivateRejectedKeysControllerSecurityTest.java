@@ -74,7 +74,7 @@ class PrivateRejectedKeysControllerSecurityTest {
     String body =
         mvc.perform(get("/api/monitoring/top-rejected-private"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].key").value("pr****ue"))
+            .andExpect(jsonPath("$[0].key").value("****"))
             .andExpect(jsonPath("$[0].masked").value(true))
             .andExpect(jsonPath("$[0].k", matchesPattern("user#[a-f0-9]{24}")))
             .andReturn()

@@ -17,7 +17,7 @@ Each document describes one rule set in one closed, epoch aligned 5,000 ms windo
   "windowMillis": 5000,
   "allowed": 112,
   "rejected": 8,
-  "keys": [{"k": "user#5ba3d2d21af046bec9301fe9", "kind": "user", "label": "user:al****ce", "allowed": 23, "rejected": 8, "minRemaining": 0, "capacity": 50}],
+  "keys": [{"k": "user#5ba3d2d21af046bec9301fe9", "kind": "user", "label": "user:masked", "allowed": 23, "rejected": 8, "minRemaining": 0, "capacity": 50}],
   "others": {"allowed": 89, "rejected": 0},
   "endpoints": [{"path": "/api/{segment}/{segment}", "method": "GET", "allowed": 112, "rejected": 8}],
   "samples": [{"timestamp": 1796932800140, "k": "user#5ba3d2d21af046bec9301fe9", "kind": "user", "allowed": false, "remainingTokens": 0, "capacity": 50}],
@@ -43,7 +43,7 @@ With the test-only secret `test-only-fingerprint-secret-32-characters`, rule `sh
 
 The private rejected ranking aggregates by set and user across rules, so it uses the distinct context `rejected-ranking + NUL + normalizedRuleSetId + NUL + emptyRuleId + NUL + user + NUL + rawUserId`. It already separated sets before this correction and now shares the explicit default normalization and domain separation. It must not be correlated with a live limiter bucket by fingerprint. This correction changes existing fingerprints; clear old live windows or wait out their 24 hour retention before mixing producer versions or correlating old and new keys. No raw values enter either response or the rollup collection.
 
-`label` is a separate masked display value. IPv4 labels retain at most the first three octets, IPv6 labels use `ip:masked`, user and key labels retain at most two characters on either side, and unknown/global labels are constants. Labels never affect identity. Every role receives the same masked values. The raw key is used transiently while aggregating existing events and is discarded before writing any new document or response. Fingerprints are pseudonymous data and must still be access controlled.
+`label` depends only on kind: `ip:masked`, `user:masked`, `key:masked`, `global` or `unknown`. No IP octet or user or API key character is retained. Readers derive the label from the validated kind and ignore stored labels, including windows written by older producers. Labels never affect identity. Every role receives the same masked values. The private rejected ranking returns `key` as `****` and retains its existing fingerprint `k`. The raw key is used transiently while aggregating existing events and is discarded before writing any new live document or private response. Fingerprints are pseudonymous data and must still be access controlled.
 
 The production configuration setting is `fluxgate.studio.live.fingerprint-secret`, supplied with `STUDIO_LIVE_FINGERPRINT_SECRET`. Live aggregation is enabled by default and requires a secret with at least 32 characters; startup fails when it is absent. The `dev` profile may use the explicitly labeled local development secret `local-development-only-live-fingerprint-secret`. Startup rejects any configuration equal to that known value unless `dev` is an active profile. Never activate that profile in production. All Studio instances and future starter producers sharing a collection must use the same secret and canonical input format. Rotation changes fingerprints and requires clearing or waiting out retained windows before correlating keys. The starter implementation must publish a cross language test vector before it is enabled; this document does not authorize that future change.
 
@@ -56,3 +56,11 @@ Event records do not identify their instance. Enable starter rollups for all ins
 ## API view
 
 The live endpoint requires the existing Overview menu permission and READER role or above. It has one fixed cache name with a 2 second TTL, shared by viewers in a Studio process. The server returns the latest 60 seconds of closed windows, their source per rule set, masked keys and bounded samples, server time, and the window duration. Empty or warming storage returns an empty view. The browser polls every 5 seconds, shares that result across the live panels, and never reconstructs raw values.
+
+## Minute range reads
+
+Overview totals, rejection rates, trends and activity require coverage only for the requested range. The remaining part of the 24 hour lookback is grouped in MongoDB to last decision time per rule set, capped at 256 rule sets. Missing coverage, a failed lookup or an exceeded list limit omits only that optional older list. Registered rule sets and exact requested range values remain available; a state change writes a fixed log line without identifiers. The response fields and the meaning of last decision time are unchanged.
+
+For the first 15 seconds of a minute, missing coverage for the minute that just closed is read from raw events, together with the existing open minute and partial second reads. Any cells for that incomplete minute are discarded before merging, preventing double counting. Earlier required minutes must be covered, and the preceding minute must have a coverage marker. Cold starts, older gaps and a still missing minute at or after 15 seconds retain the existing HTTP 503 storage warming response. Grace reads bypass the minute cache, so fallback cannot survive the deadline or hide newly published coverage. This official API retains its existing error response shape; it does not add the demo API ROLLUP_WARMING error code.
+
+These changes do not alter the legacy top rejected, key lookup or audit endpoints. Their identifier policy is a separate follow up.
