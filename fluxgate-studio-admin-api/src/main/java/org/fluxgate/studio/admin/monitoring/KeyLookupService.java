@@ -62,7 +62,7 @@ public class KeyLookupService {
     statuses.sort(Comparator.comparingLong(KeyRuleSetStatus::lastDecisionAt).reversed());
 
     return new KeyLookupResponse(
-        key,
+        "user:masked",
         transform.code(),
         window.code(),
         from,
@@ -70,7 +70,21 @@ public class KeyLookupService {
         bucket,
         statuses,
         MonitoringService.fill(store.buckets(from, to, bucket, null, key), from, to, bucket),
-        store.recentDecisions(key, from, to, RECENT_LIMIT));
+        store.recentDecisions(key, from, to, RECENT_LIMIT).stream()
+            .map(KeyLookupService::masked)
+            .toList());
+  }
+
+  private static KeyDecision masked(KeyDecision decision) {
+    return new KeyDecision(
+        decision.timestamp(),
+        decision.ruleSetId(),
+        decision.ruleId(),
+        LivePrivacy.endpoint(decision.endpoint()),
+        LivePrivacy.method(decision.method()),
+        decision.allowed(),
+        decision.remainingTokens(),
+        decision.retryAfterMs());
   }
 
   static KeyRuleSetStatus status(RuleSetActivity activity, KeyDecision last, long now) {

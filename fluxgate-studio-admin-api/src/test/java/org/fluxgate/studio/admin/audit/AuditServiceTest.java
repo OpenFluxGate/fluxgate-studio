@@ -58,7 +58,7 @@ class AuditServiceTest {
   }
 
   @Test
-  void masksLookupValuesInSearchResultsOnly() {
+  void masksLookupValuesInSearchResults() {
     AuditEntry lookup =
         new AuditEntry(
             "1",
@@ -74,7 +74,7 @@ class AuditServiceTest {
     AuditEntry listed =
         service.search(new AuditQuery(null, null, null, null, null, 0, 10)).content().get(0);
 
-    assertThat(listed.detail()).containsEntry("value", "12****89");
+    assertThat(listed.detail()).containsEntry("value", "user:masked");
     assertThat(AuditService.masked(listed)).isEqualTo(listed);
   }
 

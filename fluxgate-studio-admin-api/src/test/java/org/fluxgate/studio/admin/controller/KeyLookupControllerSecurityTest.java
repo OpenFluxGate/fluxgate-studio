@@ -49,12 +49,13 @@ class KeyLookupControllerSecurityTest {
   void adminsLookUpKeys() throws Exception {
     when(keyLookupService.lookup(any(), any()))
         .thenReturn(
-            new KeyLookupResponse("u1", "none", "24h", 0, 1, 1, List.of(), List.of(), List.of()));
+            new KeyLookupResponse(
+                "user:masked", "none", "24h", 0, 1, 1, List.of(), List.of(), List.of()));
 
     mockMvc
         .perform(post("/api/keys/decisions").contentType(MediaType.APPLICATION_JSON).content(BODY))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.key").value("u1"));
+        .andExpect(jsonPath("$.key").value("user:masked"));
   }
 
   @Test

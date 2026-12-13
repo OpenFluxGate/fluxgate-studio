@@ -20,6 +20,7 @@ import org.fluxgate.studio.admin.config.SecurityConfig;
 import org.fluxgate.studio.admin.config.SettingsConfig;
 import org.fluxgate.studio.admin.exception.MenuPolicyException;
 import org.fluxgate.studio.admin.exception.StorageConnectionException;
+import org.fluxgate.studio.admin.monitoring.LiveRollupProperties;
 import org.fluxgate.studio.admin.monitoring.MonitoringRange;
 import org.fluxgate.studio.admin.monitoring.MonitoringService;
 import org.fluxgate.studio.admin.monitoring.OverviewResponse;
@@ -60,6 +61,11 @@ class MonitoringControllerSecurityTest {
 
   @TestConfiguration
   static class FixedClock {
+    @Bean
+    LiveRollupProperties liveRollupProperties() {
+      return new LiveRollupProperties(true, "test-only-legacy-fingerprint-secret-32-characters");
+    }
+
     @Bean
     Clock clock() {
       return Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC);
@@ -126,12 +132,12 @@ class MonitoringControllerSecurityTest {
   @WithMockUser(roles = "USER")
   void viewersReceiveMaskedKeys() throws Exception {
     mockMvc.perform(get("/api/monitoring/top-rejected")).andExpect(status().isOk());
-    verify(monitoringService).topRejected(preset("1h"), null, 20, false);
+    verify(monitoringService).topRejected(preset("1h"), null, 20, true);
   }
 
   @Test
   @WithMockUser(roles = "ADMIN")
-  void adminsReceiveRawKeys() throws Exception {
+  void adminsReceiveMaskedKeysWithStableGrouping() throws Exception {
     mockMvc
         .perform(get("/api/monitoring/top-rejected?window=24h&ruleSetId=a&limit=5"))
         .andExpect(status().isOk());
@@ -202,7 +208,7 @@ class MonitoringControllerSecurityTest {
 
     mockMvc.perform(get("/api/me")).andExpect(jsonPath("$.menus[0]").value("overview"));
     mockMvc.perform(get("/api/monitoring/top-rejected")).andExpect(status().isOk());
-    verify(monitoringService).topRejected(preset("1h"), null, 20, false);
+    verify(monitoringService).topRejected(preset("1h"), null, 20, true);
   }
 
   @Test
