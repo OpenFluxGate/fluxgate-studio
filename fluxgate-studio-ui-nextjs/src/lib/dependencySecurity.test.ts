@@ -12,7 +12,7 @@ const { minimatch } = consumerRequire('minimatch') as {
 
 describe('typescript-estree scoped minimatch security override', () => {
   it('uses the reviewed patched version and named CommonJS API', () => {
-    expect(consumerRequire('minimatch/package.json').version).toBe('11.0.1');
+    expect(consumerRequire('minimatch/package.json').version).toBe('11.0.10');
     expect(typeof minimatch).toBe('function');
   });
 
