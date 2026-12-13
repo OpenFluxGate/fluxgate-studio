@@ -17,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -68,14 +67,11 @@ public class AuditController {
   @PreAuthorize(Roles.WRITER)
   @Operation(
       summary = "One audit entry",
-      description = "Lookup values are masked unless Key lookup is enabled")
-  public ResponseEntity<AuditEntry> get(
-      @PathVariable String id,
-      @RequestAttribute(name = MenuAccessInterceptor.RAW_KEYS_ATTRIBUTE, required = false)
-          Boolean rawKeysAllowed) {
+      description =
+          "Limiter client identifiers are always masked. Operator attribution is unchanged")
+  public ResponseEntity<AuditEntry> get(@PathVariable String id) {
     Optional<AuditEntry> entry = auditService.find(id);
-    return ResponseEntity.of(
-        Boolean.TRUE.equals(rawKeysAllowed) ? entry : entry.map(AuditService::masked));
+    return ResponseEntity.of(entry.map(AuditService::masked));
   }
 
   private static AuditAction parseAction(String action) {

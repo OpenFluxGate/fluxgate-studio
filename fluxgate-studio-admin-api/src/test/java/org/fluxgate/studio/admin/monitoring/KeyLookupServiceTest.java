@@ -74,7 +74,7 @@ class KeyLookupServiceTest {
     InOrder order = inOrder(audit, store);
     order.verify(audit).recordKeyLookup(admin, "123456789", "none", "24h");
     order.verify(store).lastDecisionByRuleSet("123456789", NOW - DAY, NOW);
-    assertThat(response.key()).isEqualTo("123456789");
+    assertThat(response.key()).isEqualTo("user:masked");
     assertThat(response.bucketMillis()).isEqualTo(900_000L);
     assertThat(response.buckets()).hasSize(96);
     assertThat(response.ruleSets())

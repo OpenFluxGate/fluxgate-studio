@@ -2,11 +2,13 @@ package org.fluxgate.studio.admin.audit;
 
 import java.time.Clock;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.fluxgate.studio.admin.dto.response.PageResponse;
 import org.fluxgate.studio.admin.exception.StorageConnectionException;
-import org.fluxgate.studio.admin.monitoring.KeyMasker;
+import org.fluxgate.studio.admin.monitoring.LivePrivacy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -87,27 +89,116 @@ public class AuditService {
   }
 
   public Optional<AuditEntry> find(String id) {
-    return store.findById(id);
+    return store.findById(id).map(AuditService::masked);
   }
 
   public static AuditEntry masked(AuditEntry entry) {
-    if (entry.action() != AuditAction.KEY_LOOKUP
-        || entry.detail() == null
-        || !(entry.detail().get("value") instanceof String value)
-        || value.equals(KeyMasker.mask(value))) {
-      return entry;
-    }
-    Map<String, Object> detail = new LinkedHashMap<>(entry.detail());
-    detail.put("value", KeyMasker.mask(value));
     return new AuditEntry(
         entry.id(),
         entry.at(),
         entry.actor(),
         entry.action(),
-        entry.target(),
-        entry.before(),
-        entry.after(),
-        detail);
+        maskedPayload(entry.target(), false),
+        maskedPayload(entry.before(), false),
+        maskedPayload(entry.after(), false),
+        maskedPayload(entry.detail(), entry.action() == AuditAction.KEY_LOOKUP));
+  }
+
+  private static Map<String, Object> maskedPayload(Map<String, Object> payload, boolean lookup) {
+    if (payload == null) return null;
+    Map<String, Object> result = new LinkedHashMap<>();
+    payload.forEach((field, value) -> result.put(field, maskedValue(field, value, lookup)));
+    return result;
+  }
+
+  private static Object maskedValue(String field, Object value, boolean lookup) {
+    if (value == null) return null;
+    String name = field.replace("_", "").replace("-", "").toLowerCase(Locale.ROOT);
+    if (name.equals("header") || name.endsWith("headers")) return maskedHeaders(value);
+    if (lookup && name.equals("value")) return "user:masked";
+    switch (name) {
+      case "clientip", "ip" -> {
+        return "ip:masked";
+      }
+      case "userid" -> {
+        return "user:masked";
+      }
+      case "apikey", "key", "authorization", "xapikey" -> {
+        return "key:masked";
+      }
+      case "endpoint", "path" -> {
+        return LivePrivacy.endpoint(value instanceof String path ? path : null);
+      }
+      case "method" -> {
+        return LivePrivacy.method(value instanceof String method ? method : null);
+      }
+      default -> {}
+    }
+    if (value instanceof Map<?, ?> map) {
+      Map<String, Object> result = new LinkedHashMap<>();
+      map.forEach(
+          (key, nested) -> {
+            if (key instanceof String nameKey)
+              result.put(nameKey, maskedValue(nameKey, nested, lookup));
+          });
+      return result;
+    }
+    if (value instanceof List<?> list)
+      return list.stream().map(item -> maskedValue("", item, lookup)).toList();
+    return value;
+  }
+
+  private static Object maskedHeaders(Object value) {
+    if (value instanceof Map<?, ?> map) {
+      Map<String, Object> result = new LinkedHashMap<>();
+      map.forEach(
+          (key, nested) -> {
+            if (key instanceof String name)
+              result.put(name, maskedHeaderValue(nested, headerLabel(name)));
+          });
+      return result;
+    }
+    if (value instanceof List<?> list)
+      return list.stream().map(AuditService::maskedHeaders).toList();
+    return maskedHeaderValue(value, "unknown");
+  }
+
+  private static String headerLabel(String field) {
+    String name = field.replace("_", "").replace("-", "").toLowerCase(Locale.ROOT);
+    if (name.contains("key")
+        || name.contains("auth")
+        || name.contains("token")
+        || name.contains("secret")
+        || name.contains("credential")
+        || name.contains("cookie")) return "key:masked";
+    if (name.contains("forwarded")
+        || name.endsWith("ip")
+        || name.contains("ipaddress")
+        || name.contains("remoteaddr")
+        || name.contains("clientaddress")) return "ip:masked";
+    if (name.contains("user")
+        || name.contains("client")
+        || name.contains("subject")
+        || name.contains("identity")
+        || name.contains("principal")
+        || name.contains("account")
+        || name.contains("session")) return "user:masked";
+    return "unknown";
+  }
+
+  private static Object maskedHeaderValue(Object value, String label) {
+    if (value == null) return null;
+    if (value instanceof Map<?, ?> map) {
+      Map<String, Object> result = new LinkedHashMap<>();
+      map.forEach(
+          (key, nested) -> {
+            if (key instanceof String name) result.put(name, maskedHeaderValue(nested, label));
+          });
+      return result;
+    }
+    if (value instanceof List<?> list)
+      return list.stream().map(item -> maskedHeaderValue(item, label)).toList();
+    return label;
   }
 
   public static <B extends ResponseEntity.HeadersBuilder<B>> B flag(B builder, boolean audited) {

@@ -166,6 +166,7 @@ export interface ApiTimeseries {
 }
 
 export interface ApiRejectedKey {
+  k?: string | null;
   ruleSetId: string;
   key: string;
   masked: boolean;
