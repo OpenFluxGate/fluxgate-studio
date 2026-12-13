@@ -5,6 +5,7 @@ import os
 import unittest
 from pathlib import Path
 import yaml
+import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parents[2]
 class WorkflowContracts(unittest.TestCase):
     def test_stacked_pr_builds_use_the_same_core_as_compose(self):
@@ -104,7 +105,8 @@ class WorkflowContracts(unittest.TestCase):
                 self.assertNotEqual(p.returncode,0)
     def test_api_version_matches_upload(self):
         text=(ROOT/'.github/workflows/deploy-admin-api.yml').read_text()
-        self.assertIn('fluxgate-studio-admin-api-0.5.0.jar',text)
+        version = ET.parse(ROOT / 'fluxgate-studio-admin-api/pom.xml').getroot().find('{http://maven.apache.org/POM/4.0.0}version').text
+        self.assertEqual(text.count(f'fluxgate-studio-admin-api-{version}.jar'), 2)
         self.assertNotIn('0.0.1-SNAPSHOT.jar',text)
     def test_ui_assets_packaged(self):
         text=(ROOT/'.github/workflows/deploy-studio-ui.yml').read_text()

@@ -2,6 +2,11 @@
 # IDE
 # ========================
 .idea/
+AGENTS.md
+CLAUDE.md
+.omc/
+.claude/
+.codex/
 *.iml
 .vscode/
 *.swp
