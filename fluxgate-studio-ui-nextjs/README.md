@@ -3,6 +3,13 @@
 Next.js admin console for FluxGate rate limit rules. See the [repository README](../README.md) for
 the full stack setup.
 
+## Framework documentation
+
+Before changing Next.js code, read the documentation shipped with the installed version in
+`node_modules/next/dist/docs/` and check its deprecation notices. APIs, conventions and file structure
+can differ between versions. The development server can regenerate local tool guidance; keep those
+files ignored and outside release content.
+
 ## Getting Started
 
 ```bash

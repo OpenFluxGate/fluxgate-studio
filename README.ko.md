@@ -4,6 +4,8 @@
 
 [English](README.md)
 
+Studio **0.6.0**은 **FluxGate core 0.5.0**에 의존합니다. Studio와 core의 버전은 별도로 관리합니다. API와 UI를 같은 릴리스의 한 쌍으로 설치합니다. [변경 이력](CHANGELOG.md)과 [릴리스 노트](docs/releases/0.6.0.ko.md)를 확인합니다.
+
 이 저장소는 `fluxgate-studio-admin-api`와 `fluxgate-studio-ui-nextjs`를 담당합니다. 별도 FluxGate core 저장소가 제공하는 엔진·MongoDB repository를 사용하며 Envoy 판정 서비스는 core 저장소에 있습니다. draft 규칙 편집과 immutable policy의 게시는 별도 작업입니다. LTS / Envoy와 함께 사용하는 빌드 계약 및 게시 API는 [deploy/README.md](deploy/README.md)를 참고하세요. 로컬 Git worktree 이름은 개발용 checkout 이름이며 제품 구성요소가 아닙니다.
 
 > **🚀 라이브 데모** - 설치 없이 바로 체험:
@@ -65,7 +67,7 @@
 
 Studio 화면은 Next.js가 렌더링하고, Admin API는 결정 이벤트를 페이지 단위의 JSON으로 반환합니다. Spring MVC 디스패처는 애플리케이션 뷰를 거부해 뷰 리졸버와 렌더러의 호출을 막습니다. 컨트롤러와 예외 처리기가 Spring emitter, 스트리밍 응답 또는 reactive publisher를 반환하면 MVC가 스트림을 시작하기 전에 HTTP 406을 반환합니다. `ResponseEntity`로 감싼 본문에도 적용됩니다. 이벤트 API에 `application/json`을 요청하면 정상 조회되며, SSE만 요청하면 HTTP 406을 받습니다. 프레임워크의 HTML 오류 경로는 상태 코드를 담은 고정 페이지를 반환합니다.
 
-0.5.0 후보에 포함된 Spring MVC 버전은 6.2.19입니다. 이 설정은 두 보안 권고에 해당하는 렌더링 기능을 Studio에서 차단합니다. 서블릿 코드, 렌더링 라이브러리 또는 오류 리졸버를 추가한 배포 환경은 적용 범위를 다시 검증하고, 해당 환경에서 사용할 수 있는 Spring 수정판으로 업그레이드하세요. [XSLT 뷰 권고](https://spring.io/security/cve-2026-47884/) · [SSE 뷰 조각 권고](https://spring.io/security/cve-2026-47890/)
+Studio 0.6.0은 0.5.0 호환성 범위의 Spring MVC 6.2.19를 유지합니다. 이 설정은 두 보안 권고에 해당하는 렌더링 기능을 Studio에서 차단합니다. 서블릿 코드, 렌더링 라이브러리 또는 오류 리졸버를 추가한 배포 환경은 적용 범위를 다시 검증하고, 해당 환경에서 사용할 수 있는 Spring 수정판으로 업그레이드하세요. [XSLT 뷰 권고](https://spring.io/security/cve-2026-47884/) · [SSE 뷰 조각 권고](https://spring.io/security/cve-2026-47890/)
 
 ## 빠른 시작
 
@@ -219,11 +221,11 @@ Keycloak에서 기존 realm 역할인 `admin`과 `user`를 부여하고, Studio�
 - `PUT /api/settings/menus` (admin) - 조회한 버전으로 두 목록을 저장. 다른 관리자가 먼저 저장하면 HTTP 409 반환
 - `GET /api/monitoring/overview?window=5m|15m|1h|6h|24h` 또는 `?from=&to=`(epoch ms, 최대 24시간) - 전체와 규칙 묶음별 판정
 - `GET /api/monitoring/timeseries?window=&ruleSetId=` - 구간별 허용·차단 건수
-- `GET /api/monitoring/top-rejected?window=&ruleSetId=&limit=` - 많이 차단된 키, `ROLE_USER`에게는 마스킹
+- `GET /api/monitoring/top-rejected?window=&ruleSetId=&limit=` - 많이 차단된 클라이언트 라벨을 모든 역할에 마스킹하고 기존 fingerprint로 구분합니다
 - `GET /api/keys/transforms` (admin) - 키 변환 목록
-- `POST /api/keys/decisions` (admin) - 키 조회. 변경 기록에 먼저 남기고, 남기지 못하면 503
-- `GET /api/audit` (admin) - 변경 기록 검색. 조회 입력값은 마스킹
-- `GET /api/audit/{id}` (admin) - 변경 기록 한 건, 원문
+- `POST /api/keys/decisions` (admin) - 키 조회. 먼저 감사 기록을 남기며 실패하면 503을 반환합니다. 응답의 클라이언트 식별자는 마스킹합니다
+- `GET /api/audit` (admin) - 변경 기록 검색. 클라이언트 식별자는 마스킹하고 운영자 정보는 유지합니다
+- `GET /api/audit/{id}` (admin) - 변경 기록 한 건. 클라이언트 식별자는 마스킹하고 운영자 정보는 유지합니다
 
 규칙과 정책 변경은 성공한 뒤 변경 기록에 남깁니다. 기록에 실패하면 변경은 유지하고 응답에 `X-Studio-Audit: failed`를 붙이며, 콘솔이 경고를 띄웁니다.
 
