@@ -11,7 +11,7 @@ const rule: Rule = {
   scope: 'PER_USER',
   keyStrategyId: 'userId',
   onLimitExceedPolicy: 'REJECT_REQUEST',
-  bands: [{ windowSeconds: 60, capacity: 30, label: '' }],
+  bands: [{ windowSeconds: 60, capacity: 30, label: '', algorithm: 'TOKEN_BUCKET' }],
   ruleSetId: 'set',
   tags: ['a'],
   attributes: {},
@@ -20,9 +20,21 @@ const rule: Rule = {
 
 describe('diffRules', () => {
   it('lists only the fields that change', () => {
+    expect(diffRules(rule, { ...rule, bands: [{ ...rule.bands[0], capacity: 20 }] })).toEqual([
+      {
+        field: 'bands',
+        before: '30 per 1 min (Token bucket)',
+        after: '20 per 1 min (Token bucket)',
+      },
+    ]);
+  });
+
+  it('lists a change of only the band algorithm', () => {
     expect(
-      diffRules(rule, { ...rule, bands: [{ windowSeconds: 60, capacity: 20, label: '' }] })
-    ).toEqual([{ field: 'bands', before: '30 per 1 min', after: '20 per 1 min' }]);
+      diffRules(rule, { ...rule, bands: [{ ...rule.bands[0], algorithm: 'SLIDING_WINDOW' }] }, 'ko')
+    ).toEqual([
+      { field: 'bands', before: '1분 30회 (토큰 버킷)', after: '1분 30회 (슬라이딩 윈도우)' },
+    ]);
   });
 
   it('treats a new rule as a change from nothing', () => {

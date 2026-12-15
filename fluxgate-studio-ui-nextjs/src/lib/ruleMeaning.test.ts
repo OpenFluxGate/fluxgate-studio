@@ -32,6 +32,34 @@ describe('rule meaning', () => {
     expect(describeBand({ windowSeconds: 60, capacity: 0 }, 'en')).toBe('');
   });
 
+  it('describes sliding, fixed and calendar windows by their own meaning', () => {
+    const band = { windowSeconds: 60, capacity: 30 };
+    expect(describeBand({ ...band, algorithm: 'TOKEN_BUCKET' }, 'en')).toBe(
+      '30 at once, then 1 every 2s'
+    );
+    expect(describeBand({ ...band, algorithm: 'SLIDING_WINDOW' }, 'en')).toBe(
+      'At most 30 in any 1 min'
+    );
+    expect(describeBand({ ...band, algorithm: 'SLIDING_WINDOW' }, 'ko')).toBe(
+      '최근 1분 동안 최대 30회'
+    );
+    expect(describeBand({ ...band, algorithm: 'FIXED_WINDOW' }, 'ko')).toBe(
+      '1분 단위로 30회, 구간이 바뀌면 처음부터 셈'
+    );
+    expect(
+      describeBand(
+        { windowSeconds: 86400, capacity: 1000, algorithm: 'FIXED_WINDOW', quotaPeriod: 'DAILY' },
+        'en'
+      )
+    ).toBe('1000 per calendar day, counted from zero when it starts');
+    expect(
+      describeBand(
+        { windowSeconds: 86400, capacity: 1000, algorithm: 'FIXED_WINDOW', quotaPeriod: 'YEARLY' },
+        'ko'
+      )
+    ).toBe('YEARLY 1000회, 기간이 바뀌면 처음부터 셈');
+  });
+
   it('formats the compact limit', () => {
     expect(formatLimit({ windowSeconds: 600, capacity: 5 }, 'ko')).toBe('10분 5회');
     expect(formatLimit({ windowSeconds: 60, capacity: 30 })).toBe('30 per 1 min');

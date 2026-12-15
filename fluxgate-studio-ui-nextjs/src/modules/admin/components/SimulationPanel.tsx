@@ -6,6 +6,7 @@ import { CheckCircle2, XOctagon } from 'lucide-react';
 
 import { simulateRule } from '@/lib/api';
 import { formatCount } from '@/lib/format';
+import { algorithmLabel } from '@/lib/labels';
 import { formatLimit } from '@/lib/ruleMeaning';
 import { Badge, BUTTON, BUTTON_PRIMARY, Field, INPUT } from '@/modules/console/controls';
 import { useI18n } from '@/modules/console/I18nProvider';
@@ -38,6 +39,7 @@ export function simulateLocally(rule: Rule, requests: number, seconds: number): 
       label: band.label || `${band.capacity}-per-${band.windowSeconds}s`,
       capacity: band.capacity,
       windowSeconds: band.windowSeconds,
+      algorithm: band.algorithm,
       available,
       consumed: Math.min(requests, available),
       remaining: Math.max(0, available - requests),
@@ -78,6 +80,7 @@ export const SimulationPanel = ({ rule, onClose }: SimulationPanelProps) => {
           label: band.label || `${band.capacity}-per-${band.windowSeconds}s`,
           capacity: band.capacity,
           windowSeconds: band.windowSeconds ?? rule.bands[index]?.windowSeconds,
+          algorithm: band.algorithm ?? rule.bands[index]?.algorithm,
           available: band.available,
           consumed: band.consumed,
           remaining: band.remaining,
@@ -93,6 +96,7 @@ export const SimulationPanel = ({ rule, onClose }: SimulationPanelProps) => {
   };
 
   const rejected = result ? Math.max(0, lastRequests - result.consumed) : 0;
+  const approximate = rule.bands.some((band) => band.algorithm !== 'TOKEN_BUCKET');
 
   return (
     <Modal
@@ -145,6 +149,9 @@ export const SimulationPanel = ({ rule, onClose }: SimulationPanelProps) => {
           />
         </Field>
         <p className="text-muted text-xs sm:col-span-2">{t('sim.note')}</p>
+        {approximate && (
+          <p className="text-muted text-xs sm:col-span-2">{t('sim.approximation')}</p>
+        )}
       </form>
 
       <div aria-live="polite" className="mt-3">
@@ -197,6 +204,11 @@ export const SimulationPanel = ({ rule, onClose }: SimulationPanelProps) => {
                               locale
                             )
                           : band.label}
+                        {band.algorithm && (
+                          <span className="text-muted ml-1.5 text-xs">
+                            {algorithmLabel(band.algorithm, locale)}
+                          </span>
+                        )}
                       </td>
                       <td className={`${TD} num text-right`}>{formatCount(band.available)}</td>
                       <td className={`${TD} num text-right`}>{formatCount(band.consumed)}</td>
