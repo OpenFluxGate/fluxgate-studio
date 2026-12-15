@@ -4,7 +4,7 @@ name: UI CI
 # and admin-api-ci.yml, so lint, typecheck and build always run together).
 on:
   push:
-    branches: [ "main", "development/**", "feature/lts-*", "fix/main-review-findings" ]
+    branches: [ "main", "development/**", "feature/lts-*", "fix/main-review-findings", "release/0.5.x" ]
     paths:
       - 'fluxgate-studio-ui-nextjs/**'
       - '.github/workflows/ui-ci.yml'

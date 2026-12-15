@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - release/0.5.x
     paths:
       - 'fluxgate-studio-admin-api/**'
       - 'fluxgate-studio-ui-nextjs/**'
