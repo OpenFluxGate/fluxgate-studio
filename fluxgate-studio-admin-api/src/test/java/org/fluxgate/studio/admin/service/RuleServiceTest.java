@@ -21,6 +21,8 @@ import org.fluxgate.control.aop.RuleChangeAspect;
 import org.fluxgate.control.notify.RuleChangeNotifier;
 import org.fluxgate.core.config.LimitScope;
 import org.fluxgate.core.config.OnLimitExceedPolicy;
+import org.fluxgate.core.config.QuotaPeriod;
+import org.fluxgate.core.config.RateLimitAlgorithm;
 import org.fluxgate.core.config.RateLimitBand;
 import org.fluxgate.core.config.RateLimitRule;
 import org.fluxgate.core.spi.RateLimitRuleRepository;
@@ -48,6 +50,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
@@ -935,6 +938,275 @@ class RuleServiceTest {
       // when/then
       assertThatThrownBy(() -> ruleService.simulate("missing", new SimulateRequest(1L, 1L)))
           .isInstanceOf(RuleNotFoundException.class);
+    }
+  }
+
+  @Nested
+  @DisplayName("band algorithm")
+  class BandAlgorithmTests {
+
+    private RateLimitRule ruleWith(RateLimitBand band) {
+      return RateLimitRule.builder("algo")
+          .name("Algorithm rule")
+          .enabled(true)
+          .scope(LimitScope.PER_IP)
+          .keyStrategyId("ip")
+          .onLimitExceedPolicy(OnLimitExceedPolicy.REJECT_REQUEST)
+          .ruleSetId("test-ruleset")
+          .attributes(Map.of(RuleVersions.VERSION_ATTRIBUTE, 1L))
+          .addBand(band)
+          .build();
+    }
+
+    private RateLimitBand slidingMinute() {
+      return RateLimitBand.builder(Duration.ofSeconds(60), 100)
+          .label("minute")
+          .algorithm(RateLimitAlgorithm.SLIDING_WINDOW)
+          .build();
+    }
+
+    private UpdateRuleRequest bandUpdate(RateBandRequest band) {
+      return new UpdateRuleRequest(
+          "Algorithm rule",
+          true,
+          "PER_IP",
+          "ip",
+          "REJECT_REQUEST",
+          List.of(band),
+          null,
+          null,
+          null,
+          1L);
+    }
+
+    private RateLimitRule replaced() {
+      ArgumentCaptor<RateLimitRule> rule = ArgumentCaptor.forClass(RateLimitRule.class);
+      verify(studioRuleRepository).replaceIfVersionMatches(rule.capture(), eq(1L));
+      return rule.getValue();
+    }
+
+    @Test
+    @DisplayName("should store and return the algorithm chosen at creation")
+    void shouldStoreChosenAlgorithmOnCreate() {
+      when(studioRuleRepository.findById("test-ruleset", "algo")).thenReturn(Optional.empty());
+      when(studioRuleRepository.insertIfAbsent(any())).thenReturn(true);
+
+      RuleResponse result =
+          ruleService.createRule(
+              createRequest(
+                  "algo", List.of(new RateBandRequest(60L, 100L, "minute", "SLIDING_WINDOW"))));
+
+      ArgumentCaptor<RateLimitRule> inserted = ArgumentCaptor.forClass(RateLimitRule.class);
+      verify(studioRuleRepository).insertIfAbsent(inserted.capture());
+      assertThat(inserted.getValue().getBands().getFirst().getAlgorithm())
+          .isEqualTo(RateLimitAlgorithm.SLIDING_WINDOW);
+      assertThat(result.bands().getFirst().algorithm()).isEqualTo("SLIDING_WINDOW");
+    }
+
+    @Test
+    @DisplayName("should use the token bucket when a new band has no algorithm")
+    void shouldDefaultNewBandToTokenBucket() {
+      when(studioRuleRepository.findById("test-ruleset", "algo")).thenReturn(Optional.empty());
+      when(studioRuleRepository.insertIfAbsent(any())).thenReturn(true);
+
+      RuleResponse result =
+          ruleService.createRule(
+              createRequest("algo", List.of(new RateBandRequest(60L, 100L, "minute"))));
+
+      assertThat(result.bands().getFirst().algorithm()).isEqualTo("TOKEN_BUCKET");
+      assertThat(result.bands().getFirst().quotaPeriod()).isNull();
+    }
+
+    @Test
+    @DisplayName("should keep the stored algorithm when an update omits it")
+    void shouldKeepStoredAlgorithmOnUpdate() {
+      when(studioRuleRepository.findById("algo"))
+          .thenReturn(Optional.of(ruleWith(slidingMinute())));
+      when(studioRuleRepository.replaceIfVersionMatches(any(), eq(1L))).thenReturn(true);
+
+      RuleResponse result =
+          ruleService.updateRule("algo", bandUpdate(new RateBandRequest(60L, 50L, "minute")), null);
+
+      assertThat(replaced().getBands().getFirst().getAlgorithm())
+          .isEqualTo(RateLimitAlgorithm.SLIDING_WINDOW);
+      assertThat(result.bands().getFirst().algorithm()).isEqualTo("SLIDING_WINDOW");
+      assertThat(result.bands().getFirst().capacity()).isEqualTo(50L);
+    }
+
+    @Test
+    @DisplayName("should change the algorithm when an update names one")
+    void shouldChangeAlgorithmOnUpdate() {
+      when(studioRuleRepository.findById("algo"))
+          .thenReturn(Optional.of(ruleWith(slidingMinute())));
+      when(studioRuleRepository.replaceIfVersionMatches(any(), eq(1L))).thenReturn(true);
+
+      RuleResponse result =
+          ruleService.updateRule(
+              "algo", bandUpdate(new RateBandRequest(60L, 100L, "minute", "FIXED_WINDOW")), null);
+
+      assertThat(replaced().getBands().getFirst().getAlgorithm())
+          .isEqualTo(RateLimitAlgorithm.FIXED_WINDOW);
+      assertThat(result.bands().getFirst().algorithm()).isEqualTo("FIXED_WINDOW");
+    }
+
+    @Test
+    @DisplayName("should expose the algorithm and the calendar quota period")
+    void shouldExposeAlgorithmAndQuotaPeriod() {
+      when(studioRuleRepository.findById("algo"))
+          .thenReturn(
+              Optional.of(
+                  ruleWith(
+                      RateLimitBand.builder(Duration.ofDays(1), 1000)
+                          .label("daily")
+                          .algorithm(RateLimitAlgorithm.FIXED_WINDOW)
+                          .quotaPeriod(QuotaPeriod.DAILY)
+                          .build())));
+
+      RuleResponse result = ruleService.getRuleById("algo");
+
+      assertThat(result.bands().getFirst().algorithm()).isEqualTo("FIXED_WINDOW");
+      assertThat(result.bands().getFirst().quotaPeriod()).isEqualTo("DAILY");
+    }
+
+    @Test
+    @DisplayName("should report an unknown algorithm as a bad request without writing")
+    void shouldRejectUnknownAlgorithm() {
+      when(studioRuleRepository.findById("test-ruleset", "algo")).thenReturn(Optional.empty());
+
+      assertThatThrownBy(
+              () ->
+                  ruleService.createRule(
+                      createRequest(
+                          "algo", List.of(new RateBandRequest(60L, 100L, "m", "LEAKY_BUCKET")))))
+          .isInstanceOf(InvalidRuleException.class)
+          .hasMessageContaining("LEAKY_BUCKET");
+      verify(studioRuleRepository, never()).insertIfAbsent(any());
+    }
+
+    @Test
+    @DisplayName("should report a band the core model refuses as a bad request")
+    void shouldRejectBandRefusedByCoreModel() {
+      when(studioRuleRepository.findById("test-ruleset", "algo")).thenReturn(Optional.empty());
+
+      assertThatThrownBy(
+              () ->
+                  ruleService.createRule(
+                      createRequest("algo", List.of(new RateBandRequest(60L, 0L, "m")))))
+          .isInstanceOf(InvalidRuleException.class);
+      verify(studioRuleRepository, never()).insertIfAbsent(any());
+    }
+
+    @Test
+    @DisplayName("should keep the stored algorithm when an imported band omits it")
+    void shouldKeepStoredAlgorithmOnImport() {
+      when(studioRuleRepository.findById("test-ruleset", "algo"))
+          .thenReturn(Optional.of(ruleWith(slidingMinute())));
+      when(studioRuleRepository.replaceIfVersionMatches(any(), eq(1L))).thenReturn(true);
+
+      ruleService.importRules(
+          List.of(createRequest("algo", List.of(new RateBandRequest(60L, 100L, "minute")))));
+
+      assertThat(replaced().getBands().getFirst().getAlgorithm())
+          .isEqualTo(RateLimitAlgorithm.SLIDING_WINDOW);
+    }
+
+    @Test
+    @DisplayName("should refuse an import rename without an algorithm on a sliding window band")
+    void shouldRefuseImportThatWouldResetStoredAlgorithm() {
+      when(studioRuleRepository.findById("test-ruleset", "algo"))
+          .thenReturn(Optional.of(ruleWith(slidingMinute())));
+
+      assertThatThrownBy(
+              () ->
+                  ruleService.importRules(
+                      List.of(
+                          createRequest(
+                              "algo", List.of(new RateBandRequest(60L, 100L, "per-minute"))))))
+          .isInstanceOf(InvalidRuleException.class)
+          .hasMessageContaining("SLIDING_WINDOW");
+      verify(studioRuleRepository, never()).validateReplace(any(), anyLong());
+      verify(studioRuleRepository, never()).replaceIfVersionMatches(any(), anyLong());
+    }
+
+    @Test
+    @DisplayName("should name the rule and its position in an import refusal")
+    void shouldNameTheRuleInImportRefusal() {
+      when(studioRuleRepository.findById("test-ruleset", "fresh")).thenReturn(Optional.empty());
+      when(studioRuleRepository.findById("test-ruleset", "algo"))
+          .thenReturn(Optional.of(ruleWith(slidingMinute())));
+
+      assertThatThrownBy(
+              () ->
+                  ruleService.importRules(
+                      List.of(
+                          createRequest("fresh", List.of(new RateBandRequest(60L, 100L, "m"))),
+                          createRequest(
+                              "algo", List.of(new RateBandRequest(60L, 100L, "per-minute"))))))
+          .isInstanceOfSatisfying(
+              InvalidRuleException.class,
+              refusal -> {
+                assertThat(refusal.getField()).isEqualTo("rules[1].bands");
+                assertThat(refusal.getMessage()).contains("rule algo:", "SLIDING_WINDOW");
+              });
+      verify(studioRuleRepository, never()).insertIfAbsent(any());
+    }
+
+    @Test
+    @DisplayName("should name the rule in an import validation refusal")
+    void shouldNameTheRuleInImportValidationRefusal() {
+      assertThatThrownBy(
+              () ->
+                  ruleService.importRules(
+                      List.of(
+                          createRequest("fine", List.of(new RateBandRequest(60L, 100L, "m"))),
+                          createRequest(
+                              "twice",
+                              List.of(
+                                  new RateBandRequest(60L, 100L, "a"),
+                                  new RateBandRequest(60L, 50L, "b"))))))
+          .isInstanceOfSatisfying(
+              InvalidRuleException.class,
+              refusal -> {
+                assertThat(refusal.getField()).isEqualTo("rules[1].bands");
+                assertThat(refusal.getMessage()).contains("rule twice:", "duplicate band window");
+              });
+      verify(studioRuleRepository, never()).insertIfAbsent(any());
+    }
+
+    @Test
+    @DisplayName("should import into an empty store without the calendar period or bucket count")
+    void shouldImportReadOnlySettingsOnlyFromStoredBands() {
+      when(studioRuleRepository.findById("test-ruleset", "algo")).thenReturn(Optional.empty());
+      when(studioRuleRepository.insertIfAbsent(any())).thenReturn(true);
+
+      ruleService.importRules(
+          List.of(
+              createRequest(
+                  "algo",
+                  List.of(
+                      new RateBandRequest(86400L, 1000L, "daily", "FIXED_WINDOW"),
+                      new RateBandRequest(60L, 100L, "minute", "SLIDING_WINDOW")))));
+
+      ArgumentCaptor<RateLimitRule> inserted = ArgumentCaptor.forClass(RateLimitRule.class);
+      verify(studioRuleRepository).insertIfAbsent(inserted.capture());
+      RateLimitBand daily = inserted.getValue().getBands().get(0);
+      RateLimitBand minute = inserted.getValue().getBands().get(1);
+      assertThat(daily.getAlgorithm()).isEqualTo(RateLimitAlgorithm.FIXED_WINDOW);
+      assertThat(daily.getQuotaPeriod()).isNull();
+      assertThat(minute.getAlgorithm()).isEqualTo(RateLimitAlgorithm.SLIDING_WINDOW);
+      assertThat(minute.getSlidingWindowBuckets()).isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("should name the algorithm of each simulated band")
+    void shouldNameAlgorithmInSimulation() {
+      when(studioRuleRepository.findById("algo"))
+          .thenReturn(Optional.of(ruleWith(slidingMinute())));
+
+      SimulationResponse result = ruleService.simulate("algo", new SimulateRequest(10L, 1L));
+
+      assertThat(result.bands().getFirst().algorithm()).isEqualTo("SLIDING_WINDOW");
+      assertThat(result.bands().getFirst().available()).isEqualTo(101L);
     }
   }
 }

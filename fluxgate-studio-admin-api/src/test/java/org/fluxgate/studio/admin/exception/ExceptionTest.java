@@ -56,6 +56,7 @@ class ExceptionTest {
       assertThat(ex.getMessage()).isEqualTo("Invalid rule configuration");
       assertThat(ex.isRetryable()).isFalse();
       assertThat(ex.getField()).isNull();
+      assertThat(ex.getReason()).isEqualTo("Invalid rule configuration");
     }
 
     @Test
@@ -67,6 +68,7 @@ class ExceptionTest {
       // then
       assertThat(ex.getField()).isEqualTo("ruleId");
       assertThat(ex.getMessage()).contains("ruleId").contains("cannot be empty");
+      assertThat(ex.getReason()).isEqualTo("cannot be empty");
       assertThat(ex.isRetryable()).isFalse();
     }
   }

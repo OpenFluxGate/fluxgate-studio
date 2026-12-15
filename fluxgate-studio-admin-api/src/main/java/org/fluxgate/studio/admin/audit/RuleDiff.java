@@ -74,6 +74,10 @@ public final class RuleDiff {
     if (band.label() != null) {
       map.put("label", band.label());
     }
+    // Without the algorithm an edit that only switches it would be recorded as no change.
+    if (band.algorithm() != null) {
+      map.put("algorithm", band.algorithm());
+    }
     return map;
   }
 }

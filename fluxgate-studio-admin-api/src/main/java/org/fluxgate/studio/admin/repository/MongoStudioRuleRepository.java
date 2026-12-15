@@ -16,6 +16,7 @@ import org.fluxgate.adapter.mongo.converter.RateLimitRuleConverter;
 import org.fluxgate.adapter.mongo.converter.RateLimitRuleMongoConverter;
 import org.fluxgate.adapter.mongo.repository.MongoRateLimitRuleRepository;
 import org.fluxgate.core.config.RateLimitRule;
+import org.fluxgate.core.exception.InvalidRuleConfigException;
 import org.fluxgate.studio.admin.exception.AmbiguousRuleException;
 import org.fluxgate.studio.admin.exception.InvalidRuleException;
 import org.slf4j.Logger;
@@ -35,6 +36,10 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
   private static final String FIELD_ID = "id";
   private static final String FIELD_ENABLED = "enabled";
   private static final String FIELD_RULE_SET_ID = "ruleSetId";
+
+  /** Band keys this editor owns. Any other key makes a stored band an extended band. */
+  private static final List<String> EDITABLE_BAND_FIELDS =
+      List.of("windowSeconds", "capacity", "label", "algorithm");
 
   private final MongoCollection<Document> collection;
 
@@ -185,6 +190,13 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
         mergeBands(
             current.getList("bands", Document.class), editable.getList("bands", Document.class)));
 
+    // Never store a policy the engine cannot load, because the engine would then skip the whole
+    // rule set.
+    try {
+      RateLimitRuleConverter.toDomain(RateLimitRuleMongoConverter.fromBson(replacement));
+    } catch (IllegalArgumentException | IllegalStateException | InvalidRuleConfigException e) {
+      throw new InvalidRuleException("bands", e.getMessage());
+    }
     return replacement;
   }
 
@@ -196,14 +208,12 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
       String label = band.getString("label");
       for (int i = 0; i < stored.size(); i++) {
         Document candidate = stored.get(i);
-        String oldLabel = candidate.getString("label");
-        boolean explicitLabel = label != null && !label.isBlank() && !"default".equals(label);
         boolean match =
-            explicitLabel
-                ? label.equals(oldLabel)
-                : ((oldLabel == null || oldLabel.isBlank() || "default".equals(oldLabel))
-                    && java.util.Objects.equals(
-                        band.get("windowSeconds"), candidate.get("windowSeconds")));
+            BandIdentity.sameBand(
+                label,
+                band.get("windowSeconds"),
+                candidate.getString("label"),
+                candidate.get("windowSeconds"));
         if (match) matches.add(i);
       }
       if (matches.size() > 1 || (matches.size() == 1 && !used.add(matches.getFirst()))) {
@@ -213,7 +223,7 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
       Document merged =
           matches.isEmpty() ? new Document() : new Document(stored.get(matches.getFirst()));
       if (merged.get("quotaPeriod") != null
-          && !java.util.Objects.equals(merged.get("windowSeconds"), band.get("windowSeconds"))) {
+          && !BandIdentity.sameWindow(band.get("windowSeconds"), merged.get("windowSeconds"))) {
         throw new InvalidRuleException(
             "bands", "cannot change a calendar quota duration through the legacy DTO");
       }
@@ -229,18 +239,33 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
         if (band.containsKey(field)) merged.put(field, band.get(field));
         else merged.remove(field);
       }
+      mergeAlgorithm(merged, band.getString("algorithm"));
       result.add(merged);
     }
     for (int i = 0; i < stored.size(); i++) {
       if (!used.contains(i)
-          && stored.get(i).keySet().stream()
-              .anyMatch(key -> !List.of("windowSeconds", "capacity", "label").contains(key))) {
+          && stored.get(i).keySet().stream().anyMatch(key -> !EDITABLE_BAND_FIELDS.contains(key))) {
         throw new InvalidRuleException(
             "bands",
             "cannot remove or rename an extended band through the legacy DTO; keep its stable label");
       }
     }
     return result;
+  }
+
+  // The rule service fills an omitted algorithm from the stored band and refuses a calendar quota
+  // band moved off the fixed window before it calls this repository, so the edited value is always
+  // the intended algorithm. The core converter check above still refuses an invalid merge.
+  private static void mergeAlgorithm(Document merged, String algorithm) {
+    if (algorithm == null) {
+      return;
+    }
+    // A missing algorithm already reads as the token bucket. Keep it missing so that an untouched
+    // band is stored unchanged.
+    if (merged.get("algorithm") == null && "TOKEN_BUCKET".equals(algorithm)) {
+      return;
+    }
+    merged.put("algorithm", algorithm);
   }
 
   private long countRuleSets() {
