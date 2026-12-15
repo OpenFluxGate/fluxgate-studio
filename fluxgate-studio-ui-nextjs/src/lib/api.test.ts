@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ruleIdentity } from '@/modules/admin/types';
 
 import {
+  type ApiRule,
   AUDIT_FAILED_EVENT,
   createRule,
   type CreateRuleRequest,
@@ -17,6 +18,7 @@ import {
   toggleRule,
   updateRule,
 } from './api';
+import { mapApiRuleToRule, mapRuleToUpdateRequest } from './mappers';
 
 describe('scoped rule identities', () => {
   it('encodes both parts without merging separator characters', () => {
@@ -103,6 +105,20 @@ describe('lossless export and numeric write boundaries', () => {
     expect(new Headers(fetchMock.mock.calls[1][1].headers).get('If-Match')).toBe(
       String(Number.MAX_SAFE_INTEGER)
     );
+  });
+  it('keeps the band algorithm on import and through the console edit mapping', async () => {
+    const sliding = {
+      ...rule,
+      bands: [{ windowSeconds: 60, capacity: 100, label: 'minute', algorithm: 'SLIDING_WINDOW' }],
+    };
+    await importRules([sliding]);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).rules[0].bands[0].algorithm).toBe(
+      'SLIDING_WINDOW'
+    );
+    const fetched: ApiRule = { ...sliding, ruleSetId: 'set', tags: [], attributes: {}, version: 1 };
+    const edited = mapApiRuleToRule(fetched);
+    await updateRule(edited.id, mapRuleToUpdateRequest(edited), edited.ruleSetId);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).bands[0].algorithm).toBe('SLIDING_WINDOW');
   });
 });
 

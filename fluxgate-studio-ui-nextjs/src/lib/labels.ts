@@ -13,14 +13,24 @@ export const policyLabel = (value: string, locale: Locale) => lookup(locale, 'po
 export const keyStrategyLabel = (value: string, locale: Locale) =>
   lookup(locale, 'keyStrategy', value);
 export const fieldLabel = (value: string, locale: Locale) => lookup(locale, 'field', value);
+export const algorithmLabel = (value: string, locale: Locale) => lookup(locale, 'algorithm', value);
 
 export function valueLabel(field: string, value: unknown, locale: Locale): string {
   if (value === null || value === undefined || value === '') {
     return translate(locale, 'value.empty');
   }
   if (field === 'bands' && Array.isArray(value)) {
+    // The algorithm is part of the text, so a change of only the algorithm still shows as a change.
     return value
-      .map((band) => formatLimit(band as { windowSeconds: number; capacity: number }, locale))
+      .map((band) => {
+        const { algorithm, ...limit } = band as {
+          windowSeconds: number;
+          capacity: number;
+          algorithm?: string;
+        };
+        const text = formatLimit(limit, locale);
+        return algorithm ? `${text} (${algorithmLabel(algorithm, locale)})` : text;
+      })
       .join(' / ');
   }
   if (field === 'scope') return scopeLabel(String(value), locale);

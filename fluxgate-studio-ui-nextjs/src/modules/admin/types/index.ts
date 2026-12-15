@@ -2,10 +2,15 @@
 // Types
 // ============================================
 
+export type RateAlgorithm = 'TOKEN_BUCKET' | 'SLIDING_WINDOW' | 'FIXED_WINDOW';
+
 export interface RateBand {
   windowSeconds: number;
   capacity: number;
   label: string;
+  algorithm: RateAlgorithm;
+  /** Calendar quota period. It is read only and set only for calendar quota bands. */
+  quotaPeriod?: string | null;
 }
 
 export type RuleScope = 'PER_IP' | 'PER_USER' | 'PER_API_KEY' | 'GLOBAL' | 'CUSTOM';
@@ -112,6 +117,7 @@ export interface SimulationResult {
     label: string;
     capacity: number;
     windowSeconds?: number;
+    algorithm?: string;
     available: number;
     consumed: number;
     remaining: number;

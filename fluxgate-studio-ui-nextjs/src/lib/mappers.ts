@@ -1,4 +1,11 @@
-import type { LimitExceedPolicy, RateBand, Rule, RuleScope, Stats } from '@/modules/admin/types';
+import type {
+  LimitExceedPolicy,
+  RateAlgorithm,
+  RateBand,
+  Rule,
+  RuleScope,
+  Stats,
+} from '@/modules/admin/types';
 
 import type { ApiDashboardStats, ApiRateBand, ApiRule } from './api';
 
@@ -23,6 +30,19 @@ export function mapApiRateBandToRateBand(apiBand: ApiRateBand): RateBand {
     windowSeconds: apiBand.windowSeconds,
     capacity: apiBand.capacity,
     label: apiBand.label || '',
+    // The engine reads a missing algorithm as the token bucket.
+    algorithm: (apiBand.algorithm as RateAlgorithm | undefined) || 'TOKEN_BUCKET',
+    quotaPeriod: apiBand.quotaPeriod ?? null,
+  };
+}
+
+/** Sends only the band fields the Admin API accepts. The quota period stays read only. */
+function mapRateBandToRequest(band: RateBand) {
+  return {
+    windowSeconds: band.windowSeconds,
+    capacity: band.capacity,
+    label: band.label,
+    algorithm: band.algorithm,
   };
 }
 
@@ -44,7 +64,7 @@ export function mapRuleToCreateRequest(rule: Partial<Rule> & { id: string }) {
     scope: rule.scope || 'PER_IP',
     keyStrategyId: rule.keyStrategyId || 'ip',
     onLimitExceedPolicy: rule.onLimitExceedPolicy || 'REJECT_REQUEST',
-    bands: rule.bands || [],
+    bands: (rule.bands || []).map(mapRateBandToRequest),
     ruleSetId: rule.ruleSetId || undefined,
     tags: rule.tags || [],
     attributes: rule.attributes || {},
@@ -58,7 +78,7 @@ export function mapRuleToUpdateRequest(rule: Partial<Rule>) {
     scope: rule.scope || 'PER_IP',
     keyStrategyId: rule.keyStrategyId || 'ip',
     onLimitExceedPolicy: rule.onLimitExceedPolicy || 'REJECT_REQUEST',
-    bands: rule.bands || [],
+    bands: (rule.bands || []).map(mapRateBandToRequest),
     ruleSetId: rule.ruleSetId || undefined,
     tags: rule.tags || [],
     attributes: rule.attributes || {},
