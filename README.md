@@ -4,6 +4,8 @@
 
 [한국어](README.ko.md)
 
+Studio **0.5.1** depends on **FluxGate core 0.5.0**. The Studio and core release versions are independent. Studio 0.5.1 is a backport for existing 0.5.0 installations; new installations and the demo use Studio 0.6.1. Install a matching API and UI pair; see the [changelog](CHANGELOG.md) and [Korean release notes](docs/releases/0.5.1.ko.md).
+
 This repository owns `fluxgate-studio-admin-api` and `fluxgate-studio-ui-nextjs`. It uses the engine and MongoDB repository supplied by the separate FluxGate core repository. The Envoy authorization service belongs to the core repository. Draft rule editing and immutable-policy publication are separate operations; see [deploy/README.md](deploy/README.md) for the paired LTS / Envoy build contract and publication API. Local Git worktree names are development checkout names, not product components.
 
 > **🚀 Live Demo** - Try FluxGate without installation:
@@ -66,7 +68,7 @@ This repository owns `fluxgate-studio-admin-api` and `fluxgate-studio-ui-nextjs`
 
 Studio renders its interface in Next.js. The Admin API returns decision events as paginated JSON. Its Spring MVC dispatcher rejects application views before invoking a view resolver or a view's renderer. Controller and exception-handler responses that use Spring emitters, streaming bodies or reactive publishers return HTTP 406 before MVC starts an event stream. This also applies to bodies wrapped in `ResponseEntity`. Asking the events endpoint for `application/json` works normally. An SSE-only request receives HTTP 406. The framework's HTML error route returns a fixed page with the HTTP status.
 
-The 0.5.0 candidate packages Spring MVC 6.2.19. These controls disable the rendering features involved in the two Spring advisories for the shipped Admin API. Recheck deployments that add servlet code, rendering libraries or custom error resolvers. Upgrade to a patched Spring line when available for your deployment. [XSLT view advisory](https://spring.io/security/cve-2026-47884/) · [SSE view fragment advisory](https://spring.io/security/cve-2026-47890/)
+Studio 0.5.1 retains Spring MVC 6.2.19 from the 0.5.0 compatibility lane. These controls disable the rendering features involved in the two Spring advisories for the shipped Admin API. Recheck deployments that add servlet code, rendering libraries or custom error resolvers. Upgrade to a patched Spring line when available for your deployment. [XSLT view advisory](https://spring.io/security/cve-2026-47884/) · [SSE view fragment advisory](https://spring.io/security/cve-2026-47890/)
 
 ## Quick Start
 

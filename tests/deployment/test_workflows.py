@@ -104,7 +104,7 @@ class WorkflowContracts(unittest.TestCase):
                 self.assertNotEqual(p.returncode,0)
     def test_api_version_matches_upload(self):
         text=(ROOT/'.github/workflows/deploy-admin-api.yml').read_text()
-        self.assertIn('fluxgate-studio-admin-api-0.5.0.jar',text)
+        self.assertIn('fluxgate-studio-admin-api-0.5.1.jar',text)
         self.assertNotIn('0.0.1-SNAPSHOT.jar',text)
     def test_ui_assets_packaged(self):
         text=(ROOT/'.github/workflows/deploy-studio-ui.yml').read_text()
