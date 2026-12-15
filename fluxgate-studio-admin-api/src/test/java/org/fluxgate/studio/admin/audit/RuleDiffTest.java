@@ -36,6 +36,41 @@ class RuleDiffTest {
         .isEqualTo(List.of(Map.of("windowSeconds", 60L, "capacity", 20L)));
   }
 
+  private static RuleResponse withAlgorithm(String algorithm) {
+    return new RuleResponse(
+        "r1",
+        "Rule",
+        true,
+        "PER_USER",
+        "userId",
+        "REJECT_REQUEST",
+        List.of(new RateBandResponse(60, 30, "minute", algorithm, null)),
+        "set",
+        List.of("t"),
+        Map.of(),
+        3L);
+  }
+
+  @Test
+  void recordsAnAlgorithmOnlyChange() {
+    RuleDiff.Change change =
+        RuleDiff.diff(withAlgorithm("TOKEN_BUCKET"), withAlgorithm("SLIDING_WINDOW"));
+
+    assertThat(change.before()).containsOnlyKeys("bands");
+    assertThat(change.after().get("bands"))
+        .isEqualTo(
+            List.of(
+                Map.of(
+                    "windowSeconds",
+                    60L,
+                    "capacity",
+                    30L,
+                    "label",
+                    "minute",
+                    "algorithm",
+                    "SLIDING_WINDOW")));
+  }
+
   @Test
   void treatsAMissingRuleAsEmpty() {
     RuleDiff.Change change = RuleDiff.diff(null, rule(true, 30));

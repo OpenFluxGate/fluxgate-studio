@@ -75,6 +75,30 @@ class ImportRulesRequestTest {
   }
 
   @Test
+  @DisplayName("should reject an imported band with an unknown algorithm")
+  void shouldRejectUnknownBandAlgorithm() {
+    CreateRuleRequest rule =
+        new CreateRuleRequest(
+            "rule-x",
+            "Rule x",
+            true,
+            "PER_IP",
+            "ip",
+            "REJECT_REQUEST",
+            List.of(new RateBandRequest(60L, 100L, null, "LEAKY_BUCKET")),
+            "test-ruleset",
+            null,
+            null);
+
+    Set<ConstraintViolation<ImportRulesRequest>> violations =
+        validator.validate(new ImportRulesRequest(List.of(rule)));
+
+    assertThat(violations)
+        .extracting(violation -> violation.getPropertyPath().toString())
+        .containsExactly("rules[0].bands[0].algorithm");
+  }
+
+  @Test
   @DisplayName("should reject a batch above the maximum size")
   void shouldRejectBatchAboveMaximumSize() {
     // when

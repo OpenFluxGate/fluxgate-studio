@@ -441,6 +441,79 @@ class MongoPolicyPreservationTest {
   }
 
   @Test
+  void calendarBandAlgorithmChangeIsRejectedWithoutMutation() {
+    Document original = stored();
+    UpdateRuleRequest request =
+        new UpdateRuleRequest(
+            "Unsafe",
+            true,
+            "PER_IP",
+            "ip",
+            "REJECT_REQUEST",
+            List.of(new RateBandRequest(2592000L, 100L, "monthly", "TOKEN_BUCKET")),
+            "set",
+            null,
+            null,
+            1L);
+    assertThatThrownBy(() -> service.updateRule("policy", request, null))
+        .isInstanceOf(InvalidRuleException.class);
+    assertThat(stored()).isEqualTo(original);
+  }
+
+  @Test
+  void studioBandsSwitchAlgorithmLoseABandAndKeepTheAlgorithmWhenOmitted() {
+    service.createRule(
+        new CreateRuleRequest(
+            "studio",
+            "Studio",
+            true,
+            "PER_IP",
+            "ip",
+            "REJECT_REQUEST",
+            List.of(new RateBandRequest(60L, 10L, "minute"), new RateBandRequest(3600L, 100L, "")),
+            "set",
+            null,
+            null));
+    service.updateRule(
+        "set",
+        "studio",
+        new UpdateRuleRequest(
+            "Studio",
+            true,
+            "PER_IP",
+            "ip",
+            "REJECT_REQUEST",
+            List.of(new RateBandRequest(60L, 10L, "minute", "SLIDING_WINDOW")),
+            null,
+            null,
+            null,
+            1L),
+        null);
+    service.updateRule(
+        "set",
+        "studio",
+        new UpdateRuleRequest(
+            "Studio",
+            true,
+            "PER_IP",
+            "ip",
+            "REJECT_REQUEST",
+            List.of(new RateBandRequest(60L, 20L, "minute")),
+            null,
+            null,
+            null,
+            2L),
+        null);
+    var bands =
+        collection.find(Filters.eq("id", "studio")).first().getList("bands", Document.class);
+    assertThat(bands).hasSize(1);
+    assertThat(bands.getFirst().getString("algorithm")).isEqualTo("SLIDING_WINDOW");
+    assertThat(bands.getFirst().getLong("capacity")).isEqualTo(20L);
+    assertThat(service.getRuleById("set", "studio").bands().getFirst().algorithm())
+        .isEqualTo("SLIDING_WINDOW");
+  }
+
+  @Test
   void togglingAnUnlabelledExtendedBandDoesNotInventALabel() {
     Document band = stored().getList("bands", Document.class).getFirst();
     band.remove("label");

@@ -230,6 +230,54 @@ class RuleControllerTest {
               post("/api/rules").contentType(MediaType.APPLICATION_JSON).content(invalidRequest))
           .andExpect(status().isBadRequest());
     }
+
+    private String ruleWithBandAlgorithm(String algorithm) {
+      return "{\"id\": \"algo\", \"name\": \"Algorithm\", \"enabled\": true,"
+          + " \"scope\": \"PER_IP\", \"keyStrategyId\": \"ip\","
+          + " \"onLimitExceedPolicy\": \"REJECT_REQUEST\","
+          + " \"bands\": [{\"windowSeconds\": 60, \"capacity\": 100, \"label\": \"minute\","
+          + " \"algorithm\": \""
+          + algorithm
+          + "\"}]}";
+    }
+
+    @Test
+    @DisplayName("should pass the band algorithm to the service")
+    void shouldPassBandAlgorithm() throws Exception {
+      when(ruleService.createRule(any(CreateRuleRequest.class)))
+          .thenReturn(createTestRuleResponse("algo", "Algorithm", true));
+
+      mockMvc
+          .perform(
+              post("/api/rules")
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(ruleWithBandAlgorithm("SLIDING_WINDOW")))
+          .andExpect(status().isCreated());
+
+      org.mockito.ArgumentCaptor<CreateRuleRequest> request =
+          org.mockito.ArgumentCaptor.forClass(CreateRuleRequest.class);
+      verify(ruleService).createRule(request.capture());
+      org.assertj.core.api.Assertions.assertThat(request.getValue().bands().getFirst().algorithm())
+          .isEqualTo("SLIDING_WINDOW");
+    }
+
+    @Test
+    @DisplayName("should return 400 with the band field for an unknown algorithm")
+    void shouldReturn400ForUnknownBandAlgorithm() throws Exception {
+      mockMvc
+          .perform(
+              post("/api/rules")
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(ruleWithBandAlgorithm("LEAKY_BUCKET")))
+          .andExpect(status().isBadRequest())
+          .andExpect(
+              jsonPath("$.details[0]")
+                  .value(org.hamcrest.Matchers.startsWith("bands[0].algorithm")))
+          .andExpect(
+              jsonPath("$.details[0]")
+                  .value(org.hamcrest.Matchers.containsString("SLIDING_WINDOW")));
+      verifyNoInteractions(ruleService);
+    }
   }
 
   @Nested
@@ -452,6 +500,29 @@ class RuleControllerTest {
     }
 
     @Test
+    @DisplayName("should accept an exported band and ignore its read only calendar period")
+    @SuppressWarnings("unchecked")
+    void shouldAcceptExportedBandWithCalendarPeriod() throws Exception {
+      String body =
+          "{\"rules\": [{\"id\": \"rule-1\", \"name\": \"Rule\", \"enabled\": true,"
+              + " \"scope\": \"PER_IP\", \"keyStrategyId\": \"ip\","
+              + " \"onLimitExceedPolicy\": \"REJECT_REQUEST\", \"bands\": [{\"windowSeconds\":"
+              + " 86400, \"capacity\": 1000, \"label\": \"daily\", \"algorithm\":"
+              + " \"FIXED_WINDOW\", \"quotaPeriod\": \"DAILY\"}], \"version\": 3}]}";
+      when(ruleService.importRules(any())).thenReturn(new ImportResultResponse(1, 1, 0));
+
+      mockMvc
+          .perform(post("/api/rules/import").contentType(MediaType.APPLICATION_JSON).content(body))
+          .andExpect(status().isOk());
+
+      org.mockito.ArgumentCaptor<List<CreateRuleRequest>> rules =
+          org.mockito.ArgumentCaptor.forClass(List.class);
+      verify(ruleService).importRules(rules.capture());
+      org.assertj.core.api.Assertions.assertThat(rules.getValue().getFirst().bands())
+          .containsExactly(new RateBandRequest(86400L, 1000L, "daily", "FIXED_WINDOW"));
+    }
+
+    @Test
     @DisplayName("should return 400 for an empty import")
     void shouldReturn400ForEmptyImport() throws Exception {
       mockMvc
@@ -495,7 +566,9 @@ class RuleControllerTest {
               false,
               10L,
               0L,
-              List.of(new BandSimulationResponse("burst", 1L, 10L, 10L, 10L, 0L, true)));
+              List.of(
+                  new BandSimulationResponse(
+                      "burst", 1L, 10L, "SLIDING_WINDOW", 10L, 10L, 0L, true)));
       when(ruleService.simulate(eq("test-rule"), any(SimulateRequest.class))).thenReturn(response);
 
       // when/then
@@ -506,6 +579,7 @@ class RuleControllerTest {
                   .content("{\"requests\": 15, \"seconds\": 1}"))
           .andExpect(status().isOk())
           .andExpect(jsonPath("$.allowed").value(false))
+          .andExpect(jsonPath("$.bands[0].algorithm").value("SLIDING_WINDOW"))
           .andExpect(jsonPath("$.bands[0].exceeded").value(true));
     }
 
