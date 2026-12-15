@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.1
+
+Studio 0.6.1 depends on FluxGate core 0.5.0. Install the Admin API and UI as a matching pair. The core source pin and production activation gate remain unchanged.
+
+- Let each rule band choose the rate limit algorithm that core 0.5.0 already supports: token bucket, sliding window or fixed window. The rule form, rule list, save confirmation, audit view and simulation show it, and the Admin API accepts and returns `algorithm` on create, update, import and export. Earlier releases dropped an algorithm sent to the API, and re-importing an export reset every band to the token bucket.
+- An import restores each band's algorithm. The calendar quota period and the sliding window bucket count are read only, so an import keeps them only for a band that the same rule (same rule set and id) already has in the target store, with the same label, or the same window when unlabelled. Otherwise, for example in a new store, a calendar quota band becomes a plain fixed window band of the same length and a sliding window band uses the default of 10 buckets.
+- A band sent without an algorithm keeps the algorithm of the stored band with the same label, or the same window when unlabelled. A band that matches no stored band starts on the token bucket, so the API rejects with 400 an edit that drops a stored sliding or fixed window band while it sends a band without an algorithm, instead of turning that band into a token bucket. That covers renaming such a band, changing the window of such a band without a label, and removing one while adding a band in the same edit. Send the algorithm in these cases.
+- Switching the algorithm of an existing band restarts that band's counter once. Right after the change each key can be allowed up to one extra window of requests on that band.
+- Calendar quota bands stay on the fixed window and keep their window and label. Their calendar fields stay read only: the API rejects with 400 a different algorithm or window, a rename or a removal of such a band, also when no MongoDB rule store is configured.
+- Fix removing a band, renaming a band label and changing the window of an unlabelled band, which were rejected with 400 on every rule created by Studio. The 0.6.1 console always sends each band's algorithm.
+- The burst simulation still calculates every band as a token bucket. Results for sliding and fixed window bands are approximate and the console says so.
+- The stored rule format does not change. Install the 0.6.1 API and UI together. With an older UI the 0.6.1 API keeps stored algorithms on every edit it accepts, but the older UI cannot change an algorithm, and because it sends none, renaming a sliding or fixed window band or changing the window of such a band without a label is rejected with 400. This UI cannot save an algorithm through an older API.
+
+See the [Korean release notes](docs/releases/0.6.1.ko.md) for installation and verification boundaries.
+
 ## 0.6.0
 
 Studio 0.6.0 depends on FluxGate core 0.5.0. Install the Admin API and UI as a matching pair. The core source pin and production activation gate remain unchanged.

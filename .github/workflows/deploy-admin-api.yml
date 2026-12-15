@@ -71,8 +71,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir .deployment
-          test -s fluxgate-studio-admin-api/target/fluxgate-studio-admin-api-0.6.0.jar
-          cp fluxgate-studio-admin-api/target/fluxgate-studio-admin-api-0.6.0.jar .deployment/api.jar
+          test -s fluxgate-studio-admin-api/target/fluxgate-studio-admin-api-0.6.1.jar
+          cp fluxgate-studio-admin-api/target/fluxgate-studio-admin-api-0.6.1.jar .deployment/api.jar
           cp deploy/candidate/activate-api.sh .deployment/activate.sh
           cp deploy/candidate/{recovery-common.sh,transaction.py,artifact_identity.py} .deployment/
           git rev-parse HEAD > .deployment/SOURCE_COMMIT
