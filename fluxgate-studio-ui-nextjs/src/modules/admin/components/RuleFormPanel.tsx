@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Copy, Plus, Trash2 } from 'lucide-react';
 
 import { type MessageKey } from '@/lib/i18n';
-import { keyStrategyLabel, policyLabel, scopeLabel } from '@/lib/labels';
+import { algorithmLabel, keyStrategyLabel, policyLabel, scopeLabel } from '@/lib/labels';
 import { describeBand } from '@/lib/ruleMeaning';
 import {
   BUTTON,
@@ -19,7 +19,7 @@ import { useI18n } from '@/modules/console/I18nProvider';
 import { Drawer } from '@/modules/console/overlay';
 import { Notice } from '@/modules/console/ui';
 
-import { type FieldErrors, type RateBand, type Rule } from '../types';
+import { type FieldErrors, type RateAlgorithm, type RateBand, type Rule } from '../types';
 
 interface RuleFormPanelProps {
   rule: Rule | null;
@@ -47,6 +47,15 @@ type FormData = {
 const SCOPES: Rule['scope'][] = ['PER_USER', 'PER_IP', 'PER_API_KEY', 'GLOBAL', 'CUSTOM'];
 const KEY_STRATEGIES = ['userId', 'ip', 'apiKey', 'custom'];
 const POLICIES: Rule['onLimitExceedPolicy'][] = ['REJECT_REQUEST', 'WAIT_FOR_REFILL'];
+const ALGORITHMS: RateAlgorithm[] = ['TOKEN_BUCKET', 'SLIDING_WINDOW', 'FIXED_WINDOW'];
+
+/** Defaults for a band added in the form. */
+export const NEW_BAND: RateBand = {
+  windowSeconds: 600,
+  capacity: 100,
+  label: '',
+  algorithm: 'TOKEN_BUCKET',
+};
 
 /** Mirrors the server side pattern on the rule id. */
 const RULE_ID_PATTERN = /^[a-zA-Z0-9-_]+$/;
@@ -102,10 +111,11 @@ const FIELD_ORDER = (bands: number) => [
   ...Array.from({ length: bands }, (_, index) => [
     [`bands[${index}].windowSeconds`, `band-window-${index}`],
     [`bands[${index}].capacity`, `band-capacity-${index}`],
+    [`bands[${index}].algorithm`, `band-algorithm-${index}`],
   ]).flat(),
 ];
 
-function initialData(rule: Rule | null): FormData {
+export function initialData(rule: Rule | null): FormData {
   return rule
     ? {
         id: rule.id,
@@ -126,7 +136,7 @@ function initialData(rule: Rule | null): FormData {
         scope: 'PER_USER',
         keyStrategyId: 'userId',
         onLimitExceedPolicy: 'REJECT_REQUEST',
-        bands: [{ windowSeconds: 60, capacity: 30, label: '' }],
+        bands: [{ ...NEW_BAND, windowSeconds: 60, capacity: 30 }],
         tags: [],
         ruleSetId: '',
         version: 0,
@@ -394,7 +404,7 @@ export const RuleFormPanel = ({
                 onClick={() =>
                   updateForm({
                     ...formData,
-                    bands: [...formData.bands, { windowSeconds: 600, capacity: 100, label: '' }],
+                    bands: [...formData.bands, { ...NEW_BAND }],
                   })
                 }
               >
@@ -411,7 +421,7 @@ export const RuleFormPanel = ({
               {formData.bands.map((band, index) => (
                 <div key={index} className="border-line bg-panel2 rounded-md border p-3">
                   <div className="flex items-start gap-3">
-                    <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-3">
+                    <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
                       <Field
                         id={`band-window-${index}`}
                         label={t('form.window')}
@@ -468,6 +478,24 @@ export const RuleFormPanel = ({
                           onChange={(event) => updateBand(index, 'label', event.target.value)}
                           placeholder={t('form.labelPlaceholder')}
                           className={`${INPUT} bg-panel w-full`}
+                        />
+                      </Field>
+                      <Field
+                        id={`band-algorithm-${index}`}
+                        label={t('form.algorithm')}
+                        hint={band.quotaPeriod ? t('form.algorithmCalendar') : undefined}
+                        error={message(`bands[${index}].algorithm`)}
+                      >
+                        <Select
+                          id={`band-algorithm-${index}`}
+                          value={band.algorithm}
+                          options={ALGORITHMS.map((algorithm) => ({
+                            value: algorithm,
+                            label: algorithmLabel(algorithm, locale),
+                          }))}
+                          onChange={(algorithm) => updateBand(index, 'algorithm', algorithm)}
+                          disabled={Boolean(band.quotaPeriod)}
+                          buttonClassName={`${INPUT} bg-panel flex w-full items-center gap-2 text-left disabled:cursor-not-allowed disabled:opacity-50`}
                         />
                       </Field>
                     </div>

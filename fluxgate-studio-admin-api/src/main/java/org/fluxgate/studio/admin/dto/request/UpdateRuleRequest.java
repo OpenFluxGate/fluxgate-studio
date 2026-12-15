@@ -17,10 +17,15 @@ import org.fluxgate.studio.admin.validation.EnumValue;
  * be omitted when the {@code If-Match} request header is used instead.
  *
  * <p>This editor changes only the fields declared here. MongoDB matcher, priority, access-control,
- * algorithm, calendar and unknown extension fields are preserved. Keep each extended band's label
- * stable; ambiguous renames/removals and calendar-duration changes require an extended editor and
- * are rejected rather than silently discarding policy metadata. Attributes are merged with stored
- * attributes so omitted extension values survive an edit.
+ * calendar quota and unknown extension fields are preserved. The algorithm of each band is
+ * editable. A band sent without an algorithm keeps the algorithm of the stored band with the same
+ * label, or with the same window when neither has a label. A rename or an unlabelled window change
+ * that would drop a stored sliding window or fixed window band is rejected unless it sends the
+ * algorithm. Keep the label of each extended band stable. Ambiguous renames or removals, a rename
+ * or removal of a calendar quota band, calendar duration changes and a calendar quota band moved
+ * off the fixed window require an extended editor and are rejected rather than silently discarding
+ * policy metadata. Attributes are merged with stored attributes so omitted extension values survive
+ * an edit.
  */
 public record UpdateRuleRequest(
     @NotBlank(message = "name is required") String name,

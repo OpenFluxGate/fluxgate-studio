@@ -20,7 +20,7 @@ import {
 } from '@/lib/api';
 import { formatCount } from '@/lib/format';
 import { type MessageKey } from '@/lib/i18n';
-import { scopeLabel } from '@/lib/labels';
+import { algorithmLabel, scopeLabel, valueLabel } from '@/lib/labels';
 import { mapApiRuleToRule, mapRuleToCreateRequest, mapRuleToUpdateRequest } from '@/lib/mappers';
 import { diffRules, type FieldChange } from '@/lib/ruleDiff';
 import { describeBand, formatLimit } from '@/lib/ruleMeaning';
@@ -325,7 +325,7 @@ export function RulesScreen() {
             rule.ruleSetId,
             rule.id,
             scopeLabel(rule.scope, locale),
-            rule.bands.map((band) => formatLimit(band, locale)).join(' / '),
+            valueLabel('bands', rule.bands, locale),
             rule.bands.map((band) => describeBand(band, locale)).join(' / '),
             t(rule.enabled ? 'rules.status.on' : 'rules.status.off'),
           ]),
@@ -399,7 +399,12 @@ export function RulesScreen() {
                       </td>
                       <td className={`${TD} num whitespace-nowrap`}>
                         {rule.bands.map((band) => (
-                          <div key={band.windowSeconds}>{formatLimit(band, locale)}</div>
+                          <div key={band.windowSeconds}>
+                            {formatLimit(band, locale)}
+                            <span className="text-muted ml-1.5 text-xs">
+                              {algorithmLabel(band.algorithm, locale)}
+                            </span>
+                          </div>
                         ))}
                       </td>
                       <td className={`${TD} text-fg2`}>

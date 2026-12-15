@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fieldLabel, policyLabel, scopeLabel, valueLabel } from './labels';
+import { algorithmLabel, fieldLabel, policyLabel, scopeLabel, valueLabel } from './labels';
 
 describe('labels', () => {
   it('translates known enum values and keeps unknown ones', () => {
@@ -8,6 +8,21 @@ describe('labels', () => {
     expect(policyLabel('REJECT_REQUEST', 'en')).toBe('Reject (429)');
     expect(fieldLabel('bands', 'ko')).toBe('한도');
     expect(scopeLabel('SOMETHING_NEW', 'ko')).toBe('SOMETHING_NEW');
+    expect(algorithmLabel('FIXED_WINDOW', 'ko')).toBe('고정 윈도우');
+    expect(algorithmLabel('LEAKY_BUCKET', 'en')).toBe('LEAKY_BUCKET');
+  });
+
+  it('names the band algorithm when the value carries one', () => {
+    expect(
+      valueLabel(
+        'bands',
+        [
+          { windowSeconds: 600, capacity: 5, algorithm: 'SLIDING_WINDOW' },
+          { windowSeconds: 60, capacity: 1 },
+        ],
+        'en'
+      )
+    ).toBe('5 per 10 min (Sliding window) / 1 per 1 min');
   });
 
   it('formats values for people', () => {

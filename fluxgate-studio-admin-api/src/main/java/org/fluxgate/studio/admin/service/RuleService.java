@@ -9,11 +9,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.fluxgate.control.aop.NotifyFullReload;
 import org.fluxgate.control.aop.NotifyRuleChange;
 import org.fluxgate.core.config.LimitScope;
 import org.fluxgate.core.config.OnLimitExceedPolicy;
+import org.fluxgate.core.config.RateLimitAlgorithm;
 import org.fluxgate.core.config.RateLimitBand;
 import org.fluxgate.core.config.RateLimitRule;
 import org.fluxgate.core.exception.InvalidRuleConfigException;
@@ -34,6 +36,7 @@ import org.fluxgate.studio.admin.exception.RuleAlreadyExistsException;
 import org.fluxgate.studio.admin.exception.RuleNotFoundException;
 import org.fluxgate.studio.admin.exception.RuleVersionMismatchException;
 import org.fluxgate.studio.admin.exception.StorageOperationException;
+import org.fluxgate.studio.admin.repository.BandIdentity;
 import org.fluxgate.studio.admin.repository.RuleVersions;
 import org.fluxgate.studio.admin.repository.StudioRuleRepository;
 import org.slf4j.Logger;
@@ -159,13 +162,13 @@ public class RuleService {
         throw new RuleAlreadyExistsException(request.id());
       }
 
-      RateLimitRule rule = toEntity(request, RuleVersions.INITIAL_VERSION + 1);
+      RateLimitRule rule = checked(() -> toEntity(request, RuleVersions.INITIAL_VERSION + 1, null));
       if (!studioRuleRepository.insertIfAbsent(rule)) {
         throw new RuleAlreadyExistsException(request.id());
       }
       log.info("Rule created: {}", request.id());
       return toResponse(rule);
-    } catch (RuleAlreadyExistsException e) {
+    } catch (RuleAlreadyExistsException | InvalidRuleException e) {
       throw e;
     } catch (Exception e) {
       throw new StorageOperationException("create", e.getMessage(), e);
@@ -214,7 +217,7 @@ public class RuleService {
         && !Objects.equals(request.ruleSetId(), existing.getRuleSetIdOrNull())) {
       throw new InvalidRuleException("ruleSetId", "cannot move a rule to another rule set");
     }
-    RateLimitRule rule = toEntity(id, request, currentVersion + 1, existing.getRuleSetIdOrNull());
+    RateLimitRule rule = checked(() -> toEntity(id, request, currentVersion + 1, existing));
     if (!replaceOrThrow(rule, expectedVersion)) {
       // Lost the compare-and-set race: report the version that is stored now.
       throw new RuleVersionMismatchException(
@@ -360,13 +363,15 @@ public class RuleService {
         long nextVersion =
             expectedVersion == null ? RuleVersions.INITIAL_VERSION + 1 : expectedVersion + 1;
         try {
-          RateLimitRule rule = toEntity(request, nextVersion);
+          RateLimitRule rule = toEntity(request, nextVersion, existing.orElse(null));
           if (expectedVersion != null) {
             studioRuleRepository.validateReplace(rule, expectedVersion);
           }
           prepared.add(new PreparedImport(rule, expectedVersion));
         } catch (IllegalArgumentException | InvalidRuleConfigException invalid) {
-          throw new InvalidRuleException("rules[" + index + "]", invalid.getMessage());
+          throw importRefusal(index, request, null, invalid.getMessage());
+        } catch (InvalidRuleException invalid) {
+          throw importRefusal(index, request, invalid.getField(), invalid.getReason());
         }
       }
       for (PreparedImport item : prepared) {
@@ -403,7 +408,8 @@ public class RuleService {
    * modelled as a token bucket that starts full and refills {@code capacity} tokens per {@code
    * windowSeconds}, so the tokens available to a burst spread over {@code seconds} are {@code
    * capacity + floor(capacity / windowSeconds * seconds)}. The most restrictive band decides the
-   * outcome.
+   * outcome. Sliding window and fixed window bands are computed the same way, so their numbers are
+   * only an approximation. Each band in the result names its configured algorithm.
    *
    * @param id the rule ID
    * @param request the burst description
@@ -438,6 +444,7 @@ public class RuleService {
               band.getLabel(),
               band.getWindow().toSeconds(),
               band.getCapacity(),
+              band.getAlgorithm().name(),
               available,
               Math.min(requests, available),
               Math.max(0, available - requests),
@@ -524,16 +531,33 @@ public class RuleService {
 
   private void validateImport(List<CreateRuleRequest> requests) {
     Set<RuleIdentity> ids = new HashSet<>();
-    for (CreateRuleRequest request : requests) {
-      validateCreationSet(request.ruleSetId());
+    for (int index = 0; index < requests.size(); index++) {
+      CreateRuleRequest request = requests.get(index);
+      try {
+        validateCreationSet(request.ruleSetId());
+      } catch (InvalidRuleException invalid) {
+        throw importRefusal(index, request, invalid.getField(), invalid.getReason());
+      }
       if (!ids.add(
           new RuleIdentity(
               studioRuleRepository.normalizeRuleSetId(request.ruleSetId()), request.id()))) {
         throw new InvalidRuleException(
             "rules", "duplicate rule identity in import: " + request.id());
       }
-      validateBands(request.bands());
+      try {
+        validateBands(request.bands());
+      } catch (InvalidRuleException invalid) {
+        throw importRefusal(index, request, invalid.getField(), invalid.getReason());
+      }
     }
+  }
+
+  // One import can hold many rules, so a refusal names the rule and its position in the batch.
+  private static InvalidRuleException importRefusal(
+      int index, CreateRuleRequest request, String field, String reason) {
+    return new InvalidRuleException(
+        "rules[" + index + "]" + (field == null ? "" : "." + field),
+        "rule " + request.id() + ": " + reason);
   }
 
   private void validateBands(List<RateBandRequest> bands) {
@@ -552,7 +576,11 @@ public class RuleService {
             .map(
                 band ->
                     new RateBandResponse(
-                        band.getWindow().toSeconds(), band.getCapacity(), band.getLabel()))
+                        band.getWindow().toSeconds(),
+                        band.getCapacity(),
+                        band.getLabel(),
+                        band.getAlgorithm().name(),
+                        band.getQuotaPeriod() == null ? null : band.getQuotaPeriod().name()))
             .toList();
 
     List<String> tags = extractTags(rule.getAttributes());
@@ -575,7 +603,7 @@ public class RuleService {
         RuleVersions.versionOf(rule));
   }
 
-  private RateLimitRule toEntity(CreateRuleRequest request, long version) {
+  private RateLimitRule toEntity(CreateRuleRequest request, long version, RateLimitRule existing) {
     return toEntity(
         request.id(),
         request.name(),
@@ -587,11 +615,12 @@ public class RuleService {
         studioRuleRepository.normalizeRuleSetId(request.ruleSetId()),
         request.tags(),
         request.attributes(),
-        version);
+        version,
+        existing);
   }
 
   private RateLimitRule toEntity(
-      String id, UpdateRuleRequest request, long version, String ruleSetId) {
+      String id, UpdateRuleRequest request, long version, RateLimitRule existing) {
     return toEntity(
         id,
         request.name(),
@@ -600,10 +629,11 @@ public class RuleService {
         request.keyStrategyId(),
         request.onLimitExceedPolicy(),
         request.bands(),
-        ruleSetId,
+        existing.getRuleSetIdOrNull(),
         request.tags(),
         request.attributes(),
-        version);
+        version,
+        existing);
   }
 
   private RateLimitRule toEntity(
@@ -617,7 +647,8 @@ public class RuleService {
       String ruleSetId,
       List<String> tags,
       Map<String, Object> attributes,
-      long version) {
+      long version,
+      RateLimitRule existing) {
 
     Map<String, Object> attrs = attributes != null ? new HashMap<>(attributes) : new HashMap<>();
     if (tags != null) {
@@ -635,14 +666,154 @@ public class RuleService {
             .ruleSetId(ruleSetId)
             .attributes(attrs);
 
-    bandRequests.forEach(
-        b ->
-            builder.addBand(
-                RateLimitBand.builder(Duration.ofSeconds(b.windowSeconds()), b.capacity())
-                    .label(b.label())
-                    .build()));
+    if (existing != null) {
+      requireDroppedBandsAllowed(bandRequests, existing);
+    }
+    bandRequests.forEach(b -> builder.addBand(toBand(b, existing)));
 
     return builder.build();
+  }
+
+  /**
+   * Refuses an edit that would drop a stored band and lose its policy. A stored band is dropped
+   * when no request band matches it. A calendar quota band may not be dropped, because its calendar
+   * fields are read only here and every repository must keep them. A sliding window or fixed window
+   * band may not be dropped while a band without an algorithm is added, because that band is new
+   * and uses the token bucket. A client that predates the algorithm field sends such a band when it
+   * renames a band or changes the window of an unlabelled band.
+   */
+  private static void requireDroppedBandsAllowed(
+      List<RateBandRequest> requests, RateLimitRule existing) {
+    List<RateLimitBand> stored = existing.getBands();
+    Set<Integer> kept = new HashSet<>();
+    boolean newBandWithoutAlgorithm = false;
+    for (RateBandRequest request : requests) {
+      boolean matched = false;
+      for (int i = 0; i < stored.size(); i++) {
+        if (sameBand(request, stored.get(i))) {
+          kept.add(i);
+          matched = true;
+        }
+      }
+      newBandWithoutAlgorithm |= !matched && algorithmOf(request.algorithm()) == null;
+    }
+    List<RateLimitBand> dropped = new ArrayList<>();
+    for (int i = 0; i < stored.size(); i++) {
+      if (!kept.contains(i)) {
+        dropped.add(stored.get(i));
+      }
+    }
+    for (RateLimitBand band : dropped) {
+      if (band.getQuotaPeriod() != null) {
+        throw new InvalidRuleException(
+            "bands",
+            "cannot remove or rename the calendar quota band "
+                + describe(band)
+                + " through the legacy DTO; keep its label, or its window when it has no label");
+      }
+    }
+    if (!newBandWithoutAlgorithm) {
+      return;
+    }
+    for (RateLimitBand band : dropped) {
+      if (band.getAlgorithm() != RateLimitAlgorithm.TOKEN_BUCKET) {
+        throw new InvalidRuleException(
+            "bands",
+            "send the algorithm when renaming a band, changing the window of an unlabelled band"
+                + " or adding a band in its place; stored band "
+                + describe(band)
+                + " uses "
+                + band.getAlgorithm()
+                + " and a band sent without an algorithm would replace it with TOKEN_BUCKET");
+      }
+    }
+  }
+
+  private static String describe(RateLimitBand band) {
+    return BandIdentity.hasExplicitLabel(band.getLabel())
+        ? band.getLabel()
+        : "with a " + band.getWindow().toSeconds() + " second window";
+  }
+
+  /**
+   * Builds a band from the request. A band sent without an algorithm keeps the algorithm of the
+   * stored band it updates, or uses the token bucket when it is new. The read only settings of the
+   * stored band are carried over while the algorithm stays the same, so the response describes the
+   * stored band. A calendar quota band keeps its window and the fixed window for every repository.
+   * The repository merge decides what is written.
+   */
+  private static RateLimitBand toBand(RateBandRequest request, RateLimitRule existing) {
+    RateLimitBand stored = existing == null ? null : storedBand(request, existing);
+    RateLimitAlgorithm algorithm = algorithmOf(request.algorithm());
+    if (algorithm == null && stored != null) {
+      algorithm = stored.getAlgorithm();
+    }
+    if (stored != null && stored.getQuotaPeriod() != null) {
+      requireCalendarQuotaUnchanged(request, stored, algorithm);
+    }
+    RateLimitBand.Builder builder =
+        RateLimitBand.builder(Duration.ofSeconds(request.windowSeconds()), request.capacity())
+            .label(request.label());
+    if (algorithm != null) {
+      builder.algorithm(algorithm);
+    }
+    if (stored != null && stored.getAlgorithm() == algorithm) {
+      builder
+          .quotaPeriod(stored.getQuotaPeriod())
+          .zoneId(stored.getZoneId())
+          .slidingWindowBuckets(stored.getSlidingWindowBuckets());
+    }
+    return builder.build();
+  }
+
+  private static RateLimitAlgorithm algorithmOf(String name) {
+    if (name == null || name.isBlank()) {
+      return null;
+    }
+    try {
+      return RateLimitAlgorithm.valueOf(name);
+    } catch (IllegalArgumentException unknown) {
+      throw new InvalidRuleException("bands", "unknown algorithm: " + name);
+    }
+  }
+
+  // Calendar quota settings stay read only in this editor, so the calendar fields stay valid.
+  private static void requireCalendarQuotaUnchanged(
+      RateBandRequest request, RateLimitBand stored, RateLimitAlgorithm algorithm) {
+    if (request.windowSeconds() != stored.getWindow().toSeconds()) {
+      throw new InvalidRuleException(
+          "bands", "cannot change a calendar quota duration through the legacy DTO");
+    }
+    if (algorithm != RateLimitAlgorithm.FIXED_WINDOW) {
+      throw new InvalidRuleException(
+          "bands",
+          "cannot change the algorithm of a calendar quota band through the legacy DTO; "
+              + "it must stay FIXED_WINDOW");
+    }
+  }
+
+  /** Finds the stored band the request updates, with the same identity rule as the merge. */
+  private static RateLimitBand storedBand(RateBandRequest request, RateLimitRule existing) {
+    List<RateLimitBand> matches =
+        existing.getBands().stream().filter(stored -> sameBand(request, stored)).toList();
+    return matches.size() == 1 ? matches.getFirst() : null;
+  }
+
+  private static boolean sameBand(RateBandRequest request, RateLimitBand stored) {
+    return BandIdentity.sameBand(
+        request.label(),
+        request.windowSeconds(),
+        stored.getLabel(),
+        stored.getWindow().toSeconds());
+  }
+
+  /** Reports a rule the core model refuses as a bad request instead of a storage failure. */
+  private static RateLimitRule checked(Supplier<RateLimitRule> entity) {
+    try {
+      return entity.get();
+    } catch (IllegalArgumentException | InvalidRuleConfigException invalid) {
+      throw new InvalidRuleException(invalid.getMessage());
+    }
   }
 
   @SuppressWarnings("unchecked")

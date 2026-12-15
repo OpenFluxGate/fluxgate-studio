@@ -16,6 +16,9 @@ export interface ApiRateBand {
   windowSeconds: number;
   capacity: number;
   label: string | null;
+  /** Missing when the Admin API predates the algorithm field. */
+  algorithm?: string;
+  quotaPeriod?: string | null;
 }
 
 export interface ApiRule {
@@ -52,6 +55,7 @@ export interface ApiBandSimulation {
   label: string | null;
   windowSeconds: number;
   capacity: number;
+  algorithm?: string;
   available: number;
   consumed: number;
   remaining: number;
@@ -81,7 +85,7 @@ export interface CreateRuleRequest {
   scope: string;
   keyStrategyId: string;
   onLimitExceedPolicy: string;
-  bands: { windowSeconds: number; capacity: number; label?: string }[];
+  bands: { windowSeconds: number; capacity: number; label?: string; algorithm?: string }[];
   ruleSetId?: string;
   tags?: string[];
   attributes?: Record<string, unknown>;
@@ -93,7 +97,7 @@ export interface UpdateRuleRequest {
   scope: string;
   keyStrategyId: string;
   onLimitExceedPolicy: string;
-  bands: { windowSeconds: number; capacity: number; label?: string }[];
+  bands: { windowSeconds: number; capacity: number; label?: string; algorithm?: string }[];
   ruleSetId?: string;
   tags?: string[];
   attributes?: Record<string, unknown>;
