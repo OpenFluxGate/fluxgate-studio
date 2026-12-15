@@ -1,6 +1,6 @@
-# Staging and recovering the Studio 0.6.0 API and UI
+# Staging and recovering the Studio 0.6.1 API and UI
 
-Studio 0.6.0 depends on FluxGate core 0.5.0. Install the API and UI from the same release.
+Studio 0.6.1 depends on FluxGate core 0.5.0. Install the API and UI from the same release.
 
 Validate both components at the same Studio commit. The new UI fails to load the dashboard against the previous API. The old UI submits rule edits without the version required by the candidate API. Independent production activation is disabled in both workflows. Both build jobs publish their artifacts before activation.
 
