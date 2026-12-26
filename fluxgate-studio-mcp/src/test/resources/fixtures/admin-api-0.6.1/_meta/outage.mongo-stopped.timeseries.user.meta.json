@@ -1,0 +1,33 @@
+{
+  "name": "outage.mongo-stopped.timeseries.user",
+  "group": "outage",
+  "file": "outage.mongo-stopped.timeseries.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/timeseries?from=1798180441628&to=1798184056104",
+  "path_template": null,
+  "role": "user",
+  "status": 503,
+  "content_type": "application/json",
+  "body_bytes": 203,
+  "body_sha256": "31778305fe77ddc2eea715c1c8d1566d892048df65916cf48dda04cddc42738e",
+  "duration_ms": 30015,
+  "captured_utc": "2026-12-25T07:34:56Z",
+  "note": "MongoDB container stopped, connections are refused.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:34:56 GMT",
+    "connection": "close"
+  },
+  "curl_exit": 0,
+  "script": "experiment-outage.sh",
+  "run": "45223"
+}

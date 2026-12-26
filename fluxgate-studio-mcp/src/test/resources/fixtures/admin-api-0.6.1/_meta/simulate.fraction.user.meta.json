@@ -1,0 +1,32 @@
+{
+  "name": "simulate.fraction.user",
+  "group": "simulate",
+  "file": "simulate.fraction.user.json",
+  "method": "POST",
+  "path": "/api/rules/checkout-api-per-user/simulate",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 411,
+  "body_sha256": "0f23052645de9b0574bd079cf5cade34416b0c88156594baa38f6cb73cfb1b91",
+  "duration_ms": 4,
+  "captured_utc": "2026-12-25T07:21:07Z",
+  "note": null,
+  "request_body": "{\"requests\":1.5,\"seconds\":60}",
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:07 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

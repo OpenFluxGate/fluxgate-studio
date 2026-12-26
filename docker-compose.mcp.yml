@@ -1,0 +1,92 @@
+# Adds the MCP server to the local development stack of the stock compose file.
+# Name both files on the command line, the stock file first. The commands are in the README of the MCP server.
+#
+# This file changes three services of the stock file on purpose. Keycloak gets a version that can exchange
+# tokens and a data volume of its own, because it cannot open a volume that the stock version wrote. The
+# Admin API checks the audience of a token, so that it refuses the token an AI app holds. The Admin API and
+# the UI use another name for Keycloak, keycloak.localhost. Claude Code sends a sign in over plain http only to
+# localhost, to names that end in .localhost and to the loopback addresses.
+#
+# Everything here is a development default. The secret is a placeholder that must never leave a laptop.
+
+services:
+  keycloak:
+    # The token exchange needs Keycloak 26.2 or newer.
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    networks:
+      default:
+        aliases:
+          # Browsers and AI apps on this machine use this name, so the other services have to know it too.
+          - keycloak.localhost
+    volumes:
+      - keycloak_mcp_data:/opt/keycloak/data
+
+  keycloak-mcp-setup:
+    # Runs once and ends. Exit code 0 means that the realm holds the MCP clients and that the role check passed.
+    # Keep this image the same as the image of the keycloak service.
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
+    container_name: fluxgate-keycloak-mcp-setup
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: fluxgate
+      # Same development account as the keycloak service.
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # The next two must have the same values as in the MCP server.
+      STUDIO_MCP_PUBLIC_URL: ${STUDIO_MCP_PUBLIC_URL:-http://localhost:8091/mcp}
+      STUDIO_MCP_CLIENT_SECRET: ${STUDIO_MCP_CLIENT_SECRET:-local-dev-studio-mcp-secret-change-me}
+    volumes:
+      - ./docker/keycloak-mcp-setup:/opt/fluxgate/keycloak-mcp-setup:ro
+    entrypoint:
+      - /bin/bash
+      - /opt/fluxgate/keycloak-mcp-setup/setup.sh
+    restart: 'no'
+
+  admin-api:
+    depends_on:
+      # The setup also adds the audience of the Admin API to the tokens of the Studio UI.
+      keycloak-mcp-setup:
+        condition: service_completed_successfully
+    environment:
+      KEYCLOAK_ISSUER_URI: http://keycloak.localhost:8080/realms/fluxgate
+      STUDIO_JWT_VALIDATE_AUDIENCE: 'true'
+
+  ui:
+    environment:
+      KEYCLOAK_ISSUER: http://keycloak.localhost:8080/realms/fluxgate
+
+  studio-mcp:
+    build:
+      context: ./fluxgate-studio-mcp
+    container_name: fluxgate-studio-mcp
+    depends_on:
+      keycloak-mcp-setup:
+        condition: service_completed_successfully
+      admin-api:
+        condition: service_started
+    environment:
+      # The address AI apps use. It is also the audience of their tokens.
+      STUDIO_MCP_PUBLIC_URL: ${STUDIO_MCP_PUBLIC_URL:-http://localhost:8091/mcp}
+      # Same host name as the browser uses, so that the issuer in the token matches.
+      KEYCLOAK_ISSUER_URI: http://keycloak.localhost:8080/realms/fluxgate
+      STUDIO_MCP_CLIENT_SECRET: ${STUDIO_MCP_CLIENT_SECRET:-local-dev-studio-mcp-secret-change-me}
+      STUDIO_ADMIN_API_URL: http://admin-api:8090
+    ports:
+      # Only this machine can reach the port, because the stack runs with known credentials.
+      - '127.0.0.1:8091:8091'
+    # Half of this memory is the Java heap. The server ends by itself when the heap runs out.
+    mem_limit: 768m
+    # No other service of this stack comes back after a restart of the computer, so this one does not either.
+    restart: on-failure
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8091/actuator/health | grep -q UP']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  keycloak_mcp_data:

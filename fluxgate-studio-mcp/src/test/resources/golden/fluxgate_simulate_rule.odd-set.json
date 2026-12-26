@@ -1,0 +1,27 @@
+{
+  "ruleId": "odd-set-rule",
+  "ruleSetId": "team a/b;c%d <x>&?#",
+  "requests": 5,
+  "seconds": 60,
+  "allowed": true,
+  "consumed": 5,
+  "remaining": 15,
+  "bands": [
+    {
+      "label": "per-minute",
+      "windowSeconds": 60,
+      "capacity": 10,
+      "algorithm": "TOKEN_BUCKET",
+      "available": 20,
+      "consumed": 5,
+      "remaining": 15,
+      "exceeded": false
+    }
+  ],
+  "estimate": "token_bucket_from_stored_rule",
+  "meta": {
+    "source": "POST /api/rules/{id}/simulate",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

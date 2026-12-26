@@ -1,0 +1,32 @@
+{
+  "name": "history.published-once.user",
+  "group": "history",
+  "file": "history.published-once.user.json",
+  "method": "GET",
+  "path": "/api/rule-sets/login-api/history",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 1308,
+  "body_sha256": "a4b4aa6f2c8755e5b40ca470a0305fa0c1b689fadef416ee9e01f0578668f5cf",
+  "duration_ms": 4,
+  "captured_utc": "2026-12-25T07:21:11Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:11 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

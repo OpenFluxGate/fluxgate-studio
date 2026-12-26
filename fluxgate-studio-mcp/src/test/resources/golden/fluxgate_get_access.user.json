@@ -1,0 +1,27 @@
+{
+  "roles": [
+    "USER"
+  ],
+  "menus": [
+    "overview",
+    "rules",
+    "settings"
+  ],
+  "availableTools": [
+    "fluxgate_get_access",
+    "fluxgate_list_rule_sets",
+    "fluxgate_list_rules",
+    "fluxgate_get_rule",
+    "fluxgate_simulate_rule",
+    "fluxgate_get_traffic",
+    "fluxgate_list_top_rejected",
+    "fluxgate_get_published_policy",
+    "fluxgate_list_policy_history"
+  ],
+  "readOnly": true,
+  "meta": {
+    "source": "GET /api/me",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

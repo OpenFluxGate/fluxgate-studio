@@ -1,0 +1,1 @@
+{"status":400,"error":"Bad Request","message":"Invalid policy publication request","path":"/api/rule-sets/%20/active","timestamp":"2026-12-25T07:21:10.466311846Z","details":null}

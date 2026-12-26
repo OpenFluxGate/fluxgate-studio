@@ -1,0 +1,27 @@
+{
+  "name": "oddset.history.user",
+  "group": "oddset",
+  "file": "oddset.history.user.body",
+  "method": "GET",
+  "path": "/api/rule-sets/team%20a%2Fb%3Bc%25d%20%3Cx%3E%26%3F%23/history",
+  "path_template": "/api/rule-sets/{odd}/history",
+  "role": "user",
+  "status": 400,
+  "content_type": "text/html;charset=utf-8",
+  "body_bytes": 435,
+  "body_sha256": "141d0eee920f04eae74509434b49e8c473014166b90ec31e6f03596a782bf89f",
+  "duration_ms": 5,
+  "captured_utc": "2026-12-25T07:22:58Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "content-type": "text/html;charset=utf-8",
+    "content-language": "en",
+    "content-length": "435",
+    "date": "Fri, 25 Dec 2026 07:22:58 GMT",
+    "connection": "close"
+  },
+  "curl_exit": 0,
+  "script": "experiment-path-ids.sh",
+  "run": "7343"
+}

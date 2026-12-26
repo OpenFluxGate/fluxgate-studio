@@ -1,0 +1,32 @@
+{
+  "name": "timeseries.ruleset.user",
+  "group": "timeseries",
+  "file": "timeseries.ruleset.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/timeseries?window=1h&ruleSetId=checkout-api",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 6134,
+  "body_sha256": "e808066c855722b05eae34cef9bf156da585658276122a4acbc2c893e405a388",
+  "duration_ms": 10,
+  "captured_utc": "2026-12-25T07:21:08Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:08 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

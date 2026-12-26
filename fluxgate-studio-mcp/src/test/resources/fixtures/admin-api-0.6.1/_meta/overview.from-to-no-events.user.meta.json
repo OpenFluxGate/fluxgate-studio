@@ -1,0 +1,32 @@
+{
+  "name": "overview.from-to-no-events.user",
+  "group": "overview",
+  "file": "overview.from-to-no-events.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/overview?from=1798111175725&to=1798114775725",
+  "path_template": "/api/monitoring/overview?from={anchor-20h}&to={anchor-19h}",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 602,
+  "body_sha256": "d3b0568eb576866ed406f7f7528f5a3c817bdacb94da37ce0828ae0d9314d38d",
+  "duration_ms": 8,
+  "captured_utc": "2026-12-25T07:21:03Z",
+  "note": "Absolute range without any decision.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:03 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

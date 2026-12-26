@@ -1,0 +1,1 @@
+{"status":400,"error":"Bad Request","message":"Invalid field 'window': must be one of: 5m, 15m, 1h, 6h, 24h","path":"/api/monitoring/top-rejected","timestamp":"2026-12-25T07:21:10.082166179Z","details":["window: Invalid field 'window': must be one of: 5m, 15m, 1h, 6h, 24h"]}

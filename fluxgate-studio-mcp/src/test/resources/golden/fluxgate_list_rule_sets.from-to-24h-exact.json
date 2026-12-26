@@ -1,0 +1,54 @@
+{
+  "totals": {
+    "total": 9326,
+    "rejected": 428,
+    "rejectRate": 0.0458932018014154
+  },
+  "ruleSetCount": 5,
+  "ruleSets": [
+    {
+      "ruleSetId": "checkout-api",
+      "total": 4840,
+      "rejected": 265,
+      "rejectRate": 0.05475206611570248,
+      "lastDecisionAt": "2026-12-25T07:19:34.919Z"
+    },
+    {
+      "ruleSetId": "login-api",
+      "total": 1452,
+      "rejected": 159,
+      "rejectRate": 0.10950413223140495,
+      "lastDecisionAt": "2026-12-25T07:19:35.725Z"
+    },
+    {
+      "ruleSetId": "retired-api",
+      "total": 7,
+      "rejected": 3,
+      "rejectRate": 0.42857142857142855,
+      "lastDecisionAt": "2026-12-25T04:19:36.972Z"
+    },
+    {
+      "ruleSetId": "search-api",
+      "total": 3025,
+      "rejected": 0,
+      "rejectRate": 0.0,
+      "lastDecisionAt": "2026-12-25T07:19:27.125Z"
+    },
+    {
+      "ruleSetId": "default",
+      "total": 0,
+      "rejected": 0,
+      "rejectRate": 0.0,
+      "lastDecisionAt": null
+    }
+  ],
+  "meta": {
+    "source": "GET /api/monitoring/overview",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "2026-12-24T07:21:03.479Z",
+      "to": "2026-12-25T07:21:03.479Z"
+    }
+  }
+}

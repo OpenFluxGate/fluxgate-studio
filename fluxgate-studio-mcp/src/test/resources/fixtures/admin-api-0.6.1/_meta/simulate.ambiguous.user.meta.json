@@ -1,0 +1,32 @@
+{
+  "name": "simulate.ambiguous.user",
+  "group": "simulate",
+  "file": "simulate.ambiguous.user.json",
+  "method": "POST",
+  "path": "/api/rules/shared-burst-guard/simulate",
+  "path_template": null,
+  "role": "user",
+  "status": 409,
+  "content_type": "application/json",
+  "body_bytes": 211,
+  "body_sha256": "2d1c4b89463b723b7344755e76b3f0a1f76cca134da0b3a20ebd956b70d314cd",
+  "duration_ms": 11,
+  "captured_utc": "2026-12-25T07:21:07Z",
+  "note": null,
+  "request_body": "{\"requests\":150,\"seconds\":60}",
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:07 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

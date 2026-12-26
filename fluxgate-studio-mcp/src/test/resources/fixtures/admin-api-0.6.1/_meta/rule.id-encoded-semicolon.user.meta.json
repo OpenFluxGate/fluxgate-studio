@@ -1,0 +1,25 @@
+{
+  "name": "rule.id-encoded-semicolon.user",
+  "group": "rule",
+  "file": "rule.id-encoded-semicolon.user.body",
+  "method": "GET",
+  "path": "/api/rules/a%3Bb",
+  "path_template": null,
+  "role": "user",
+  "status": 401,
+  "content_type": null,
+  "body_bytes": 0,
+  "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "duration_ms": 4,
+  "captured_utc": "2026-12-25T07:21:06Z",
+  "note": "An encoded semicolon in the path, with a valid token.",
+  "request_body": null,
+  "headers": {
+    "www-authenticate": "Bearer",
+    "content-length": "0",
+    "date": "Fri, 25 Dec 2026 07:21:06 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

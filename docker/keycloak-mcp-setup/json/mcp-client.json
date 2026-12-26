@@ -1,0 +1,63 @@
+{
+  "clientId": "fluxgate-mcp-client",
+  "name": "FluxGate Studio MCP client for AI apps",
+  "description": "Public client for AI apps that read FluxGate Studio data through the MCP server. Authorization code with PKCE S256 and loopback redirects only.",
+  "enabled": true,
+  "protocol": "openid-connect",
+  "rootUrl": "",
+  "adminUrl": "",
+  "baseUrl": "",
+  "publicClient": true,
+  "bearerOnly": false,
+  "standardFlowEnabled": true,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "serviceAccountsEnabled": false,
+  "fullScopeAllowed": false,
+  "consentRequired": true,
+  "frontchannelLogout": false,
+  "alwaysDisplayInConsole": false,
+  "notBefore": 0,
+  "authenticationFlowBindingOverrides": {
+    "browser": "",
+    "direct_grant": ""
+  },
+  "redirectUris": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "webOrigins": [],
+  "defaultClientScopes": [
+    "basic"
+  ],
+  "optionalClientScopes": [
+    "studio.read"
+  ],
+  "protocolMappers": [],
+  "attributes": {
+    "pkce.code.challenge.method": "S256",
+    "display.on.consent.screen": "false",
+    "standard.token.exchange.enabled": "false",
+    "oauth2.device.authorization.grant.enabled": "false",
+    "oidc.ciba.grant.enabled": "false",
+    "access.token.lifespan": "300",
+    "client.session.idle.timeout": "",
+    "client.session.max.lifespan": "",
+    "client.offline.session.idle.timeout": "",
+    "client.offline.session.max.lifespan": "",
+    "post.logout.redirect.uris": "",
+    "dpop.bound.access.tokens": "",
+    "tls.client.certificate.bound.access.tokens": "",
+    "require.pushed.authorization.requests": "",
+    "request.object.required": "",
+    "access.token.signed.response.alg": "RS256",
+    "access.token.header.type.rfc9068": "",
+    "client.use.lightweight.access.token.enabled": "",
+    "exclude.issuer.from.auth.response": "",
+    "use.refresh.tokens": "",
+    "frontchannel.logout.url": "",
+    "backchannel.logout.url": "",
+    "backchannel.logout.session.required": "",
+    "backchannel.logout.revoke.offline.tokens": ""
+  }
+}

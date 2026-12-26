@@ -33,9 +33,9 @@ checkout. A direct `docker build` also needs `--build-context fluxgate_core=/abs
 
 GitHub Actions installs the paired core artifacts into `$RUNNER_TEMP/fluxgate-m2` before building
 the Admin API. The deployment workflow also runs `clean verify` on relevant pull requests; its
-SSH and artifact-copy steps run only for pushes to `main`. Admin API and UI checks run on every
-pull request, including stacked feature branches and documentation-only changes, so required
-checks are not left pending by path filters. Dependency Review blocks newly introduced high or
+SSH and artifact-copy steps run only for pushes to `main`. Admin API, UI and Studio MCP checks
+run on every pull request, including stacked feature branches and documentation-only changes, so
+required checks are not left pending by path filters. Dependency Review blocks newly introduced high or
 critical vulnerabilities; it does not certify the entire resolved dependency graph.
 
 For native development, start in the Studio repository root with Java 21:

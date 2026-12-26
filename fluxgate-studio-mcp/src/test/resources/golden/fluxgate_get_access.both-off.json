@@ -1,0 +1,17 @@
+{
+  "roles": [
+    "USER"
+  ],
+  "menus": [
+    "settings"
+  ],
+  "availableTools": [
+    "fluxgate_get_access"
+  ],
+  "readOnly": true,
+  "meta": {
+    "source": "GET /api/me",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

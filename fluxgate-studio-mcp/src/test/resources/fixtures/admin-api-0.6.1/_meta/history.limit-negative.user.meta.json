@@ -1,0 +1,33 @@
+{
+  "name": "history.limit-negative.user",
+  "group": "history",
+  "file": "history.limit-negative.user.json",
+  "method": "GET",
+  "path": "/api/rule-sets/checkout-api/history?limit=-1",
+  "path_template": null,
+  "role": "user",
+  "status": 400,
+  "content_type": "application/json",
+  "body_bytes": 188,
+  "body_sha256": "d97b5e8859f8543f47dd50fe28b41232c1af020b6a56b56fa8787d80b12ca37e",
+  "duration_ms": 5,
+  "captured_utc": "2026-12-25T07:21:11Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:11 GMT",
+    "connection": "close"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

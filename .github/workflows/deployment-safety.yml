@@ -8,6 +8,8 @@ on:
       - 'tests/deployment/**'
       - 'deploy/candidate/**'
       - 'deploy/compatibility/**'
+      - 'docker-compose*.yml'
+      - 'fluxgate-studio-mcp/pom.xml'
 
 permissions:
   contents: read

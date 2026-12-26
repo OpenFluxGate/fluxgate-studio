@@ -1,0 +1,1 @@
+{"status":409,"error":"Conflict","message":"Rule ID is ambiguous; supply ruleSetId or unassigned=true","path":"/api/rules/shared-burst-guard/simulate","timestamp":"2026-12-25T07:21:07.793796011Z","details":null}

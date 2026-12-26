@@ -1,0 +1,32 @@
+{
+  "name": "menu-gate.1-overview-off.me.user",
+  "group": "menu-gate",
+  "file": "menu-gate.1-overview-off.me.user.json",
+  "method": "GET",
+  "path": "/api/me",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 133,
+  "body_sha256": "4c459172b90361d2caa57a47207a5aad95994c39a345d4eeabca463243653ac0",
+  "duration_ms": 4,
+  "captured_utc": "2026-12-25T07:21:17Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:17 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture-menu-gate.sh",
+  "run": "97061"
+}

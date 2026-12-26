@@ -1,0 +1,32 @@
+{
+  "name": "overview.window-6h.user",
+  "group": "overview",
+  "file": "overview.window-6h.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/overview?window=6h",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 849,
+  "body_sha256": "43227603bb632bb4444ca7a80ce842bdb5d8d042ce16ef3af2e8be7327402293",
+  "duration_ms": 17,
+  "captured_utc": "2026-12-25T07:21:03Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:02 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

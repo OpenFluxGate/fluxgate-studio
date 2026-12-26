@@ -1,0 +1,32 @@
+{
+  "name": "rules.ruleset-paged.user",
+  "group": "rules",
+  "file": "rules.ruleset-paged.user.json",
+  "method": "GET",
+  "path": "/api/rules?ruleSetId=checkout-api&page=0&size=2",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 765,
+  "body_sha256": "60a98025b732b73d377938a96cf1dca1d36261b0371f79ec95c631642a851d9b",
+  "duration_ms": 12,
+  "captured_utc": "2026-12-25T07:21:05Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:05 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

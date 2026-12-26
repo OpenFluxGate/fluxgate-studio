@@ -1,0 +1,23 @@
+{
+  "bucketSeconds": 10,
+  "buckets": [
+    {
+      "start": "2026-12-25T07:19:30.000Z",
+      "allowed": 2,
+      "rejected": 0
+    }
+  ],
+  "totals": {
+    "allowed": 2,
+    "rejected": 0
+  },
+  "meta": {
+    "source": "GET /api/monitoring/timeseries",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "2026-12-25T07:19:34.725Z",
+      "to": "2026-12-25T07:19:35.725Z"
+    }
+  }
+}

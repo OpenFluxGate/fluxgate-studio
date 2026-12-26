@@ -1,0 +1,77 @@
+name: Studio MCP CI
+
+on:
+  push:
+    branches: [ "main", "development/**" ]
+    paths:
+      - 'fluxgate-studio-mcp/**'
+      - 'docker-compose.yml'
+      - 'docker-compose.mcp.yml'
+      - 'docker/fluxgate-realm.json'
+      - 'docker/keycloak-mcp-setup/**'
+      - '.github/workflows/studio-mcp-ci.yml'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Studio MCP checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: fluxgate-studio-mcp
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: fluxgate-studio-mcp/pom.xml
+
+      - name: Check code style
+        run: ./mvnw -B -ntp spotless:check
+
+      - name: Run tests with coverage gate
+        run: ./mvnw -B -ntp verify
+
+      - name: Upload test results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: studio-mcp-test-results
+          path: fluxgate-studio-mcp/target/surefire-reports/*.xml
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: studio-mcp-coverage
+          path: fluxgate-studio-mcp/target/site/jacoco/
+
+  container:
+    name: Container image and compose file
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Check the compose files
+        run: docker compose -f docker-compose.yml -f docker-compose.mcp.yml config --quiet
+
+      - name: Run the Keycloak setup on a fresh realm
+        run: docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --exit-code-from keycloak-mcp-setup keycloak-mcp-setup
+
+      - name: Build the image
+        run: docker build fluxgate-studio-mcp

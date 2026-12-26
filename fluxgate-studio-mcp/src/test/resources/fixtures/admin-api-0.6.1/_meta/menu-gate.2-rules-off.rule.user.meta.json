@@ -1,0 +1,32 @@
+{
+  "name": "menu-gate.2-rules-off.rule.user",
+  "group": "menu-gate",
+  "file": "menu-gate.2-rules-off.rule.user.json",
+  "method": "GET",
+  "path": "/api/rules/checkout-api-per-user?ruleSetId=checkout-api",
+  "path_template": null,
+  "role": "user",
+  "status": 403,
+  "content_type": "application/json",
+  "body_bytes": 184,
+  "body_sha256": "d9f1c7b1f061963418aa454c25e0ba0b85c33f8971220cc27a362baf089c6cab",
+  "duration_ms": 7,
+  "captured_utc": "2026-12-25T07:21:18Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:18 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture-menu-gate.sh",
+  "run": "97061"
+}

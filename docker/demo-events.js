@@ -30,4 +30,6 @@ for (let minute = 120; minute >= 0; minute--) {
   }
 }
 db.rate_limit_events.insertMany(docs);
+// Studio counts a closed minute once. The old counts of these two hours have to go, so that it counts the sample as well.
+db.studio_minute_rollup.deleteMany({ windowStart: { $gte: now - 122 * 60000 } });
 print('inserted ' + docs.length + ' decisions');

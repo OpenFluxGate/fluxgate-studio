@@ -1,0 +1,1 @@
+{"status":400,"error":"Bad Request","message":"Invalid field 'window': must be one of: 5m, 15m, 1h, 6h, 24h","path":"/api/monitoring/timeseries","timestamp":"2026-12-25T07:21:09.011897470Z","details":["window: Invalid field 'window': must be one of: 5m, 15m, 1h, 6h, 24h"]}

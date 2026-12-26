@@ -1,0 +1,33 @@
+{
+  "name": "misc.unknown-path.user",
+  "group": "misc",
+  "file": "misc.unknown-path.user.json",
+  "method": "GET",
+  "path": "/api/no-such-endpoint",
+  "path_template": null,
+  "role": "user",
+  "status": 500,
+  "content_type": "application/json",
+  "body_bytes": 178,
+  "body_sha256": "c476a6d919d1bdcb91973508552084bf923e549f7909d069aa1f377fad8086e8",
+  "duration_ms": 11,
+  "captured_utc": "2026-12-25T07:21:13Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:13 GMT",
+    "connection": "close"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

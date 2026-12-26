@@ -1,0 +1,32 @@
+{
+  "name": "timeseries.from-to-24h-exact.user",
+  "group": "timeseries",
+  "file": "timeseries.from-to-24h-exact.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/timeseries?from=1798096868852&to=1798183268852",
+  "path_template": "/api/monitoring/timeseries?from={now-24h}&to={now}",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 4880,
+  "body_sha256": "e163d47bfe71e33ba0e199eaadb68bfbffe1d0b4342224b1494b08c9d8c321fc",
+  "duration_ms": 11,
+  "captured_utc": "2026-12-25T07:21:08Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:08 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

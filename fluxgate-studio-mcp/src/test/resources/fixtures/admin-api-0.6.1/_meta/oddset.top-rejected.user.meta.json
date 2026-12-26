@@ -1,0 +1,32 @@
+{
+  "name": "oddset.top-rejected.user",
+  "group": "oddset",
+  "file": "oddset.top-rejected.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/top-rejected?from=1798183077848&to=1798183377848&ruleSetId=team%20a%2Fb%3Bc%25d%20%3Cx%3E%26%3F%23",
+  "path_template": "/api/monitoring/top-rejected?from={now-5m}&to={now}&ruleSetId={odd}",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 2,
+  "body_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "duration_ms": 7,
+  "captured_utc": "2026-12-25T07:22:58Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:22:58 GMT"
+  },
+  "curl_exit": 0,
+  "script": "experiment-path-ids.sh",
+  "run": "7343"
+}

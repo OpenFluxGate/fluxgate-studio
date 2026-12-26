@@ -1,0 +1,27 @@
+{
+  "name": "active.id-encoded-slash.user",
+  "group": "active",
+  "file": "active.id-encoded-slash.user.body",
+  "method": "GET",
+  "path": "/api/rule-sets/a%2Fb/active",
+  "path_template": null,
+  "role": "user",
+  "status": 400,
+  "content_type": "text/html;charset=utf-8",
+  "body_bytes": 435,
+  "body_sha256": "141d0eee920f04eae74509434b49e8c473014166b90ec31e6f03596a782bf89f",
+  "duration_ms": 2,
+  "captured_utc": "2026-12-25T07:21:10Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "content-type": "text/html;charset=utf-8",
+    "content-language": "en",
+    "content-length": "435",
+    "date": "Fri, 25 Dec 2026 07:21:10 GMT",
+    "connection": "close"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

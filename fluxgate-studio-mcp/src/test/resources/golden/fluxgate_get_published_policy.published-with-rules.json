@@ -1,0 +1,86 @@
+{
+  "ruleSetId": "checkout-api",
+  "revision": 4,
+  "counterEpoch": "ab932891-7d20-4eaf-98f2-9df4ab869a79",
+  "publishedAt": "2026-12-25T07:20:47.629Z",
+  "ruleCount": 4,
+  "countersReset": true,
+  "rollbackTarget": null,
+  "rules": [
+    {
+      "id": "checkout-api-global",
+      "name": "Checkout global ceiling",
+      "enabled": false,
+      "scope": "GLOBAL",
+      "keyStrategyId": "global",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "global-minute",
+          "windowSeconds": 60,
+          "capacity": 5000,
+          "algorithm": "FIXED_WINDOW"
+        }
+      ]
+    },
+    {
+      "id": "checkout-api-per-key",
+      "name": "Checkout per API key",
+      "enabled": true,
+      "scope": "PER_API_KEY",
+      "keyStrategyId": "apiKey",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-second",
+          "windowSeconds": 1,
+          "capacity": 20,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ]
+    },
+    {
+      "id": "checkout-api-per-user",
+      "name": "Checkout per user",
+      "enabled": true,
+      "scope": "PER_USER",
+      "keyStrategyId": "userId",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-minute",
+          "windowSeconds": 60,
+          "capacity": 100,
+          "algorithm": "TOKEN_BUCKET"
+        },
+        {
+          "label": "per-hour",
+          "windowSeconds": 1800,
+          "capacity": 2000,
+          "algorithm": "SLIDING_WINDOW"
+        }
+      ]
+    },
+    {
+      "id": "shared-burst-guard",
+      "name": "Burst guard (checkout copy)",
+      "enabled": true,
+      "scope": "PER_IP",
+      "keyStrategyId": "clientIp",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "burst",
+          "windowSeconds": 10,
+          "capacity": 50,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "source": "GET /api/rule-sets/{id}/active",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

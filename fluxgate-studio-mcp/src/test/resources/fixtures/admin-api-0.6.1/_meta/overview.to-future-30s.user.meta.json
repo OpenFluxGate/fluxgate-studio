@@ -1,0 +1,32 @@
+{
+  "name": "overview.to-future-30s.user",
+  "group": "overview",
+  "file": "overview.to-future-30s.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/overview?from=1798179663731&to=1798183293731",
+  "path_template": "/api/monitoring/overview?from={now-1h}&to={now+30s}",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 836,
+  "body_sha256": "0e5384c8a42971265f3f0073c132c4f587b44da3477211fa49708ba4eb5f3906",
+  "duration_ms": 14,
+  "captured_utc": "2026-12-25T07:21:03Z",
+  "note": "The end lies thirty seconds ahead, inside the tolerated minute.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:03 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

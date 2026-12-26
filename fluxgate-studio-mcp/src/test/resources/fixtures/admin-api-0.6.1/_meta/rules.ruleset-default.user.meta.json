@@ -1,0 +1,32 @@
+{
+  "name": "rules.ruleset-default.user",
+  "group": "rules",
+  "file": "rules.ruleset-default.user.json",
+  "method": "GET",
+  "path": "/api/rules?ruleSetId=default&page=0&size=25",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 421,
+  "body_sha256": "78c9a5c066b1888bbaa6d42e916ba59c12ae008ee51ef3a532827426962b9205",
+  "duration_ms": 12,
+  "captured_utc": "2026-12-25T07:21:04Z",
+  "note": "The rule set named default holds the rule that was created without a rule set.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:04 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

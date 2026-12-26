@@ -1,0 +1,27 @@
+{
+  "rule": {
+    "id": "standalone-rule",
+    "ruleSetId": "default",
+    "name": "Rule created without a rule set",
+    "enabled": true,
+    "scope": "GLOBAL",
+    "keyStrategyId": "global",
+    "onLimitExceedPolicy": "REJECT_REQUEST",
+    "bands": [
+      {
+        "label": "per-minute",
+        "windowSeconds": 60,
+        "capacity": 1000,
+        "algorithm": "TOKEN_BUCKET"
+      }
+    ],
+    "tags": [
+      "no-rule-set"
+    ]
+  },
+  "meta": {
+    "source": "GET /api/rules/{id}",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

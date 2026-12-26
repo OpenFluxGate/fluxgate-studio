@@ -1,0 +1,37 @@
+"""What the second compose file has to keep together. No remote operations."""
+import unittest
+from pathlib import Path
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class McpComposeContracts(unittest.TestCase):
+    def setUp(self):
+        compose = yaml.load((ROOT / "docker-compose.mcp.yml").read_text(), Loader=yaml.BaseLoader)
+        self.services = compose["services"]
+
+    def environment(self, service):
+        return self.services[service]["environment"]
+
+    def test_every_service_uses_the_same_name_for_keycloak(self):
+        # The tokens carry this address. Claude Code signs in over plain http only to a name like this one.
+        issuer = "http://keycloak.localhost:8080/realms/fluxgate"
+        self.assertEqual(self.services["keycloak"]["networks"]["default"]["aliases"], ["keycloak.localhost"])
+        self.assertEqual(self.environment("admin-api")["KEYCLOAK_ISSUER_URI"], issuer)
+        self.assertEqual(self.environment("ui")["KEYCLOAK_ISSUER"], issuer)
+        self.assertEqual(self.environment("studio-mcp")["KEYCLOAK_ISSUER_URI"], issuer)
+
+    def test_the_setup_and_the_server_get_the_same_values(self):
+        for name in ("STUDIO_MCP_PUBLIC_URL", "STUDIO_MCP_CLIENT_SECRET"):
+            with self.subTest(name=name):
+                self.assertEqual(self.environment("keycloak-mcp-setup")[name], self.environment("studio-mcp")[name])
+
+    def test_the_setup_runs_the_image_of_keycloak(self):
+        self.assertEqual(self.services["keycloak-mcp-setup"]["image"], self.services["keycloak"]["image"])
+
+
+if __name__ == "__main__":
+    unittest.main()

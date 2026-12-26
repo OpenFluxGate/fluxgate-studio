@@ -1,0 +1,32 @@
+{
+  "name": "timeseries.window-1h.user",
+  "group": "timeseries",
+  "file": "timeseries.window-1h.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/timeseries?window=1h",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 6134,
+  "body_sha256": "75e0d676f6e3d90e10cd100f51f0b70e79606a8be39933cfbee4d26563cda056",
+  "duration_ms": 5,
+  "captured_utc": "2026-12-25T07:21:08Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:08 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

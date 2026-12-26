@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "ruleSetId": "checkout-api",
+      "fingerprint": "user#92c3141961201545b92279ea",
+      "rejected": 27,
+      "lastRejectedAt": "2026-12-25T07:19:34.438Z"
+    },
+    {
+      "ruleSetId": "checkout-api",
+      "fingerprint": "user#63516fc6c7eb6fc2ad55991b",
+      "rejected": 27,
+      "lastRejectedAt": "2026-12-25T07:19:33.759Z"
+    },
+    {
+      "ruleSetId": "checkout-api",
+      "fingerprint": "user#fd899ea5bb6d0c933fd4aae8",
+      "rejected": 27,
+      "lastRejectedAt": "2026-12-25T07:19:26.543Z"
+    },
+    {
+      "ruleSetId": "checkout-api",
+      "fingerprint": "user#27cae0cab0e51c6a3cbc1821",
+      "rejected": 27,
+      "lastRejectedAt": "2026-12-25T07:19:20.283Z"
+    },
+    {
+      "ruleSetId": "checkout-api",
+      "fingerprint": "user#bc8ec93f498fa580cbf4b092",
+      "rejected": 27,
+      "lastRejectedAt": "2026-12-25T07:18:54.303Z"
+    }
+  ],
+  "meta": {
+    "source": "GET /api/monitoring/top-rejected",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "RANGE-FROM",
+      "to": "RANGE-TO",
+      "window": "1h"
+    }
+  }
+}

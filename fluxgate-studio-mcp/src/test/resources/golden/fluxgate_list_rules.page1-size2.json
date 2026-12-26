@@ -1,0 +1,65 @@
+{
+  "rules": [
+    {
+      "id": "checkout-api-per-user",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout per user",
+      "enabled": true,
+      "scope": "PER_USER",
+      "keyStrategyId": "userId",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-minute",
+          "windowSeconds": 60,
+          "capacity": 100,
+          "algorithm": "TOKEN_BUCKET"
+        },
+        {
+          "label": "per-hour",
+          "windowSeconds": 3600,
+          "capacity": 2000,
+          "algorithm": "SLIDING_WINDOW"
+        }
+      ],
+      "tags": [
+        "checkout",
+        "payments"
+      ]
+    },
+    {
+      "id": "login-api-per-ip",
+      "ruleSetId": "login-api",
+      "name": "Login per IP",
+      "enabled": true,
+      "scope": "PER_IP",
+      "keyStrategyId": "clientIp",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-minute",
+          "windowSeconds": 60,
+          "capacity": 10,
+          "algorithm": "TOKEN_BUCKET"
+        },
+        {
+          "label": "per-quarter-hour",
+          "windowSeconds": 900,
+          "capacity": 50,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ],
+      "tags": [
+        "auth"
+      ]
+    }
+  ],
+  "page": 1,
+  "size": 2,
+  "totalRules": 9,
+  "meta": {
+    "source": "GET /api/rules",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

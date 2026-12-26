@@ -1,0 +1,13 @@
+{
+  "name": "mcp-server-resource-audience",
+  "protocol": "openid-connect",
+  "protocolMapper": "oidc-audience-mapper",
+  "consentRequired": false,
+  "config": {
+    "included.custom.audience": "@STUDIO_MCP_PUBLIC_URL@",
+    "access.token.claim": "true",
+    "id.token.claim": "false",
+    "introspection.token.claim": "true",
+    "userinfo.token.claim": "false"
+  }
+}

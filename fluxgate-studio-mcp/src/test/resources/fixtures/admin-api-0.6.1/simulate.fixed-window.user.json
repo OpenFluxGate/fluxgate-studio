@@ -1,0 +1,1 @@
+{"ruleId":"checkout-api-global","requests":100,"seconds":60,"allowed":true,"consumed":100,"remaining":9900,"bands":[{"label":"global-minute","windowSeconds":60,"capacity":5000,"algorithm":"FIXED_WINDOW","available":10000,"consumed":100,"remaining":9900,"exceeded":false}]}

@@ -1,0 +1,33 @@
+{
+  "name": "legacy-unassigned.rules-paged.user",
+  "group": "legacy-unassigned",
+  "file": "legacy-unassigned.rules-paged.user.json",
+  "method": "GET",
+  "path": "/api/rules?page=0&size=25",
+  "path_template": null,
+  "role": "user",
+  "status": 500,
+  "content_type": "application/json",
+  "body_bytes": 188,
+  "body_sha256": "48b571fe08fa67ad7f594027973887e48d8c48804dd1a92e16c17a10ed471d43",
+  "duration_ms": 6,
+  "captured_utc": "2026-12-25T07:21:33Z",
+  "note": "Taken while one rule document without a rule set existed in MongoDB.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:33 GMT",
+    "connection": "close"
+  },
+  "curl_exit": 0,
+  "script": "experiment-legacy-unassigned.sh",
+  "run": "99114"
+}

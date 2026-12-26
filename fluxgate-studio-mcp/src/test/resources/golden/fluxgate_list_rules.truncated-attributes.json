@@ -1,0 +1,113 @@
+{
+  "rules": [
+    {
+      "id": "checkout-api-global",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout global ceiling",
+      "enabled": false,
+      "scope": "GLOBAL",
+      "keyStrategyId": "global",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "global-minute",
+          "windowSeconds": 60,
+          "capacity": 5000,
+          "algorithm": "FIXED_WINDOW"
+        }
+      ],
+      "tags": [],
+      "attributes": {}
+    },
+    {
+      "id": "checkout-api-per-key",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout per API key",
+      "enabled": true,
+      "scope": "PER_API_KEY",
+      "keyStrategyId": "apiKey",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-second",
+          "windowSeconds": 1,
+          "capacity": 20,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ],
+      "tags": [
+        "checkout"
+      ],
+      "attributes": {}
+    },
+    {
+      "id": "checkout-api-per-user",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout per user",
+      "enabled": true,
+      "scope": "PER_USER",
+      "keyStrategyId": "userId",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-minute",
+          "windowSeconds": 60,
+          "capacity": 100,
+          "algorithm": "TOKEN_BUCKET"
+        },
+        {
+          "label": "per-hour",
+          "windowSeconds": 3600,
+          "capacity": 2000,
+          "algorithm": "SLIDING_WINDOW"
+        }
+      ],
+      "tags": [
+        "checkout",
+        "payments"
+      ],
+      "attributes": {
+        "owner": "payments-platform",
+        "tier": "gold",
+        "contact": "oncall-payments@example.com"
+      }
+    },
+    {
+      "id": "login-api-per-ip",
+      "ruleSetId": "login-api",
+      "name": "Login per IP",
+      "enabled": true,
+      "scope": "PER_IP",
+      "keyStrategyId": "clientIp",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-minute",
+          "windowSeconds": 60,
+          "capacity": 10,
+          "algorithm": "TOKEN_BUCKET"
+        },
+        {
+          "label": "per-quarter-hour",
+          "windowSeconds": 900,
+          "capacity": 50,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ],
+      "tags": [
+        "auth"
+      ],
+      "attributes": {
+        "owner": "identity"
+      }
+    }
+  ],
+  "page": 0,
+  "size": 25,
+  "totalRules": 9,
+  "meta": {
+    "source": "GET /api/rules",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": true
+  }
+}

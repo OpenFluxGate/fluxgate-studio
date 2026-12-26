@@ -18,6 +18,12 @@ class ReleaseVersionContracts(unittest.TestCase):
         self.assertEqual(version, "0.6.1")
         self.assertEqual([package["version"], lock["version"], lock["packages"][""]["version"]], [version] * 3)
         self.assertEqual(pom.find("m:properties/m:fluxgate.version", NS).text, "0.7.0")
+        # The MCP server is released with the rest. Between two releases it carries the next version as a snapshot.
+        server = ET.parse(ROOT / "fluxgate-studio-mcp/pom.xml").getroot().find("m:version", NS).text
+        if "## Unreleased" not in (ROOT / "CHANGELOG.md").read_text():
+            self.assertEqual(server, version, "the MCP server still has its snapshot version")
+        elif server != version:
+            self.assertRegex(server, "-SNAPSHOT$")
 
     def test_instruction_and_local_state_export_exclusions(self):
         names = ["AGENTS.md", "CLAUDE.md", "fluxgate-studio-ui-nextjs/AGENTS.md",

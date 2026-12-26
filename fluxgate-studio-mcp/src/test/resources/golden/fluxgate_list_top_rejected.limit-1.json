@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "ruleSetId": "checkout-api",
+      "fingerprint": "user#92c3141961201545b92279ea",
+      "rejected": 27,
+      "lastRejectedAt": "2026-12-25T07:19:34.438Z"
+    }
+  ],
+  "meta": {
+    "source": "GET /api/monitoring/top-rejected",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "RANGE-FROM",
+      "to": "RANGE-TO",
+      "window": "1h"
+    }
+  }
+}

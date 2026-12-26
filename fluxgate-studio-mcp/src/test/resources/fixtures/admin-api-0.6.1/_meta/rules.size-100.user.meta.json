@@ -1,0 +1,32 @@
+{
+  "name": "rules.size-100.user",
+  "group": "rules",
+  "file": "rules.size-100.user.json",
+  "method": "GET",
+  "path": "/api/rules?page=0&size=100",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 4238,
+  "body_sha256": "05e077c355febf0da0cfea8d4467b78f0b5b40df0e599a5b4bbf6d9afba846bd",
+  "duration_ms": 5,
+  "captured_utc": "2026-12-25T07:21:04Z",
+  "note": "The upper bound the design gives the tool.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:04 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

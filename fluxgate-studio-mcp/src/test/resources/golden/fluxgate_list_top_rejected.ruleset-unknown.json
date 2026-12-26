@@ -1,0 +1,13 @@
+{
+  "entries": [],
+  "meta": {
+    "source": "GET /api/monitoring/top-rejected",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "RANGE-FROM",
+      "to": "RANGE-TO",
+      "window": "1h"
+    }
+  }
+}

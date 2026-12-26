@@ -1,0 +1,32 @@
+{
+  "name": "top-rejected.ruleset.user",
+  "group": "top-rejected",
+  "file": "top-rejected.ruleset.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/top-rejected?ruleSetId=checkout-api",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 721,
+  "body_sha256": "ef32533187c7dd88a53f9a4cdf942b783ffefe1d7032003a78026413eae2509c",
+  "duration_ms": 10,
+  "captured_utc": "2026-12-25T07:21:09Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:09 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

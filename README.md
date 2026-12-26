@@ -6,7 +6,7 @@
 
 Studio **0.6.1** depends on **FluxGate core 0.5.0**. The Studio and core release versions are independent. Install a matching API and UI pair; see the [changelog](CHANGELOG.md) and [Korean release notes](docs/releases/0.6.1.ko.md).
 
-This repository owns `fluxgate-studio-admin-api` and `fluxgate-studio-ui-nextjs`. It uses the engine and MongoDB repository supplied by the separate FluxGate core repository. The Envoy authorization service belongs to the core repository. Draft rule editing and immutable-policy publication are separate operations; see [deploy/README.md](deploy/README.md) for the paired LTS / Envoy build contract and publication API. Local Git worktree names are development checkout names, not product components.
+This repository owns `fluxgate-studio-admin-api`, `fluxgate-studio-ui-nextjs` and the optional `fluxgate-studio-mcp`. It uses the engine and MongoDB repository supplied by the separate FluxGate core repository. The Envoy authorization service belongs to the core repository. Draft rule editing and immutable-policy publication are separate operations; see [deploy/README.md](deploy/README.md) for the paired LTS / Envoy build contract and publication API. Local Git worktree names are development checkout names, not product components.
 
 > **🚀 Live Demo** - Try FluxGate without installation:
 >
@@ -43,6 +43,7 @@ This repository owns `fluxgate-studio-admin-api` and `fluxgate-studio-ui-nextjs`
 - **Dark by default**, light and system themes, English and Korean
 - **Settings**: every user picks the language (English or Korean) and the theme. Admins replace the top left icon and the favicon, which apply to every user and the sign in page as soon as they are saved, and are recorded in the audit log.
 - **Rule simulation**: dry-run a burst against a rule's bands
+- **AI apps** (optional): apps such as Claude Code and Codex read rules, published policies and traffic counts through a read-only [MCP server](fluxgate-studio-mcp/README.md). People sign in with their Studio account.
 
 ## Tech Stack
 
@@ -58,6 +59,10 @@ This repository owns `fluxgate-studio-admin-api` and `fluxgate-studio-ui-nextjs`
 - Spring Security OAuth2 Resource Server
 - FluxGate Core Library
 - MongoDB
+
+### MCP server (fluxgate-studio-mcp, optional)
+- Java 21, Spring Boot 4.2.1
+- Spring AI 2.1.1 (Model Context Protocol)
 
 ### Infrastructure
 - Keycloak (Identity Provider)
@@ -109,6 +114,24 @@ signing key. Supply the same `FLUXGATE_CONTROL_SECRET` to any Java SDK readers u
 notifications. Published Envoy readers use the active Mongo policy independently of these hints.
 Replace development values before deployment; see [Production checklist](#production-checklist).
 Stop with `docker compose down`; stored data remains in the named volumes.
+
+#### Connect AI apps (optional)
+
+To add the MCP server to this stack, start it with the second compose file. Port 8091 must be available too, and the
+line in your hosts file needs a second name, `127.0.0.1 keycloak keycloak.localhost`:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
+```
+
+Stop it with both files as well. With the stock file alone the MCP server keeps running:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.mcp.yml down
+```
+
+The [MCP server README](fluxgate-studio-mcp/README.md#connect-an-ai-app) shows how to connect Claude Code, Codex and other
+apps, and how to add the server to an existing installation.
 
 ### Option B — native API and UI
 
@@ -324,6 +347,7 @@ outside a laptop.
 | 8 | Actuator: only `health,info,metrics` exposed and `management.endpoint.health.show-details=when_authorized` (health details name the internal Redis/Mongo hosts). | `application-prod.yml` |
 | 9 | UI security headers served on every response: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Check them with `curl -I` against the deployed UI, because a reverse proxy can strip or override them. | `fluxgate-studio-ui-nextjs/next.config.ts` |
 | 10 | BFF proxy allow-list unchanged, or extended by the rules below. | `fluxgate-studio-ui-nextjs/src/app/api/proxy/[...path]/route.ts` |
+| 11 | Only with the MCP server: HTTPS in front of it, row 2 in force, and a secret of your own in `STUDIO_MCP_CLIENT_SECRET`. The steps are in [its README](fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation). | MCP server environment, Keycloak |
 
 ### Extending the BFF proxy allow-list
 
@@ -414,11 +438,18 @@ fluxgate-studio/
 │   │       └── exception/         # Custom exceptions
 │   └── pom.xml
 │
+├── fluxgate-studio-mcp/           # Read-only MCP server for AI apps (optional)
+│   ├── src/main/java/
+│   │   └── org/fluxgate/studio/mcp/
+│   └── pom.xml
+│
 ├── docker/
 │   ├── key-cloak.yml              # Keycloak-only Docker Compose (development template)
-│   └── fluxgate-realm.json        # Keycloak realm config (development template)
+│   ├── fluxgate-realm.json        # Keycloak realm config (development template)
+│   └── keycloak-mcp-setup/        # Adds what the MCP server needs to a realm
 │
-└── docker-compose.yml             # Full stack: Keycloak + MongoDB + Redis + Admin API + UI
+├── docker-compose.yml             # Full stack: Keycloak + MongoDB + Redis + Admin API + UI
+└── docker-compose.mcp.yml         # Adds the MCP server to that stack
 ```
 
 ## License

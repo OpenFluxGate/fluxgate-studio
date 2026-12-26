@@ -1,0 +1,32 @@
+{
+  "name": "menu-gate.2-rules-off.overview.user",
+  "group": "menu-gate",
+  "file": "menu-gate.2-rules-off.overview.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/overview",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 830,
+  "body_sha256": "f69d19583f296c6a80c2a1ecd5da6412f47c98e5433079fc59d3f1ddde77b81e",
+  "duration_ms": 4,
+  "captured_utc": "2026-12-25T07:21:18Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:18 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture-menu-gate.sh",
+  "run": "97061"
+}

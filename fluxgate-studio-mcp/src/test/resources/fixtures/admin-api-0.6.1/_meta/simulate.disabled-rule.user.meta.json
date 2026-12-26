@@ -1,0 +1,32 @@
+{
+  "name": "simulate.disabled-rule.user",
+  "group": "simulate",
+  "file": "simulate.disabled-rule.user.json",
+  "method": "POST",
+  "path": "/api/rules/checkout-api-global/simulate",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 275,
+  "body_sha256": "3d841fe7df72eb5928a5254a2b417de8b691813852766248d9b8e9ed3c56e9fd",
+  "duration_ms": 10,
+  "captured_utc": "2026-12-25T07:21:08Z",
+  "note": "The rule is disabled. The simulation still answers.",
+  "request_body": "{\"requests\":6000,\"seconds\":60}",
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:08 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

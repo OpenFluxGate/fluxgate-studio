@@ -1,0 +1,12 @@
+{
+  "entries": [],
+  "meta": {
+    "source": "GET /api/monitoring/top-rejected",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "2026-12-24T11:19:35.725Z",
+      "to": "2026-12-24T12:19:35.725Z"
+    }
+  }
+}

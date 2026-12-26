@@ -1,0 +1,1 @@
+{"ruleId":"standalone-rule","requests":150,"seconds":60,"allowed":true,"consumed":150,"remaining":1850,"bands":[{"label":"per-minute","windowSeconds":60,"capacity":1000,"algorithm":"TOKEN_BUCKET","available":2000,"consumed":150,"remaining":1850,"exceeded":false}]}

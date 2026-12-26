@@ -1,0 +1,13 @@
+{
+  "name": "mcp-server-client-audience",
+  "protocol": "openid-connect",
+  "protocolMapper": "oidc-audience-mapper",
+  "consentRequired": false,
+  "config": {
+    "included.client.audience": "fluxgate-studio-mcp",
+    "access.token.claim": "true",
+    "id.token.claim": "false",
+    "introspection.token.claim": "true",
+    "userinfo.token.claim": "false"
+  }
+}

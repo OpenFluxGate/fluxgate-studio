@@ -1,0 +1,76 @@
+{
+  "clientId": "fluxgate-studio-mcp",
+  "name": "FluxGate Studio MCP server",
+  "description": "Confidential client of the MCP server. It only exchanges tokens and only for the user role.",
+  "enabled": true,
+  "protocol": "openid-connect",
+  "rootUrl": "",
+  "adminUrl": "",
+  "baseUrl": "",
+  "publicClient": false,
+  "bearerOnly": false,
+  "clientAuthenticatorType": "client-secret",
+  "standardFlowEnabled": false,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "serviceAccountsEnabled": false,
+  "fullScopeAllowed": false,
+  "consentRequired": false,
+  "frontchannelLogout": false,
+  "alwaysDisplayInConsole": false,
+  "notBefore": 0,
+  "authenticationFlowBindingOverrides": {
+    "browser": "",
+    "direct_grant": ""
+  },
+  "redirectUris": [],
+  "webOrigins": [],
+  "defaultClientScopes": [
+    "basic",
+    "roles"
+  ],
+  "optionalClientScopes": [],
+  "protocolMappers": [
+    {
+      "name": "studio-admin-api-audience",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "consentRequired": false,
+      "config": {
+        "included.client.audience": "fluxgate-studio-admin-api",
+        "access.token.claim": "true",
+        "id.token.claim": "false",
+        "introspection.token.claim": "true",
+        "userinfo.token.claim": "false"
+      }
+    }
+  ],
+  "attributes": {
+    "standard.token.exchange.enabled": "true",
+    "standard.token.exchange.enableRefreshRequestedTokenType": "",
+    "standard.token.exchange.allowTokenExpirationAfterSubjectTokenExpiration": "",
+    "oauth2.device.authorization.grant.enabled": "false",
+    "oidc.ciba.grant.enabled": "false",
+    "oauth2.jwt.authorization.grant.enabled": "",
+    "client.secret.authentication.allowed.method": "",
+    "access.token.lifespan": "300",
+    "client.session.idle.timeout": "",
+    "client.session.max.lifespan": "",
+    "client.offline.session.idle.timeout": "",
+    "client.offline.session.max.lifespan": "",
+    "post.logout.redirect.uris": "",
+    "dpop.bound.access.tokens": "",
+    "tls.client.certificate.bound.access.tokens": "",
+    "require.pushed.authorization.requests": "",
+    "request.object.required": "",
+    "access.token.signed.response.alg": "RS256",
+    "access.token.header.type.rfc9068": "",
+    "client.use.lightweight.access.token.enabled": "",
+    "exclude.issuer.from.auth.response": "",
+    "use.refresh.tokens": "",
+    "frontchannel.logout.url": "",
+    "backchannel.logout.url": "",
+    "backchannel.logout.session.required": "",
+    "backchannel.logout.revoke.offline.tokens": ""
+  }
+}

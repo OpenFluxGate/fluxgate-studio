@@ -15,7 +15,7 @@ class WorkflowContracts(unittest.TestCase):
         source = re.fullmatch(r'\$\{FLUXGATE_CORE_SOURCE:-https://github\.com/(OpenFluxGate/fluxgate)\.git#([a-f0-9]{40})\}', context)
         self.assertIsNotNone(source, 'The default Compose build must pin a full Core commit.')
         repository, revision = source.groups()
-        for filename in ('admin-api-ci', 'deploy-admin-api', 'ui-ci', 'dependency-review', 'deployment-safety'):
+        for filename in ('admin-api-ci', 'deploy-admin-api', 'ui-ci', 'studio-mcp-ci', 'dependency-review', 'deployment-safety'):
             with self.subTest(workflow=filename):
                 workflow = yaml.load((workflows / f'{filename}.yml').read_text(), Loader=yaml.BaseLoader)
                 self.assertIn('pull_request', workflow['on'])

@@ -1,0 +1,54 @@
+{
+  "ruleSetId": "login-api",
+  "revision": 1,
+  "counterEpoch": "legacy",
+  "publishedAt": "2026-12-25T07:20:47.706Z",
+  "ruleCount": 2,
+  "countersReset": false,
+  "rollbackTarget": null,
+  "rules": [
+    {
+      "id": "login-api-per-ip",
+      "name": "Login per IP",
+      "enabled": true,
+      "scope": "PER_IP",
+      "keyStrategyId": "clientIp",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-minute",
+          "windowSeconds": 60,
+          "capacity": 10,
+          "algorithm": "TOKEN_BUCKET"
+        },
+        {
+          "label": "per-quarter-hour",
+          "windowSeconds": 900,
+          "capacity": 50,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ]
+    },
+    {
+      "id": "shared-burst-guard",
+      "name": "Burst guard (login copy)",
+      "enabled": true,
+      "scope": "PER_IP",
+      "keyStrategyId": "clientIp",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "burst",
+          "windowSeconds": 10,
+          "capacity": 5,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "source": "GET /api/rule-sets/{id}/active",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

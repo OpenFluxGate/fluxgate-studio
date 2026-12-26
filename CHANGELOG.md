@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Add an optional MCP server, `fluxgate-studio-mcp`. AI apps such as Claude Code and Codex can read rules, published policies and traffic counts through it. People sign in with their Studio account in Keycloak, and the server reads with the rights of a viewer. It cannot change anything in Studio.
+- Add `docker-compose.mcp.yml`, which adds the MCP server to the local stack, and `docker/keycloak-mcp-setup`, which prepares a Keycloak realm for it. Keycloak 26.2 or newer is required for the MCP server only.
+- The Admin API, the UI and the stock compose file do not change.
+- Show all sample decisions of `docker/demo-events.js` in the overview. The script now removes the minute counts that Studio had already prepared for the two hours of the sample.
+- Check out the Maven wrappers with LF line endings on every system, so that the images also build from a checkout on Windows.
+
 ## 0.6.1
 
 Studio 0.6.1 depends on FluxGate core 0.5.0. Install the Admin API and UI as a matching pair. The core source pin and production activation gate remain unchanged.
