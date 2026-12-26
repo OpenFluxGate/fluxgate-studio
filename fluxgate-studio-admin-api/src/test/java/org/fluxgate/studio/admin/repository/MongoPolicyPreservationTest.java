@@ -668,7 +668,7 @@ class MongoPolicyPreservationTest {
       assertThat(proxied.createRule(scopedCreate(null)).ruleSetId()).isEqualTo("default");
       proxied.updateRule("default", "shared", scopedUpdate(null, 1L), null);
       proxied.toggleRule("default", "shared");
-      org.mockito.Mockito.verify(notifier, org.mockito.Mockito.times(3)).publishFullReload();
+      org.mockito.Mockito.verify(notifier, org.mockito.Mockito.times(3)).publishChange("default");
       org.mockito.Mockito.doReturn(false)
           .when(studio)
           .replaceIfVersionMatches(any(), org.mockito.ArgumentMatchers.anyLong());

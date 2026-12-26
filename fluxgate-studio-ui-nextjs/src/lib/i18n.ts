@@ -116,7 +116,7 @@ export const en = {
   'rules.delete': 'Delete',
   'rules.deleteConfirm': 'Delete rule {id}?',
   'rules.importConfirm':
-    'Import {count} rules from {file}? Rules with the same id are overwritten.',
+    'Import {count} rules from {file}? Rules with the same id are overwritten, and the counts in progress of every rule set are reset.',
   'rules.imported': 'Imported {total} rules, {created} created and {updated} updated.',
   'rules.importInvalid': 'The file does not contain a rule array.',
   'rules.importNotJson': 'The file is not valid JSON.',
@@ -339,7 +339,8 @@ export const en = {
   'rules.searchLabel': 'Search rules',
   'form.discardConfirm': 'Discard unsaved changes?',
   'rules.deleteConfirmLabel': 'Delete rule',
-  'rules.deleteWarning': 'Deleting removes the rule from every service that uses this rule set.',
+  'rules.deleteWarning':
+    'Deleting removes the rule from every service that uses this rule set and resets the counts in progress of the rule set. Once the last rule of a rule set is deleted, services refuse every request for it by default. To lift a limit, turn the rule off instead.',
   'window.all': 'All time',
   'audit.count': '{total} entries',
   'audit.clear': 'Clear filters',
@@ -436,8 +437,10 @@ export const en = {
   'keys.lastDecision': 'Last decision {time}',
   'rules.turnOff': 'Turn rule off',
   'rules.turnOn': 'Turn rule on',
-  'rules.turnOffWarning': 'While it is off, services stop applying this limit.',
-  'rules.turnOnWarning': 'Services start applying this limit as soon as it is on.',
+  'rules.turnOffWarning':
+    'While it is off, services stop applying this limit. The counts in progress of this rule set are reset.',
+  'rules.turnOnWarning':
+    'Services start applying this limit as soon as it is on. The counts in progress of this rule set are reset.',
   'rules.rejectedIn': '{count} rejected in {window}',
   'rules.countWindow': 'Rejection count window',
   'live.title': 'Live traffic',
@@ -629,7 +632,8 @@ export const ko: Record<MessageKey, string> = {
   'rules.simulate': '시뮬레이션',
   'rules.delete': '삭제',
   'rules.deleteConfirm': '{id} 규칙을 삭제할까요?',
-  'rules.importConfirm': '{file}에서 규칙 {count}개를 가져올까요? 같은 ID의 규칙은 덮어씁니다.',
+  'rules.importConfirm':
+    '{file}에서 규칙 {count}개를 가져올까요? 같은 ID의 규칙은 덮어쓰고, 모든 규칙 묶음에서 진행 중인 횟수가 초기화됩니다.',
   'rules.imported': '규칙 {total}개를 가져왔습니다. 새로 만든 것 {created}개, 바꾼 것 {updated}개.',
   'rules.importInvalid': '파일에 규칙 배열이 없습니다.',
   'rules.importNotJson': '파일이 올바른 JSON이 아닙니다.',
@@ -853,7 +857,8 @@ export const ko: Record<MessageKey, string> = {
   'rules.searchLabel': '규칙 검색',
   'form.discardConfirm': '저장하지 않은 변경을 버릴까요?',
   'rules.deleteConfirmLabel': '규칙 삭제',
-  'rules.deleteWarning': '삭제하면 이 규칙 묶음을 쓰는 모든 서비스에서 규칙이 빠집니다.',
+  'rules.deleteWarning':
+    '삭제하면 이 규칙 묶음을 쓰는 모든 서비스에서 규칙이 빠지고, 이 규칙 묶음에서 진행 중인 횟수가 초기화됩니다. 규칙 묶음의 마지막 규칙을 삭제하면 서비스는 기본 설정에서 이 묶음의 요청을 모두 거부합니다. 한도만 풀려면 규칙을 끄세요.',
   'window.all': '전체 기간',
   'audit.count': '{total}건',
   'audit.clear': '필터 초기화',
@@ -949,8 +954,10 @@ export const ko: Record<MessageKey, string> = {
   'keys.lastDecision': '마지막 판정 {time}',
   'rules.turnOff': '규칙 끄기',
   'rules.turnOn': '규칙 켜기',
-  'rules.turnOffWarning': '끄는 동안 서비스는 이 한도를 적용하지 않습니다.',
-  'rules.turnOnWarning': '켜면 서비스가 이 한도를 바로 적용합니다.',
+  'rules.turnOffWarning':
+    '끄는 동안 서비스는 이 한도를 적용하지 않습니다. 이 규칙 묶음에서 진행 중인 횟수가 초기화됩니다.',
+  'rules.turnOnWarning':
+    '켜면 서비스가 이 한도를 바로 적용합니다. 이 규칙 묶음에서 진행 중인 횟수가 초기화됩니다.',
   'rules.rejectedIn': '{window} 차단 {count}',
   'rules.countWindow': '차단 집계 기간',
   'live.title': '실시간 트래픽',

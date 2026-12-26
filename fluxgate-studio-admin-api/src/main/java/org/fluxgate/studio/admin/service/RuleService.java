@@ -150,7 +150,7 @@ public class RuleService {
    * @throws RuleAlreadyExistsException if rule already exists
    * @throws InvalidRuleException if the rule bands are not consistent
    */
-  @NotifyFullReload
+  @NotifyRuleChange(ruleSetId = "#result.ruleSetId")
   public RuleResponse createRule(CreateRuleRequest request) {
     log.debug("Creating rule: {}", request.id());
     validateBands(request.bands());
@@ -190,12 +190,12 @@ public class RuleService {
    * @throws InvalidRuleException if no version was supplied or the bands are inconsistent
    * @throws RuleVersionMismatchException if the rule was modified concurrently
    */
-  @NotifyFullReload
+  @NotifyRuleChange(ruleSetId = "#result.ruleSetId")
   public RuleResponse updateRule(String id, UpdateRuleRequest request, Long ifMatchVersion) {
     return updateRuleInternal(id, request, ifMatchVersion, null, false);
   }
 
-  @NotifyFullReload
+  @NotifyRuleChange(ruleSetId = "#result.ruleSetId")
   public RuleResponse updateRule(
       String ruleSetId, String id, UpdateRuleRequest request, Long ifMatchVersion) {
     return updateRuleInternal(id, request, ifMatchVersion, ruleSetId, true);
@@ -233,19 +233,20 @@ public class RuleService {
    * Delete a rule by ID.
    *
    * @param id the rule ID
+   * @return the rule set the rule belonged to, which is the one to announce
    * @throws RuleNotFoundException if rule not found
    */
-  @NotifyFullReload
-  public void deleteRule(String id) {
-    deleteRuleInternal(id, null, false);
+  @NotifyRuleChange(ruleSetId = "#result")
+  public String deleteRule(String id) {
+    return deleteRuleInternal(id, null, false);
   }
 
-  @NotifyFullReload
-  public void deleteRule(String ruleSetId, String id) {
-    deleteRuleInternal(id, ruleSetId, true);
+  @NotifyRuleChange(ruleSetId = "#result")
+  public String deleteRule(String ruleSetId, String id) {
+    return deleteRuleInternal(id, ruleSetId, true);
   }
 
-  private void deleteRuleInternal(String id, String ruleSetId, boolean scoped) {
+  private String deleteRuleInternal(String id, String ruleSetId, boolean scoped) {
     log.debug("Deleting rule: {}", id);
     try {
       RateLimitRule existing = findRuleOrThrow(id, ruleSetId, scoped);
@@ -253,6 +254,7 @@ public class RuleService {
         throw new RuleNotFoundException(id);
       }
       log.info("Rule deleted: {}", id);
+      return existing.getRuleSetIdOrNull();
     } catch (RuleNotFoundException | AmbiguousRuleException e) {
       throw e;
     } catch (Exception e) {
@@ -272,12 +274,12 @@ public class RuleService {
    * @throws RuleNotFoundException if rule not found
    * @throws RuleVersionMismatchException if the rule changed concurrently
    */
-  @NotifyFullReload
+  @NotifyRuleChange(ruleSetId = "#result.ruleSetId")
   public RuleResponse toggleRule(String id) {
     return toggleRuleInternal(id, null, false);
   }
 
-  @NotifyFullReload
+  @NotifyRuleChange(ruleSetId = "#result.ruleSetId")
   public RuleResponse toggleRule(String ruleSetId, String id) {
     return toggleRuleInternal(id, ruleSetId, true);
   }
@@ -338,6 +340,9 @@ public class RuleService {
 
   /**
    * Import a batch of rules, replacing rules that already exist.
+   *
+   * <p>A batch may span rule sets, so services are told to reload all of them. That also resets the
+   * counters of rule sets the batch does not contain.
    *
    * @param requests the rules to import
    * @return a summary of created and updated rules
