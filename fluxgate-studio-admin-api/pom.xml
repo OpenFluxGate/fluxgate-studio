@@ -35,8 +35,8 @@
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
 
-        <!-- FluxGate dependency (local LTS / Envoy integration artifacts) -->
-        <fluxgate.version>0.5.0</fluxgate.version>
+        <!-- FluxGate and Studio share the first two numbers from 0.7.0 on -->
+        <fluxgate.version>0.7.0</fluxgate.version>
 
         <!-- Plugin versions (aligned with fluxgate engine) -->
         <jacoco.version>0.8.12</jacoco.version>

@@ -14,7 +14,7 @@ that a tested backup/rollback path exists; changing the package version does not
 
 Studio uses the paired FluxGate core `MongoPolicyRepository` API and `0.5.0` artifacts.
 The API is **not available in published 0.3.7 artifacts**. The reviewed source revision is
-[`2c141f0d1d49116abd0109bfbd78aab9fd203c3e`](https://github.com/OpenFluxGate/fluxgate/commit/2c141f0d1d49116abd0109bfbd78aab9fd203c3e).
+[`ef47cface7ffe690ccaba6138b61323f8853f247`](https://github.com/OpenFluxGate/fluxgate/commit/ef47cface7ffe690ccaba6138b61323f8853f247).
 Compose, Admin API CI, and the Admin API deployment workflow use this exact revision; update all
 three when changing the pairing.
 Envoy and Studio must use compatible policy schemas and repository implementations. The public pin
@@ -24,7 +24,7 @@ before distributing another paired build.
 
 This pair prepares core 0.5.0 from source for Studio 0.6.1. Its Boot 3 server remains a legacy compatibility build;
 the maintained server baseline and LTS support scope are pending. The paired core's
-[security policy](https://github.com/OpenFluxGate/fluxgate/blob/2c141f0d1d49116abd0109bfbd78aab9fd203c3e/SECURITY.md#050-source-preparation)
+[security policy](https://github.com/OpenFluxGate/fluxgate/blob/ef47cface7ffe690ccaba6138b61323f8853f247/SECURITY.md#050-source-preparation)
 records the residual Spring advisories. Native or Docker build success does not close that boundary.
 
 Compose builds these dependencies in its own build container, without a host Maven cache.
@@ -42,7 +42,7 @@ For native development, start in the Studio repository root with Java 21:
 
 ```bash
 git clone https://github.com/OpenFluxGate/fluxgate.git ../fluxgate-core-paired
-git -C ../fluxgate-core-paired checkout 2c141f0d1d49116abd0109bfbd78aab9fd203c3e
+git -C ../fluxgate-core-paired checkout ef47cface7ffe690ccaba6138b61323f8853f247
 export FLUXGATE_CORE_SOURCE="$(cd ../fluxgate-core-paired && pwd)"
 ```
 

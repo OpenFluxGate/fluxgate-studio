@@ -17,7 +17,7 @@ class ReleaseVersionContracts(unittest.TestCase):
         version = pom.find("m:version", NS).text
         self.assertEqual(version, "0.6.1")
         self.assertEqual([package["version"], lock["version"], lock["packages"][""]["version"]], [version] * 3)
-        self.assertEqual(pom.find("m:properties/m:fluxgate.version", NS).text, "0.5.0")
+        self.assertEqual(pom.find("m:properties/m:fluxgate.version", NS).text, "0.7.0")
 
     def test_instruction_and_local_state_export_exclusions(self):
         names = ["AGENTS.md", "CLAUDE.md", "fluxgate-studio-ui-nextjs/AGENTS.md",

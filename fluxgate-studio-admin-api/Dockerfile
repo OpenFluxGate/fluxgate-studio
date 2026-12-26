@@ -6,7 +6,7 @@ FROM maven:3.9-eclipse-temurin-21 AS build
 ENV MAVEN_CONFIG=""
 WORKDIR /core
 
-# The paired policy APIs are not published yet. A named context supplies the pinned core source
+# The image builds the paired core from source. A named context supplies the pinned revision
 # (Compose uses Git by default; FLUXGATE_CORE_SOURCE selects a matching local checkout).
 # Copy only reactor descriptors and required production source, never checkout state or test output.
 COPY --from=fluxgate_core /mvnw ./
@@ -16,6 +16,7 @@ COPY --from=fluxgate_core /fluxgate-benchmarks/pom.xml ./fluxgate-benchmarks/pom
 COPY --from=fluxgate_core /fluxgate-control-support/pom.xml ./fluxgate-control-support/pom.xml
 COPY --from=fluxgate_core /fluxgate-core/pom.xml ./fluxgate-core/pom.xml
 COPY --from=fluxgate_core /fluxgate-envoy-extauth/pom.xml ./fluxgate-envoy-extauth/pom.xml
+COPY --from=fluxgate_core /fluxgate-integration-tests/pom.xml ./fluxgate-integration-tests/pom.xml
 COPY --from=fluxgate_core /fluxgate-mongo-adapter/pom.xml ./fluxgate-mongo-adapter/pom.xml
 COPY --from=fluxgate_core /fluxgate-redis-ratelimiter/pom.xml ./fluxgate-redis-ratelimiter/pom.xml
 COPY --from=fluxgate_core /fluxgate-samples/fluxgate-sample-api/pom.xml ./fluxgate-samples/fluxgate-sample-api/pom.xml
@@ -27,6 +28,7 @@ COPY --from=fluxgate_core /fluxgate-samples/fluxgate-sample-standalone-java21/po
 COPY --from=fluxgate_core /fluxgate-samples/pom.xml ./fluxgate-samples/pom.xml
 COPY --from=fluxgate_core /fluxgate-spring-boot2-starter/pom.xml ./fluxgate-spring-boot2-starter/pom.xml
 COPY --from=fluxgate_core /fluxgate-spring-boot3-starter/pom.xml ./fluxgate-spring-boot3-starter/pom.xml
+COPY --from=fluxgate_core /fluxgate-spring-boot4-starter/pom.xml ./fluxgate-spring-boot4-starter/pom.xml
 COPY --from=fluxgate_core /fluxgate-testkit/pom.xml ./fluxgate-testkit/pom.xml
 COPY --from=fluxgate_core /fluxgate-core/src/main/ ./fluxgate-core/src/main/
 COPY --from=fluxgate_core /fluxgate-mongo-adapter/src/main/ ./fluxgate-mongo-adapter/src/main/

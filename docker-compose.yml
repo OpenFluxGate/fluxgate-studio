@@ -82,7 +82,7 @@ services:
     build:
       context: ./fluxgate-studio-admin-api
       additional_contexts:
-        fluxgate_core: ${FLUXGATE_CORE_SOURCE:-https://github.com/OpenFluxGate/fluxgate.git#2c141f0d1d49116abd0109bfbd78aab9fd203c3e}
+        fluxgate_core: ${FLUXGATE_CORE_SOURCE:-https://github.com/OpenFluxGate/fluxgate.git#ef47cface7ffe690ccaba6138b61323f8853f247}
     container_name: fluxgate-admin-api
     depends_on:
       mongo:
