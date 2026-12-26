@@ -24,7 +24,7 @@
 
     <properties>
         <!-- Last OSS 3.5 release; this compatibility lane is not ongoing OSS maintenance. -->
-        <tomcat.version>10.1.61</tomcat.version>
+        <tomcat.version>10.1.63</tomcat.version>
         <netty.version>4.1.139.Final</netty.version>
         <jackson-bom.version>2.21.7</jackson-bom.version>
         <micrometer.version>1.16.7</micrometer.version>
