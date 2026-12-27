@@ -91,9 +91,8 @@ class WorkflowContracts(unittest.TestCase):
                 self.assertLess(steps.index(upload), steps.index(gate))
                 if component == 'ui':
                     self.assertIn(" -name '.env*'", bundle['run'])
-                    build = next(s for s in steps if s.get('name') == 'Build Next.js (standalone)')
-                    self.assertEqual(build['env']['NEXT_PUBLIC_API_URL'],
-                                     "${{ github.event_name == 'push' && secrets.NEXT_PUBLIC_API_URL || '' }}")
+                    # Next.js writes such a value into the server code, and this bundle is published.
+                    self.assertNotIn('NEXT_PUBLIC_API_URL', (workflows / filename).read_text())
 
     def test_missing_or_invalid_fingerprint_fails_gate(self):
         for name in ['deploy-admin-api.yml','deploy-studio-ui.yml']:
