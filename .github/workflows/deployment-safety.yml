@@ -3,13 +3,16 @@ name: Deployment safety contracts
 on:
   pull_request:
     paths:
-      - '.github/workflows/deploy-*.yml'
-      - '.github/workflows/deployment-safety.yml'
+      - '.github/workflows/**'
       - 'tests/deployment/**'
       - 'deploy/candidate/**'
       - 'deploy/compatibility/**'
       - 'docker-compose*.yml'
-      - 'fluxgate-studio-mcp/pom.xml'
+      - '**/pom.xml'
+      - 'fluxgate-studio-ui-nextjs/package*.json'
+      - 'CHANGELOG.md'
+      - '.gitattributes'
+      - '.gitignore'
 
 permissions:
   contents: read
