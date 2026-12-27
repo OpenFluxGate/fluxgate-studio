@@ -15,7 +15,7 @@ class ReleaseVersionContracts(unittest.TestCase):
         package = json.loads((ROOT / "fluxgate-studio-ui-nextjs/package.json").read_text())
         lock = json.loads((ROOT / "fluxgate-studio-ui-nextjs/package-lock.json").read_text())
         version = pom.find("m:version", NS).text
-        self.assertEqual(version, "0.6.1")
+        self.assertEqual(version, "0.7.0")
         self.assertEqual([package["version"], lock["version"], lock["packages"][""]["version"]], [version] * 3)
         self.assertEqual(pom.find("m:properties/m:fluxgate.version", NS).text, "0.7.0")
         # The MCP server is released with the rest. Between two releases it carries the next version as a snapshot.

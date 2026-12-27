@@ -4,16 +4,16 @@ Studio manages mutable rule drafts and publishes authoritative policy generation
 
 ## Studio release version
 
-The Admin API artifact and UI package are both version `0.6.1`. Studio 0.6.1 depends on FluxGate core `0.5.0`; their release versions are independent. The API build produces
-`fluxgate-studio-admin-api-0.6.1.jar`; the Docker runtime still uses `/app/app.jar`.
+The Admin API artifact, the UI package and the MCP server are version `0.7.0`. Studio 0.7.0 is built on FluxGate core `0.7.0`; from this version on both projects share the first two numbers. The API build produces
+`fluxgate-studio-admin-api-0.7.0.jar`; the Docker runtime still uses `/app/app.jar`.
 This version alignment does not change API schemas, ports, or server service configuration.
 Before production deployment, verify the server unit uses the intended artifact filename and
 that a tested backup/rollback path exists; changing the package version does not validate either.
 
 ## Paired core artifacts
 
-Studio uses the paired FluxGate core `MongoPolicyRepository` API and `0.5.0` artifacts.
-The API is **not available in published 0.3.7 artifacts**. The reviewed source revision is
+Studio uses the paired FluxGate core `MongoPolicyRepository` API and `0.7.0` artifacts.
+The API exists since core 0.5.0. The reviewed source revision is
 [`ef47cface7ffe690ccaba6138b61323f8853f247`](https://github.com/OpenFluxGate/fluxgate/commit/ef47cface7ffe690ccaba6138b61323f8853f247).
 Compose, Admin API CI, and the Admin API deployment workflow use this exact revision; update all
 three when changing the pairing.
@@ -22,9 +22,9 @@ includes the reviewed policy and validation fixes. For later local development, 
 core worktree with `FLUXGATE_CORE_SOURCE`; publish and repin Compose, CI, deployment, and this guide together
 before distributing another paired build.
 
-This pair prepares core 0.5.0 from source for Studio 0.6.1. Its Boot 3 server remains a legacy compatibility build;
+This pair builds core 0.7.0 from source for Studio 0.7.0. Its Boot 3 server remains a legacy compatibility build;
 the maintained server baseline and LTS support scope are pending. The paired core's
-[security policy](https://github.com/OpenFluxGate/fluxgate/blob/ef47cface7ffe690ccaba6138b61323f8853f247/SECURITY.md#050-source-preparation)
+[security policy](https://github.com/OpenFluxGate/fluxgate/blob/ef47cface7ffe690ccaba6138b61323f8853f247/SECURITY.md#support-scope-of-07x)
 records the residual Spring advisories. Native or Docker build success does not close that boundary.
 
 Compose builds these dependencies in its own build container, without a host Maven cache.
@@ -63,7 +63,7 @@ cd fluxgate-studio-admin-api
 ```
 
 Keep `FLUXGATE_M2_DIR` in the terminal for later Maven commands. The wrapper provides Maven; Docker
-is needed for the integration-test tier. This builds `target/fluxgate-studio-admin-api-0.6.1.jar`.
+is needed for the integration-test tier. This builds `target/fluxgate-studio-admin-api-0.7.0.jar`.
 It does not publish SNAPSHOT artifacts; release distribution still requires a paired public release.
 
 Studio obtains policy collections from the qualified `fluxgateMongoDatabase` bean supplied by
@@ -78,7 +78,7 @@ Draft rules use `(ruleSetId, id)` identity. Existing `/api/rules/{id}` paths acc
 
 Mongo creation and import normalize an omitted or null `ruleSetId` to `default`, matching the shared FluxGate converter. Null and `default` therefore refer to the same creation/import identity and cannot bypass duplicate checks. `unassigned=true` explicitly selects a null pair for compatible non-Mongo backends; Mongo stores normalized sets and returns 404 for that selector. Generic SPI backends may support nullable sets but cannot guarantee duplicate global IDs, so Studio refuses unsupported collisions instead of overwriting another set.
 
-Updates preserve the existing set when the body omits `ruleSetId`. An explicit different set returns 400: this editor never performs an implicit identity migration. Pair updates retain optimistic version checks, full-document CAS, and stored ACL/matcher/extension BSON. Successful create, update and toggle operations emit a conservative full-reload hint, including nullable SPI rules; failed writes do not emit a hint. Draft changes remain separate from immutable policy publication.
+Updates preserve the existing set when the body omits `ruleSetId`. An explicit different set returns 400: this editor never performs an implicit identity migration. Pair updates retain optimistic version checks, full-document CAS, and stored ACL/matcher/extension BSON. Successful create, update, toggle and delete operations announce the rule set of the changed rule, so services reset the counters of that set only. An import can change several sets and announces a full reload, which resets the counters of every set. A rule without a set, which only a non-Mongo backend can hold, is not announced, because services load rules by set. A refused write announces nothing. An import that fails after its first write has already stored the rules before the failure and announces nothing either: services notice them with their next poll, after 60 seconds at most by default, and the import has to be repeated. Draft changes remain separate from immutable policy publication.
 
 Studio reuses the core compound index contract and never creates a global unique ID constraint or drops an existing index at startup. A legacy global unique index requires the core's explicit maintenance migration before Studio can start.
 
@@ -124,7 +124,7 @@ Publication request envelope:
 
 The rules in this example illustrate the envelope; send the complete intended generation for the target rule set. For an ACL-only change, preserve the exact active rules and change only `accessControl`. Missing fields are rejected. `rules` must contain 1–500 non-null rules. `accessControl` is required, including `{}` for an empty ACL; its supported fields are `allowedIps`, `deniedIps`, `allowedKeys`, and `deniedKeys`, each containing a list of strings. IP entries must use the repository's validated literal IP/CIDR form. Keys represent engine policy keys; a raw caller header is not a verified identity.
 
-`expectedRevision` is a nonnegative integer; use 0 only for the first publication. `operationId` is a UUID. Retrying the same request with the same operation ID and authenticated actor returns the already published generation; reuse for different content conflicts. `resetCounters` is an explicit boolean. Setting it to true also requires a nonblank `resetReason` of at most 500 characters. Structural changes that require a counter reset are validated by the shared repository. ACL-only changes preserve the counter epoch when reset is false.
+`expectedRevision` is a nonnegative integer; use 0 only for the first publication. The first publication also needs `resetCounters: true` with a `resetReason`, unless it takes over the stored draft rules of the set with the same limits. `operationId` is a UUID. Retrying the same request with the same operation ID and authenticated actor returns the already published generation; reuse for different content conflicts. `resetCounters` is an explicit boolean. Setting it to true also requires a nonblank `resetReason` of at most 500 characters. Structural changes that require a counter reset are validated by the shared repository. ACL-only changes preserve the counter epoch when reset is false.
 
 The server assigns the revision and counter epoch, and derives `actor` from the verified authentication principal. Caller-supplied `actor`, `revision`, `counterEpoch`, or other unknown envelope fields are rejected. Rule validation also rejects reserved counter attributes.
 

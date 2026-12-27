@@ -4,7 +4,7 @@
 
 [English](README.md)
 
-Studio **0.6.1**은 **FluxGate core 0.5.0**에 의존합니다. Studio와 core의 버전은 별도로 관리합니다. API와 UI를 같은 릴리스의 한 쌍으로 설치합니다. [변경 이력](CHANGELOG.md)과 [릴리스 노트](docs/releases/0.6.1.ko.md)를 확인합니다.
+Studio **0.7.0**은 **FluxGate core 0.7.0**으로 빌드합니다. 0.7.0부터 Studio와 core는 앞의 두 자리가 같은 번호를 쓰므로, Studio 0.7.x에는 core 0.7.x를 쓰면 됩니다. API와 UI를 같은 릴리스의 한 쌍으로 설치합니다. [변경 이력](CHANGELOG.md)과 [릴리스 노트](docs/releases/0.7.0.ko.md)를 확인합니다.
 
 이 저장소는 `fluxgate-studio-admin-api`, `fluxgate-studio-ui-nextjs`와 선택 구성요소인 `fluxgate-studio-mcp`를 담당합니다. 별도 FluxGate core 저장소가 제공하는 엔진·MongoDB repository를 사용하며 Envoy 판정 서비스는 core 저장소에 있습니다. draft 규칙 편집과 immutable policy의 게시는 별도 작업입니다. LTS / Envoy와 함께 사용하는 빌드 계약 및 게시 API는 [deploy/README.md](deploy/README.md)를 참고하세요. 로컬 Git worktree 이름은 개발용 checkout 이름이며 제품 구성요소가 아닙니다.
 
@@ -72,7 +72,7 @@ Studio **0.6.1**은 **FluxGate core 0.5.0**에 의존합니다. Studio와 core�
 
 Studio 화면은 Next.js가 렌더링하고, Admin API는 결정 이벤트를 페이지 단위의 JSON으로 반환합니다. Spring MVC 디스패처는 애플리케이션 뷰를 거부해 뷰 리졸버와 렌더러의 호출을 막습니다. 컨트롤러와 예외 처리기가 Spring emitter, 스트리밍 응답 또는 reactive publisher를 반환하면 MVC가 스트림을 시작하기 전에 HTTP 406을 반환합니다. `ResponseEntity`로 감싼 본문에도 적용됩니다. 이벤트 API에 `application/json`을 요청하면 정상 조회되며, SSE만 요청하면 HTTP 406을 받습니다. 프레임워크의 HTML 오류 경로는 상태 코드를 담은 고정 페이지를 반환합니다.
 
-Studio 0.6.1은 0.5.0 호환성 범위의 Spring MVC 6.2.19를 유지합니다. 이 설정은 두 보안 권고에 해당하는 렌더링 기능을 Studio에서 차단합니다. 서블릿 코드, 렌더링 라이브러리 또는 오류 리졸버를 추가한 배포 환경은 적용 범위를 다시 검증하고, 해당 환경에서 사용할 수 있는 Spring 수정판으로 업그레이드하세요. [XSLT 뷰 권고](https://spring.io/security/cve-2026-47884/) · [SSE 뷰 조각 권고](https://spring.io/security/cve-2026-47890/)
+Studio 0.7.0은 그 계열의 마지막 공개 버전인 Spring MVC 6.2.19를 유지합니다. 이 설정은 두 보안 권고에 해당하는 렌더링 기능을 Studio에서 차단합니다. 서블릿 코드, 렌더링 라이브러리 또는 오류 리졸버를 추가한 배포 환경은 적용 범위를 다시 검증하고, 해당 환경에서 사용할 수 있는 Spring 수정판으로 업그레이드하세요. [XSLT 뷰 권고](https://spring.io/security/cve-2026-47884/) · [SSE 뷰 조각 권고](https://spring.io/security/cve-2026-47890/)
 
 ## 빠른 시작
 
@@ -85,10 +85,10 @@ Studio 0.6.1은 0.5.0 호환성 범위의 Spring MVC 6.2.19를 유지합니다. 
 
 ### 옵션 A — Docker Compose
 
-Admin API 이미지는 고정된 Git revision에서 짝이 맞는 core `0.5.0` 의존성을 빌드합니다.
+Admin API 이미지는 고정된 Git revision에서 짝이 맞는 core `0.7.0` 의존성을 빌드합니다.
 호스트의 Maven 캐시나 사전에 설치한 core JAR은 필요하지 않습니다.
-현재는 소스 준비 단계이며 LTS 서버·보안 지원 범위는 아직 확정하지 않았습니다.
-배포 전에 [짝이 맞는 빌드와 보안 범위](deploy/README.md#paired-core-artifacts)를 확인하세요.
+서버의 장기 지원(LTS) 범위는 정해져 있지 않습니다. 배포 전에
+[짝이 맞는 빌드와 보안 범위](deploy/README.md#paired-core-artifacts)를 확인하세요.
 
 1. hosts 파일에 `127.0.0.1 keycloak`을 추가합니다. 토큰 검증을 위해 브라우저와 컨테이너의
    Keycloak issuer URL은 포트까지 같아야 합니다.
@@ -136,7 +136,7 @@ Claude Code, Codex 등을 연결하는 방법과 운영 중인 환경에 추가�
 
 먼저 [Paired core artifacts](deploy/README.md#paired-core-artifacts)의 안내대로 짝이 맞는 core를
 별도 Maven 저장소에 빌드합니다. API 터미널에서 `FLUXGATE_M2_DIR`를 유지하세요.
-공개된 0.3.7 artifact로 대신할 수 없습니다.
+Maven Central의 core `0.7.0`을 써도 됩니다. 그때는 `-Dmaven.repo.local`을 빼고 실행합니다. 더 낮은 버전은 맞지 않습니다.
 
 Studio 저장소 루트에서 시작합니다. hosts 설정은 옵션 A와 같습니다.
 
