@@ -1,0 +1,32 @@
+{
+  "name": "simulate.fixed-window.user",
+  "group": "simulate",
+  "file": "simulate.fixed-window.user.json",
+  "method": "POST",
+  "path": "/api/rules/checkout-api-global/simulate",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 272,
+  "body_sha256": "bd63bfdafd00871c7f4ee5427d92c6c3fda50b52b2c3f40b816a3f7411c0628f",
+  "duration_ms": 12,
+  "captured_utc": "2026-12-25T07:21:08Z",
+  "note": null,
+  "request_body": "{\"requests\":100,\"seconds\":60}",
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:08 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

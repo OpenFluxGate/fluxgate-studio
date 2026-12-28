@@ -19,3 +19,7 @@ CLAUDE.md export-ignore
 .env* export-ignore
 *.log export-ignore
 *.tsbuildinfo export-ignore
+
+# These files run in Linux containers, also from a checkout on Windows.
+mvnw text eol=lf
+docker/keycloak-mcp-setup/** text eol=lf

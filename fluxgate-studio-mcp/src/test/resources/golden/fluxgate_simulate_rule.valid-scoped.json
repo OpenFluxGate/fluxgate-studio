@@ -1,0 +1,37 @@
+{
+  "ruleId": "checkout-api-per-user",
+  "ruleSetId": "checkout-api",
+  "requests": 150,
+  "seconds": 60,
+  "allowed": true,
+  "consumed": 150,
+  "remaining": 50,
+  "bands": [
+    {
+      "label": "per-minute",
+      "windowSeconds": 60,
+      "capacity": 100,
+      "algorithm": "TOKEN_BUCKET",
+      "available": 200,
+      "consumed": 150,
+      "remaining": 50,
+      "exceeded": false
+    },
+    {
+      "label": "per-hour",
+      "windowSeconds": 3600,
+      "capacity": 2000,
+      "algorithm": "SLIDING_WINDOW",
+      "available": 2033,
+      "consumed": 150,
+      "remaining": 1883,
+      "exceeded": false
+    }
+  ],
+  "estimate": "token_bucket_from_stored_rule",
+  "meta": {
+    "source": "POST /api/rules/{id}/simulate",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

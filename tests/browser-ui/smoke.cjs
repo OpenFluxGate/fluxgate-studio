@@ -341,6 +341,80 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       assert.deepEqual(f.unexpected, []);
     } finally { await f.context.close(); }
   });
+  await scenario('rules-switch-delete-import-confirmation', async () => {
+    for (const [locale, text] of Object.entries({
+      en: {on:'Turn qa-rule on or off', off:'Turn rule off', remove:'Delete', confirmRemove:'Delete rule', cancel:'Cancel', set:/counts in progress of (this|the) rule set are reset|resets the counts in progress of the rule set/, all:/counts in progress of every rule set are reset/, imported:/^Imported 1 rules/},
+      ko: {on:'qa-rule 사용 여부 바꾸기', off:'규칙 끄기', remove:'삭제', confirmRemove:'규칙 삭제', cancel:'취소', set:/이 규칙 묶음에서 진행 중인 횟수가 초기화됩니다/, all:/모든 규칙 묶음에서 진행 중인 횟수가 초기화됩니다/, imported:/^규칙 1개를 가져왔습니다/},
+    })) {
+      const f = await contextFor(1280, locale, 'dark');
+      let stored = [rule];
+      const writes = [];
+      try {
+        await f.context.route(origin + '/api/proxy/api/rules**', async route => {
+          const request = route.request();
+          const url = new URL(request.url());
+          const base = '/api/proxy/api/rules';
+          if (request.method() === 'GET' && url.pathname === base) return route.fulfill({json:stored});
+          const scoped = url.searchParams.get('ruleSetId') === 'qa-fixture';
+          if (request.method() === 'PATCH' && url.pathname === base + '/qa-rule/toggle' && scoped) {
+            stored = [{...stored[0], enabled:!stored[0].enabled}];
+            writes.push('switch');
+            return route.fulfill({json:stored[0]});
+          }
+          if (request.method() === 'DELETE' && url.pathname === base + '/qa-rule' && scoped) {
+            stored = [];
+            writes.push('delete');
+            return route.fulfill({status:204});
+          }
+          return route.fallback();
+        });
+        await f.context.route(origin + '/api/proxy/api/rules/import', async route => {
+          stored = route.request().postDataJSON().rules;
+          writes.push('import');
+          return route.fulfill({json:{total:1, created:1, updated:0}});
+        });
+        const page = await f.context.newPage();
+        await page.goto(origin + '/rules', {waitUntil:'networkidle'});
+        const toggle = page.getByRole('switch', {name:text.on});
+        const dialog = page.getByRole('dialog');
+
+        // Nothing is written before the dialog is confirmed, and each dialog says what is reset.
+        await toggle.click();
+        await dialog.getByRole('note').getByText(text.set).waitFor();
+        await dialog.getByRole('button', {name:text.cancel}).click();
+        assert.deepEqual(writes, []);
+        await toggle.click();
+        await dialog.getByRole('button', {name:text.off, exact:true}).click();
+        await page.getByRole('switch', {name:text.on, checked:false}).waitFor();
+        assert.deepEqual(writes, ['switch']);
+
+        await page.getByRole('button', {name:text.remove, exact:true}).click();
+        await dialog.getByRole('note').getByText(text.set).waitFor();
+        assert.deepEqual(writes, ['switch']);
+        await dialog.getByRole('button', {name:text.confirmRemove, exact:true}).click();
+        await toggle.waitFor({state:'hidden'});
+        assert.deepEqual(writes, ['switch', 'delete']);
+
+        const questions = [];
+        let accept = false;
+        page.on('dialog', question => {
+          questions.push(question.message());
+          return accept ? question.accept() : question.dismiss();
+        });
+        const file = {name:'rules.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify([rule]))};
+        await page.locator('input[type="file"]').setInputFiles(file);
+        while (questions.length < 1) await delay(20);
+        assert.match(questions[0], text.all);
+        assert.deepEqual(writes, ['switch', 'delete']);
+        accept = true;
+        await page.locator('input[type="file"]').setInputFiles(file);
+        await page.getByText(text.imported).waitFor();
+        await toggle.waitFor();
+        assert.deepEqual(writes, ['switch', 'delete', 'import']);
+        assert.deepEqual(f.unexpected, []);
+      } finally { await f.context.close(); }
+    }
+  });
   await scenario('events-filters-pagination-recovery',async()=>{
     const f=await contextFor(1280,'en','dark');
     const page=await f.context.newPage();const errors=[];

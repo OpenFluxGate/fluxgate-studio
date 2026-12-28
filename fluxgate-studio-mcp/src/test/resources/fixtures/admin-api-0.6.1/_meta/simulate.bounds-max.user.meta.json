@@ -1,0 +1,32 @@
+{
+  "name": "simulate.bounds-max.user",
+  "group": "simulate",
+  "file": "simulate.bounds-max.user.json",
+  "method": "POST",
+  "path": "/api/rules/checkout-api-per-user/simulate",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 429,
+  "body_sha256": "58924ddf094c0d33cb306525045933e9e4d9eba6d85e9cb855dc133ae9baad4d",
+  "duration_ms": 9,
+  "captured_utc": "2026-12-25T07:21:06Z",
+  "note": null,
+  "request_body": "{\"requests\":1000000,\"seconds\":86400}",
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:06 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

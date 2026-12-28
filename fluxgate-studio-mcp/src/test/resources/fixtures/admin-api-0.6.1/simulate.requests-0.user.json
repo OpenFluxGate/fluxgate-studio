@@ -1,0 +1,1 @@
+{"status":400,"error":"Bad Request","message":"Validation failed","path":"/api/rules/checkout-api-per-user/simulate","timestamp":"2026-12-25T07:21:06.819318553Z","details":["requests: requests must be at least 1"]}

@@ -1,0 +1,32 @@
+{
+  "name": "oddset.overview.user",
+  "group": "oddset",
+  "file": "oddset.overview.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/overview?from=1798183077848&to=1798183377848",
+  "path_template": "/api/monitoring/overview?from={now-5m}&to={now}",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 947,
+  "body_sha256": "e2cbd3a7a8c92fd6b99bdd486111c4988949280ad5472c01a3efca46121db9ab",
+  "duration_ms": 11,
+  "captured_utc": "2026-12-25T07:22:58Z",
+  "note": "The free text id shows up in the list of rule sets.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:22:58 GMT"
+  },
+  "curl_exit": 0,
+  "script": "experiment-path-ids.sh",
+  "run": "7343"
+}

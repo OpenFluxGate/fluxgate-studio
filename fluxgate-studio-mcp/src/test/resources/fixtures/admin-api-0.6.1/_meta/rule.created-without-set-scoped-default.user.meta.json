@@ -1,0 +1,32 @@
+{
+  "name": "rule.created-without-set-scoped-default.user",
+  "group": "rule",
+  "file": "rule.created-without-set-scoped-default.user.json",
+  "method": "GET",
+  "path": "/api/rules/standalone-rule?ruleSetId=default",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 370,
+  "body_sha256": "bf59e25c213e4ae21c07ea371a7e11d4f2cec55d0edcaa5943f4d563eca5b6ee",
+  "duration_ms": 6,
+  "captured_utc": "2026-12-25T07:21:05Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:05 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

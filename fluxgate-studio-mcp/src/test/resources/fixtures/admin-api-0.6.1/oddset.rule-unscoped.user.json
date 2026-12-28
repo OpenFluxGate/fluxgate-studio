@@ -1,0 +1,1 @@
+{"id":"odd-set-rule","name":"Rule in a rule set with a free text id","enabled":true,"scope":"GLOBAL","keyStrategyId":"global","onLimitExceedPolicy":"REJECT_REQUEST","bands":[{"windowSeconds":60,"capacity":10,"label":"per-minute","algorithm":"TOKEN_BUCKET","quotaPeriod":null}],"ruleSetId":"team a/b;c%d <x>&?#","tags":[],"attributes":{"tags":[]},"version":1}

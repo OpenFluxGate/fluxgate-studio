@@ -1,0 +1,27 @@
+{
+  "rule": {
+    "id": "shared-burst-guard",
+    "ruleSetId": "checkout-api",
+    "name": "Burst guard (checkout copy)",
+    "enabled": true,
+    "scope": "PER_IP",
+    "keyStrategyId": "clientIp",
+    "onLimitExceedPolicy": "REJECT_REQUEST",
+    "bands": [
+      {
+        "label": "burst",
+        "windowSeconds": 10,
+        "capacity": 50,
+        "algorithm": "TOKEN_BUCKET"
+      }
+    ],
+    "tags": [
+      "shared"
+    ]
+  },
+  "meta": {
+    "source": "GET /api/rules/{id}",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

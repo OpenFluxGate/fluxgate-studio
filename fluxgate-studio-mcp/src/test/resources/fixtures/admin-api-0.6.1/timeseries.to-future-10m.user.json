@@ -1,0 +1,1 @@
+{"status":400,"error":"Bad Request","message":"Invalid field 'to': must not be in the future","path":"/api/monitoring/timeseries","timestamp":"2026-12-25T07:21:08.966462220Z","details":["to: Invalid field 'to': must not be in the future"]}

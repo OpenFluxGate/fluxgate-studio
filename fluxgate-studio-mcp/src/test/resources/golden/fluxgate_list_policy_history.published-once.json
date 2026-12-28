@@ -1,0 +1,18 @@
+{
+  "revisions": [
+    {
+      "revision": 1,
+      "counterEpoch": "legacy",
+      "publishedAt": "2026-12-25T07:20:47.706Z",
+      "ruleCount": 2,
+      "countersReset": false,
+      "rollbackTarget": null
+    }
+  ],
+  "complete": true,
+  "meta": {
+    "source": "GET /api/rule-sets/{id}/history",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

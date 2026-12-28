@@ -1,0 +1,42 @@
+{
+  "rule": {
+    "id": "search-api-odd-text",
+    "ruleSetId": "search-api",
+    "name": "Operator text sample  bell  tab  newline  zero-width <b>markup</b> \"quoted\" 한글 이름 and a long tail: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…",
+    "enabled": true,
+    "scope": "CUSTOM",
+    "keyStrategyId": "tenantHeader",
+    "onLimitExceedPolicy": "REJECT_REQUEST",
+    "bands": [
+      {
+        "label": "label with spaces & <symbols>",
+        "windowSeconds": 30,
+        "capacity": 15,
+        "algorithm": "TOKEN_BUCKET"
+      }
+    ],
+    "tags": [
+      "tag with spaces",
+      "한글 태그",
+      "line break"
+    ],
+    "attributes": {
+      "note": "free text line one line two tabbed   bell",
+      "number": 42,
+      "flag": true,
+      "nested": {
+        "depth": 1,
+        "list": [
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  },
+  "meta": {
+    "source": "GET /api/rules/{id}",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

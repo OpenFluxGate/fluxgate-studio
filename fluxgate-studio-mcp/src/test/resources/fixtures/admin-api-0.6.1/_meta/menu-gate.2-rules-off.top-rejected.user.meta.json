@@ -1,0 +1,32 @@
+{
+  "name": "menu-gate.2-rules-off.top-rejected.user",
+  "group": "menu-gate",
+  "file": "menu-gate.2-rules-off.top-rejected.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/top-rejected",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 1559,
+  "body_sha256": "c3ac616e282eeb518e22ce3c0081e204c1f70b25e7c630c3bebfef331e01a88a",
+  "duration_ms": 4,
+  "captured_utc": "2026-12-25T07:21:18Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:18 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture-menu-gate.sh",
+  "run": "97061"
+}

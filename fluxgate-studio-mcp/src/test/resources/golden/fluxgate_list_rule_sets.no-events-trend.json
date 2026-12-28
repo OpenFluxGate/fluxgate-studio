@@ -1,0 +1,105 @@
+{
+  "totals": {
+    "total": 0,
+    "rejected": 0,
+    "rejectRate": 0.0
+  },
+  "ruleSetCount": 4,
+  "trendStart": "2026-12-24T11:20:00.000Z",
+  "trendSliceMillis": 300000,
+  "ruleSets": [
+    {
+      "ruleSetId": "checkout-api",
+      "total": 0,
+      "rejected": 0,
+      "rejectRate": 0.0,
+      "lastDecisionAt": null,
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "ruleSetId": "default",
+      "total": 0,
+      "rejected": 0,
+      "rejectRate": 0.0,
+      "lastDecisionAt": null,
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "ruleSetId": "login-api",
+      "total": 0,
+      "rejected": 0,
+      "rejectRate": 0.0,
+      "lastDecisionAt": null,
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "ruleSetId": "search-api",
+      "total": 0,
+      "rejected": 0,
+      "rejectRate": 0.0,
+      "lastDecisionAt": null,
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "meta": {
+    "source": "GET /api/monitoring/overview",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "2026-12-24T11:19:35.725Z",
+      "to": "2026-12-24T12:19:35.725Z"
+    }
+  }
+}

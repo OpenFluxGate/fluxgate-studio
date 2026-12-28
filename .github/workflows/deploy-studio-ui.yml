@@ -61,8 +61,6 @@ jobs:
 
       - name: Build Next.js (standalone)
         working-directory: fluxgate-studio-ui-nextjs
-        env:
-          NEXT_PUBLIC_API_URL: ${{ github.event_name == 'push' && secrets.NEXT_PUBLIC_API_URL || '' }}
         run: npm run build
 
       - name: Prepare verified deployment bundle

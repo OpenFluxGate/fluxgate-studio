@@ -1,0 +1,125 @@
+{
+  "rules": [
+    {
+      "id": "checkout-api-global",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout global ceiling",
+      "enabled": false,
+      "scope": "GLOBAL",
+      "keyStrategyId": "global",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "global-minute",
+          "windowSeconds": 60,
+          "capacity": 5000,
+          "algorithm": "FIXED_WINDOW"
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "checkout-api-per-key",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout per API key",
+      "enabled": true,
+      "scope": "PER_API_KEY",
+      "keyStrategyId": "apiKey",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-second",
+          "windowSeconds": 1,
+          "capacity": 20,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ],
+      "tags": [
+        "checkout"
+      ]
+    },
+    {
+      "id": "checkout-api-per-user",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout per user",
+      "enabled": true,
+      "scope": "PER_USER",
+      "keyStrategyId": "userId",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-minute",
+          "windowSeconds": 60,
+          "capacity": 100,
+          "algorithm": "TOKEN_BUCKET"
+        },
+        {
+          "label": "per-hour",
+          "windowSeconds": 3600,
+          "capacity": 2000,
+          "algorithm": "SLIDING_WINDOW"
+        }
+      ],
+      "tags": [
+        "checkout",
+        "payments"
+      ]
+    },
+    {
+      "id": "login-api-per-ip",
+      "ruleSetId": "login-api",
+      "name": "Login per IP",
+      "enabled": true,
+      "scope": "PER_IP",
+      "keyStrategyId": "clientIp",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-minute",
+          "windowSeconds": 60,
+          "capacity": 10,
+          "algorithm": "TOKEN_BUCKET"
+        },
+        {
+          "label": "per-quarter-hour",
+          "windowSeconds": 900,
+          "capacity": 50,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ],
+      "tags": [
+        "auth"
+      ]
+    },
+    {
+      "id": "search-api-odd-text",
+      "ruleSetId": "search-api",
+      "name": "Operator text sample  bell  tab  newline  zero-width <b>markup</b> \"quoted\" 한글 이름 and a long tail: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…",
+      "enabled": true,
+      "scope": "CUSTOM",
+      "keyStrategyId": "tenantHeader",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "label with spaces & <symbols>",
+          "windowSeconds": 30,
+          "capacity": 15,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ],
+      "tags": [
+        "tag with spaces",
+        "한글 태그",
+        "line break"
+      ]
+    }
+  ],
+  "page": 0,
+  "size": 25,
+  "totalRules": 9,
+  "meta": {
+    "source": "GET /api/rules",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": true
+  }
+}

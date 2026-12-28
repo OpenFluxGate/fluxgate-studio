@@ -1,0 +1,11 @@
+{
+  "rules": [],
+  "page": 99,
+  "size": 2,
+  "totalRules": 9,
+  "meta": {
+    "source": "GET /api/rules",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

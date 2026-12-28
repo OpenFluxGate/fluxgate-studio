@@ -1,0 +1,23 @@
+{
+  "name": "overview.rollups-warming.user",
+  "file": "overview.rollups-warming.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/overview?window=6h",
+  "role": "user",
+  "status": 503,
+  "captured_utc": "2026-12-25T07:19:42Z",
+  "note": "Seen right after start while the minute rollups of the requested range were not built yet. The same request answers 200 a little later.",
+  "headers": {
+    "vary": "Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:19:42 GMT",
+    "connection": "close"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "outage.mongo-stopped.rules.user",
+  "group": "outage",
+  "file": "outage.mongo-stopped.rules.user.json",
+  "method": "GET",
+  "path": "/api/rules?page=0&size=25",
+  "path_template": null,
+  "role": "user",
+  "status": 503,
+  "content_type": "application/json",
+  "body_bytes": 187,
+  "body_sha256": "2a8a28c1ffde7fab7c2b595adebf3bea51dcb1493a1c8f1980d9f02e02a2d8db",
+  "duration_ms": 30015,
+  "captured_utc": "2026-12-25T07:34:56Z",
+  "note": "MongoDB container stopped, connections are refused.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:34:56 GMT",
+    "connection": "close"
+  },
+  "curl_exit": 0,
+  "script": "experiment-outage.sh",
+  "run": "45223"
+}

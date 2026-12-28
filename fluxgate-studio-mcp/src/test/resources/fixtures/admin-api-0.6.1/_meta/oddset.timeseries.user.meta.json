@@ -1,0 +1,32 @@
+{
+  "name": "oddset.timeseries.user",
+  "group": "oddset",
+  "file": "oddset.timeseries.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/timeseries?from=1798183077848&to=1798183377848&ruleSetId=team%20a%2Fb%3Bc%25d%20%3Cx%3E%26%3F%23",
+  "path_template": "/api/monitoring/timeseries?from={now-5m}&to={now}&ruleSetId={odd}",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 1611,
+  "body_sha256": "05ec452d36faa7df3654dbf2d41eba998cfc7f0ebb004e4b2ed8257dad6823ae",
+  "duration_ms": 6,
+  "captured_utc": "2026-12-25T07:22:58Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:22:58 GMT"
+  },
+  "curl_exit": 0,
+  "script": "experiment-path-ids.sh",
+  "run": "7343"
+}

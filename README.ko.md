@@ -4,9 +4,9 @@
 
 [English](README.md)
 
-Studio **0.6.1**은 **FluxGate core 0.5.0**에 의존합니다. Studio와 core의 버전은 별도로 관리합니다. API와 UI를 같은 릴리스의 한 쌍으로 설치합니다. [변경 이력](CHANGELOG.md)과 [릴리스 노트](docs/releases/0.6.1.ko.md)를 확인합니다.
+Studio **0.7.0**은 **FluxGate core 0.7.0**으로 빌드합니다. 0.7.0부터 Studio와 core는 앞의 두 자리가 같은 번호를 쓰므로, Studio 0.7.x에는 core 0.7.x를 쓰면 됩니다. API와 UI를 같은 릴리스의 한 쌍으로 설치합니다. [변경 이력](CHANGELOG.md)과 [릴리스 노트](docs/releases/0.7.0.ko.md)를 확인합니다.
 
-이 저장소는 `fluxgate-studio-admin-api`와 `fluxgate-studio-ui-nextjs`를 담당합니다. 별도 FluxGate core 저장소가 제공하는 엔진·MongoDB repository를 사용하며 Envoy 판정 서비스는 core 저장소에 있습니다. draft 규칙 편집과 immutable policy의 게시는 별도 작업입니다. LTS / Envoy와 함께 사용하는 빌드 계약 및 게시 API는 [deploy/README.md](deploy/README.md)를 참고하세요. 로컬 Git worktree 이름은 개발용 checkout 이름이며 제품 구성요소가 아닙니다.
+이 저장소는 `fluxgate-studio-admin-api`, `fluxgate-studio-ui-nextjs`와 선택 구성요소인 `fluxgate-studio-mcp`를 담당합니다. 별도 FluxGate core 저장소가 제공하는 엔진·MongoDB repository를 사용하며 Envoy 판정 서비스는 core 저장소에 있습니다. draft 규칙 편집과 immutable policy의 게시는 별도 작업입니다. LTS / Envoy와 함께 사용하는 빌드 계약 및 게시 API는 [deploy/README.md](deploy/README.md)를 참고하세요. 로컬 Git worktree 이름은 개발용 checkout 이름이며 제품 구성요소가 아닙니다.
 
 > **🚀 라이브 데모** - 설치 없이 바로 체험:
 >
@@ -42,6 +42,7 @@ Studio **0.6.1**은 **FluxGate core 0.5.0**에 의존합니다. Studio와 core�
 - **Grafana 스타일 대시보드**: 시간 범위 프리셋(5분~24시간), 시계열 드래그 확대와 축소, 자동 갱신(끄기·10s·30s·1m), 모든 패널을 거르는 규칙 묶음 변수, 접히는 행, 패널 메뉴(크게 보기·데이터 보기·CSV), TV 모드(`?kiosk`, Esc로 끝내기). 대시보드 상태는 주소(`?from=now-1h&to=now&refresh=10s&ruleSet=...`)에 남아 링크로 같은 화면을 열 수 있습니다.
 - **다크 기본**, 라이트·시스템 테마, 한국어·영어
 - **규칙 시뮬레이션**: 규칙 구간에 몰아치는 요청을 미리 계산
+- **AI 앱 연결**(선택): Claude Code, Codex 같은 앱이 읽기 전용 [MCP 서버](fluxgate-studio-mcp/README.ko.md)로 규칙, 게시된 정책, 트래픽 집계를 읽습니다. 사용자는 Studio 계정으로 로그인합니다.
 
 ## 기술 스택
 
@@ -58,6 +59,10 @@ Studio **0.6.1**은 **FluxGate core 0.5.0**에 의존합니다. Studio와 core�
 - FluxGate Core 라이브러리
 - MongoDB
 
+### MCP 서버 (fluxgate-studio-mcp, 선택)
+- Java 21, Spring Boot 4.2.1
+- Spring AI 2.1.1 (Model Context Protocol)
+
 ### 인프라
 - Keycloak (인증 서버)
 - MongoDB (규칙 저장소)
@@ -67,7 +72,7 @@ Studio **0.6.1**은 **FluxGate core 0.5.0**에 의존합니다. Studio와 core�
 
 Studio 화면은 Next.js가 렌더링하고, Admin API는 결정 이벤트를 페이지 단위의 JSON으로 반환합니다. Spring MVC 디스패처는 애플리케이션 뷰를 거부해 뷰 리졸버와 렌더러의 호출을 막습니다. 컨트롤러와 예외 처리기가 Spring emitter, 스트리밍 응답 또는 reactive publisher를 반환하면 MVC가 스트림을 시작하기 전에 HTTP 406을 반환합니다. `ResponseEntity`로 감싼 본문에도 적용됩니다. 이벤트 API에 `application/json`을 요청하면 정상 조회되며, SSE만 요청하면 HTTP 406을 받습니다. 프레임워크의 HTML 오류 경로는 상태 코드를 담은 고정 페이지를 반환합니다.
 
-Studio 0.6.1은 0.5.0 호환성 범위의 Spring MVC 6.2.19를 유지합니다. 이 설정은 두 보안 권고에 해당하는 렌더링 기능을 Studio에서 차단합니다. 서블릿 코드, 렌더링 라이브러리 또는 오류 리졸버를 추가한 배포 환경은 적용 범위를 다시 검증하고, 해당 환경에서 사용할 수 있는 Spring 수정판으로 업그레이드하세요. [XSLT 뷰 권고](https://spring.io/security/cve-2026-47884/) · [SSE 뷰 조각 권고](https://spring.io/security/cve-2026-47890/)
+Studio 0.7.0은 그 계열의 마지막 공개 버전인 Spring MVC 6.2.19를 유지합니다. 이 설정은 두 보안 권고에 해당하는 렌더링 기능을 Studio에서 차단합니다. 서블릿 코드, 렌더링 라이브러리 또는 오류 리졸버를 추가한 배포 환경은 적용 범위를 다시 검증하고, 해당 환경에서 사용할 수 있는 Spring 수정판으로 업그레이드하세요. [XSLT 뷰 권고](https://spring.io/security/cve-2026-47884/) · [SSE 뷰 조각 권고](https://spring.io/security/cve-2026-47890/)
 
 ## 빠른 시작
 
@@ -80,10 +85,10 @@ Studio 0.6.1은 0.5.0 호환성 범위의 Spring MVC 6.2.19를 유지합니다. 
 
 ### 옵션 A — Docker Compose
 
-Admin API 이미지는 고정된 Git revision에서 짝이 맞는 core `0.5.0` 의존성을 빌드합니다.
+Admin API 이미지는 고정된 Git revision에서 짝이 맞는 core `0.7.0` 의존성을 빌드합니다.
 호스트의 Maven 캐시나 사전에 설치한 core JAR은 필요하지 않습니다.
-현재는 소스 준비 단계이며 LTS 서버·보안 지원 범위는 아직 확정하지 않았습니다.
-배포 전에 [짝이 맞는 빌드와 보안 범위](deploy/README.md#paired-core-artifacts)를 확인하세요.
+서버의 장기 지원(LTS) 범위는 정해져 있지 않습니다. 배포 전에
+[짝이 맞는 빌드와 보안 범위](deploy/README.md#paired-core-artifacts)를 확인하세요.
 
 1. hosts 파일에 `127.0.0.1 keycloak`을 추가합니다. 토큰 검증을 위해 브라우저와 컨테이너의
    Keycloak issuer URL은 포트까지 같아야 합니다.
@@ -109,11 +114,29 @@ Envoy 게시 정책의 적용은 Mongo 활성 정책을 읽으므로 이 알림�
 배포 전에 개발 기본값을 교체하고 [운영 체크리스트](README.md#production-checklist)를 확인하세요.
 `docker compose down`으로 중단하면 named volume의 데이터는 유지됩니다.
 
+#### AI 앱 연결 (선택)
+
+이 스택에 MCP 서버를 더하려면 Compose 파일을 하나 더 지정해 시작합니다. 8091 포트도 비어 있어야 하고, hosts 파일의 줄에는
+이름을 하나 더해 `127.0.0.1 keycloak keycloak.localhost`로 적습니다.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
+```
+
+멈출 때도 두 파일을 모두 지정합니다. 기본 파일만 지정하면 MCP 서버가 계속 실행됩니다.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.mcp.yml down
+```
+
+Claude Code, Codex 등을 연결하는 방법과 운영 중인 환경에 추가하는 순서는
+[MCP 서버 README](fluxgate-studio-mcp/README.ko.md#ai-앱-연결)에 있습니다.
+
 ### 옵션 B — API·UI 네이티브 실행
 
 먼저 [Paired core artifacts](deploy/README.md#paired-core-artifacts)의 안내대로 짝이 맞는 core를
 별도 Maven 저장소에 빌드합니다. API 터미널에서 `FLUXGATE_M2_DIR`를 유지하세요.
-공개된 0.3.7 artifact로 대신할 수 없습니다.
+Maven Central의 core `0.7.0`을 써도 됩니다. 그때는 `-Dmaven.repo.local`을 빼고 실행합니다. 더 낮은 버전은 맞지 않습니다.
 
 Studio 저장소 루트에서 시작합니다. hosts 설정은 옵션 A와 같습니다.
 
@@ -304,9 +327,18 @@ fluxgate-studio/
 │   │       └── exception/         # 커스텀 예외
 │   └── pom.xml
 │
-└── docker/
-    ├── key-cloak.yml              # Keycloak Docker Compose
-    └── fluxgate-realm.json        # Keycloak realm 설정
+├── fluxgate-studio-mcp/           # AI 앱용 읽기 전용 MCP 서버 (선택)
+│   ├── src/main/java/
+│   │   └── org/fluxgate/studio/mcp/
+│   └── pom.xml
+│
+├── docker/
+│   ├── key-cloak.yml              # Keycloak Docker Compose
+│   ├── fluxgate-realm.json        # Keycloak realm 설정
+│   └── keycloak-mcp-setup/        # MCP 서버에 필요한 항목을 realm에 추가
+│
+├── docker-compose.yml             # 전체 스택: Keycloak + MongoDB + Redis + Admin API + UI
+└── docker-compose.mcp.yml         # 이 스택에 MCP 서버를 추가
 ```
 
 ## 라이선스

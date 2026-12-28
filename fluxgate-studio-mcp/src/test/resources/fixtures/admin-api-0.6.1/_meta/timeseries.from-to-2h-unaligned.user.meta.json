@@ -1,0 +1,32 @@
+{
+  "name": "timeseries.from-to-2h-unaligned.user",
+  "group": "timeseries",
+  "file": "timeseries.from-to-2h-unaligned.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/timeseries?from=1798175975722&to=1798183175722",
+  "path_template": "/api/monitoring/timeseries?from={anchor-2h-3ms}&to={anchor-3ms}",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 6146,
+  "body_sha256": "29ceab88c6b557b5ab6fff49d60266ba479cf141c0dd6294b33ea0264f02c77a",
+  "duration_ms": 8,
+  "captured_utc": "2026-12-25T07:21:08Z",
+  "note": "A span of exactly 120 buckets of 60 seconds that starts between bucket boundaries.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:08 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

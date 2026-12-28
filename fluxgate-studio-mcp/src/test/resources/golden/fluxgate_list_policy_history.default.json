@@ -1,0 +1,42 @@
+{
+  "revisions": [
+    {
+      "revision": 4,
+      "counterEpoch": "ab932891-7d20-4eaf-98f2-9df4ab869a79",
+      "publishedAt": "2026-12-25T07:20:47.629Z",
+      "ruleCount": 4,
+      "countersReset": true,
+      "rollbackTarget": null
+    },
+    {
+      "revision": 3,
+      "counterEpoch": "legacy",
+      "publishedAt": "2026-12-25T07:20:47.569Z",
+      "ruleCount": 4,
+      "countersReset": false,
+      "rollbackTarget": 1
+    },
+    {
+      "revision": 2,
+      "counterEpoch": "legacy",
+      "publishedAt": "2026-12-25T07:20:47.507Z",
+      "ruleCount": 4,
+      "countersReset": false,
+      "rollbackTarget": null
+    },
+    {
+      "revision": 1,
+      "counterEpoch": "legacy",
+      "publishedAt": "2026-12-25T07:20:47.400Z",
+      "ruleCount": 4,
+      "countersReset": false,
+      "rollbackTarget": null
+    }
+  ],
+  "complete": true,
+  "meta": {
+    "source": "GET /api/rule-sets/{id}/history",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

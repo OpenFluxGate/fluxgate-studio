@@ -1,0 +1,37 @@
+{
+  "ruleId": "huge-rule",
+  "ruleSetId": null,
+  "requests": 1000000,
+  "seconds": 86400,
+  "allowed": true,
+  "consumed": 1000000,
+  "remaining": 3000000,
+  "bands": [
+    {
+      "label": "huge",
+      "windowSeconds": 1,
+      "capacity": 4611686018427387904,
+      "algorithm": "TOKEN_BUCKET",
+      "available": null,
+      "consumed": 1000000,
+      "remaining": null,
+      "exceeded": false
+    },
+    {
+      "label": "per-day",
+      "windowSeconds": 86400,
+      "capacity": 2000000,
+      "algorithm": "FIXED_WINDOW",
+      "available": 4000000,
+      "consumed": 1000000,
+      "remaining": 3000000,
+      "exceeded": false
+    }
+  ],
+  "estimate": "token_bucket_from_stored_rule",
+  "meta": {
+    "source": "POST /api/rules/{id}/simulate",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

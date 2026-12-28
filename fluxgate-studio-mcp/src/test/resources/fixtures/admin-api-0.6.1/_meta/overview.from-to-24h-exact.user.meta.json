@@ -1,0 +1,32 @@
+{
+  "name": "overview.from-to-24h-exact.user",
+  "group": "overview",
+  "file": "overview.from-to-24h-exact.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/overview?from=1798096863479&to=1798183263479",
+  "path_template": "/api/monitoring/overview?from={now-24h}&to={now}",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 849,
+  "body_sha256": "6ee6919c9f4b20c1074ceb672558a360e57f4b573c5eef3457238a469aa61e3d",
+  "duration_ms": 22,
+  "captured_utc": "2026-12-25T07:21:03Z",
+  "note": "Span of exactly 24 hours.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:03 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

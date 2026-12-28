@@ -1,0 +1,33 @@
+{
+  "name": "outage.mongo-stopped.simulate.user",
+  "group": "outage",
+  "file": "outage.mongo-stopped.simulate.user.json",
+  "method": "POST",
+  "path": "/api/rules/checkout-api-per-user/simulate?ruleSetId=checkout-api",
+  "path_template": null,
+  "role": "user",
+  "status": 503,
+  "content_type": "application/json",
+  "body_bytes": 218,
+  "body_sha256": "31e58c5d0a39f73120408a285e09c60425b0255260ba7c157d19af0f887b700f",
+  "duration_ms": 30014,
+  "captured_utc": "2026-12-25T07:34:56Z",
+  "note": "MongoDB container stopped, connections are refused.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:34:56 GMT",
+    "connection": "close"
+  },
+  "curl_exit": 0,
+  "script": "experiment-outage.sh",
+  "run": "45223"
+}

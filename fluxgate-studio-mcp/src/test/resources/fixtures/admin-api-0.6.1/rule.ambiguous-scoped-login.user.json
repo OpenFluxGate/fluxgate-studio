@@ -1,0 +1,1 @@
+{"id":"shared-burst-guard","name":"Burst guard (login copy)","enabled":true,"scope":"PER_IP","keyStrategyId":"clientIp","onLimitExceedPolicy":"REJECT_REQUEST","bands":[{"windowSeconds":10,"capacity":5,"label":"burst","algorithm":"TOKEN_BUCKET","quotaPeriod":null}],"ruleSetId":"login-api","tags":["shared"],"attributes":{"tags":["shared"]},"version":1}

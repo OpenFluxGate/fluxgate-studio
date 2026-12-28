@@ -1,0 +1,32 @@
+{
+  "name": "oddset.rules-by-set.user",
+  "group": "oddset",
+  "file": "oddset.rules-by-set.user.json",
+  "method": "GET",
+  "path": "/api/rules?ruleSetId=team%20a%2Fb%3Bc%25d%20%3Cx%3E%26%3F%23&page=0&size=25",
+  "path_template": "/api/rules?ruleSetId={odd}&page=0&size=25",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 409,
+  "body_sha256": "2d78d294ea039163553d581293f986d0194b20c4aac5bc98f6f7062cbf011f1f",
+  "duration_ms": 4,
+  "captured_utc": "2026-12-25T07:22:57Z",
+  "note": "The rule set id travels as an encoded query value.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:22:57 GMT"
+  },
+  "curl_exit": 0,
+  "script": "experiment-path-ids.sh",
+  "run": "7343"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "rule.ambiguous.user",
+  "group": "rule",
+  "file": "rule.ambiguous.user.json",
+  "method": "GET",
+  "path": "/api/rules/shared-burst-guard",
+  "path_template": null,
+  "role": "user",
+  "status": 409,
+  "content_type": "application/json",
+  "body_bytes": 202,
+  "body_sha256": "3fcb732300e4d2e238088486961d47f22cc3cab49e3891eb0c9f8ee4e576e162",
+  "duration_ms": 10,
+  "captured_utc": "2026-12-25T07:21:05Z",
+  "note": "The id exists in two rule sets and no scope is given.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:05 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

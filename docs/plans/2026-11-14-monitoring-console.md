@@ -25,10 +25,10 @@
 ## 로컬 명령
 
 ```bash
-# admin-api, 코어 0.5.0은 MEMBER-6973/.m2-fluxgate에 설치돼 있다
-export DOCKER_HOST=unix:///Users/jaeseoh/.colima/mep-502/docker.sock
+# admin-api, 코어 0.5.0은 $HOME/.m2-fluxgate에 설치돼 있다
+export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock
 export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
-M2=-Dmaven.repo.local=/Users/jaeseoh/orca/projects/MEMBER-6973/.m2-fluxgate
+M2=-Dmaven.repo.local=$HOME/.m2-fluxgate
 cd fluxgate-studio-admin-api
 ./mvnw -B -ntp $M2 spotless:apply
 ./mvnw -B -ntp $M2 test -Dtest=ClassName

@@ -15,7 +15,7 @@ class WorkflowContracts(unittest.TestCase):
         source = re.fullmatch(r'\$\{FLUXGATE_CORE_SOURCE:-https://github\.com/(OpenFluxGate/fluxgate)\.git#([a-f0-9]{40})\}', context)
         self.assertIsNotNone(source, 'The default Compose build must pin a full Core commit.')
         repository, revision = source.groups()
-        for filename in ('admin-api-ci', 'deploy-admin-api', 'ui-ci', 'dependency-review', 'deployment-safety'):
+        for filename in ('admin-api-ci', 'deploy-admin-api', 'ui-ci', 'studio-mcp-ci', 'dependency-review', 'deployment-safety'):
             with self.subTest(workflow=filename):
                 workflow = yaml.load((workflows / f'{filename}.yml').read_text(), Loader=yaml.BaseLoader)
                 self.assertIn('pull_request', workflow['on'])
@@ -91,9 +91,8 @@ class WorkflowContracts(unittest.TestCase):
                 self.assertLess(steps.index(upload), steps.index(gate))
                 if component == 'ui':
                     self.assertIn(" -name '.env*'", bundle['run'])
-                    build = next(s for s in steps if s.get('name') == 'Build Next.js (standalone)')
-                    self.assertEqual(build['env']['NEXT_PUBLIC_API_URL'],
-                                     "${{ github.event_name == 'push' && secrets.NEXT_PUBLIC_API_URL || '' }}")
+                    # Next.js writes such a value into the server code, and this bundle is published.
+                    self.assertNotIn('NEXT_PUBLIC_API_URL', (workflows / filename).read_text())
 
     def test_missing_or_invalid_fingerprint_fails_gate(self):
         for name in ['deploy-admin-api.yml','deploy-studio-ui.yml']:

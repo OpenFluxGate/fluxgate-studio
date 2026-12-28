@@ -1,0 +1,127 @@
+{
+  "totals": {
+    "total": 9326,
+    "rejected": 428,
+    "rejectRate": 0.0458932018014154
+  },
+  "ruleSetCount": 5,
+  "trendStart": "2026-12-24T08:00:00.000Z",
+  "trendSliceMillis": 7200000,
+  "ruleSets": [
+    {
+      "ruleSetId": "checkout-api",
+      "total": 4840,
+      "rejected": 265,
+      "rejectRate": 0.05475206611570248,
+      "lastDecisionAt": "2026-12-25T07:19:34.919Z",
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        85,
+        180
+      ]
+    },
+    {
+      "ruleSetId": "login-api",
+      "total": 1452,
+      "rejected": 159,
+      "rejectRate": 0.10950413223140495,
+      "lastDecisionAt": "2026-12-25T07:19:35.725Z",
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        52,
+        107
+      ]
+    },
+    {
+      "ruleSetId": "retired-api",
+      "total": 7,
+      "rejected": 3,
+      "rejectRate": 0.42857142857142855,
+      "lastDecisionAt": "2026-12-25T04:19:36.972Z",
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "ruleSetId": "search-api",
+      "total": 3025,
+      "rejected": 0,
+      "rejectRate": 0.0,
+      "lastDecisionAt": "2026-12-25T07:19:27.125Z",
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "ruleSetId": "default",
+      "total": 0,
+      "rejected": 0,
+      "rejectRate": 0.0,
+      "lastDecisionAt": null,
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "meta": {
+    "source": "GET /api/monitoring/overview",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "2026-12-24T07:21:02.538Z",
+      "to": "2026-12-25T07:21:02.538Z",
+      "window": "24h"
+    }
+  }
+}

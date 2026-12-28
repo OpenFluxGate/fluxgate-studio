@@ -1,0 +1,30 @@
+{
+  "rules": [
+    {
+      "id": "checkout-api-global",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout global ceiling",
+      "enabled": false,
+      "scope": "GLOBAL",
+      "keyStrategyId": "global",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "global-minute",
+          "windowSeconds": 60,
+          "capacity": 5000,
+          "algorithm": "FIXED_WINDOW"
+        }
+      ],
+      "tags": []
+    }
+  ],
+  "page": 0,
+  "size": 1,
+  "totalRules": 9,
+  "meta": {
+    "source": "GET /api/rules",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

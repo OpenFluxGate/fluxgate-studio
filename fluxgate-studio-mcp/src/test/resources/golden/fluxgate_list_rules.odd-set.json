@@ -1,0 +1,30 @@
+{
+  "rules": [
+    {
+      "id": "odd-set-rule",
+      "ruleSetId": "team a/b;c%d <x>&?#",
+      "name": "Rule in a rule set with a free text id",
+      "enabled": true,
+      "scope": "GLOBAL",
+      "keyStrategyId": "global",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-minute",
+          "windowSeconds": 60,
+          "capacity": 10,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ],
+      "tags": []
+    }
+  ],
+  "page": 0,
+  "size": 25,
+  "totalRules": 1,
+  "meta": {
+    "source": "GET /api/rules",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

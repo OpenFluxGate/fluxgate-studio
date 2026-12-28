@@ -1,0 +1,1 @@
+{"ruleId":"shared-burst-guard","requests":150,"seconds":60,"allowed":false,"consumed":35,"remaining":0,"bands":[{"label":"burst","windowSeconds":10,"capacity":5,"algorithm":"TOKEN_BUCKET","available":35,"consumed":35,"remaining":0,"exceeded":true}]}

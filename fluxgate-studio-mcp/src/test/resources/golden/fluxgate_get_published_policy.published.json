@@ -1,0 +1,14 @@
+{
+  "ruleSetId": "checkout-api",
+  "revision": 4,
+  "counterEpoch": "ab932891-7d20-4eaf-98f2-9df4ab869a79",
+  "publishedAt": "2026-12-25T07:20:47.629Z",
+  "ruleCount": 4,
+  "countersReset": true,
+  "rollbackTarget": null,
+  "meta": {
+    "source": "GET /api/rule-sets/{id}/active",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

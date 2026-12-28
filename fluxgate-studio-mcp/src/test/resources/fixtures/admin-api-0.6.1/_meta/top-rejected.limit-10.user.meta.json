@@ -1,0 +1,32 @@
+{
+  "name": "top-rejected.limit-10.user",
+  "group": "top-rejected",
+  "file": "top-rejected.limit-10.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/top-rejected?limit=10",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 1426,
+  "body_sha256": "0bf5192d0225db6e7aa383e91bb9b4841e54119c29687be1828929424fa7e9ee",
+  "duration_ms": 9,
+  "captured_utc": "2026-12-25T07:21:09Z",
+  "note": "The limit the design gives the tool by default.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:09 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "rules.page0-size2.user",
+  "group": "rules",
+  "file": "rules.page0-size2.user.json",
+  "method": "GET",
+  "path": "/api/rules?page=0&size=2",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 765,
+  "body_sha256": "84f8482afe16d798bc2ca68f6cdb98a3a67276c96b2ed3ce9dae839576f87360",
+  "duration_ms": 7,
+  "captured_utc": "2026-12-25T07:21:04Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:04 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

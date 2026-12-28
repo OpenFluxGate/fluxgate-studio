@@ -1,0 +1,173 @@
+{
+  "bucketSeconds": 10,
+  "buckets": [
+    {
+      "start": "2026-12-25T07:17:50.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:18:00.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:18:10.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:18:20.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:18:30.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:18:40.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:18:50.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:19:00.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:19:10.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:19:20.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:19:30.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:19:40.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:19:50.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:20:00.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:20:10.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:20:20.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:20:30.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:20:40.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:20:50.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:21:00.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:21:10.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:21:20.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:21:30.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:21:40.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:21:50.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:22:00.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:22:10.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:22:20.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:22:30.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:22:40.000Z",
+      "allowed": 0,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:22:50.000Z",
+      "allowed": 0,
+      "rejected": 0
+    }
+  ],
+  "totals": {
+    "allowed": 0,
+    "rejected": 0
+  },
+  "meta": {
+    "source": "GET /api/monitoring/timeseries",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "2026-12-25T07:17:57.848Z",
+      "to": "2026-12-25T07:22:57.848Z"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "studio.read",
+  "description": "Read FluxGate Studio data through the MCP server",
+  "protocol": "openid-connect",
+  "attributes": {
+    "include.in.token.scope": "true",
+    "display.on.consent.screen": "true",
+    "consent.screen.text": "Read rate limit rules, published policies and traffic statistics of FluxGate Studio. It cannot change anything.",
+    "gui.order": "",
+    "include.in.openid.provider.metadata": "true"
+  }
+}

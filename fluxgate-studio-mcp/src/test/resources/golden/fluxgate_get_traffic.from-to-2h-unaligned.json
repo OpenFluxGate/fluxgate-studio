@@ -1,0 +1,623 @@
+{
+  "bucketSeconds": 60,
+  "buckets": [
+    {
+      "start": "2026-12-25T05:19:00.000Z",
+      "allowed": 27,
+      "rejected": 4
+    },
+    {
+      "start": "2026-12-25T05:20:00.000Z",
+      "allowed": 67,
+      "rejected": 4
+    },
+    {
+      "start": "2026-12-25T05:21:00.000Z",
+      "allowed": 84,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:22:00.000Z",
+      "allowed": 68,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:23:00.000Z",
+      "allowed": 79,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:24:00.000Z",
+      "allowed": 82,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T05:25:00.000Z",
+      "allowed": 62,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T05:26:00.000Z",
+      "allowed": 65,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T05:27:00.000Z",
+      "allowed": 83,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T05:28:00.000Z",
+      "allowed": 81,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:29:00.000Z",
+      "allowed": 71,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:30:00.000Z",
+      "allowed": 82,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:31:00.000Z",
+      "allowed": 68,
+      "rejected": 4
+    },
+    {
+      "start": "2026-12-25T05:32:00.000Z",
+      "allowed": 63,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T05:33:00.000Z",
+      "allowed": 74,
+      "rejected": 7
+    },
+    {
+      "start": "2026-12-25T05:34:00.000Z",
+      "allowed": 70,
+      "rejected": 7
+    },
+    {
+      "start": "2026-12-25T05:35:00.000Z",
+      "allowed": 75,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:36:00.000Z",
+      "allowed": 86,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:37:00.000Z",
+      "allowed": 71,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:38:00.000Z",
+      "allowed": 70,
+      "rejected": 4
+    },
+    {
+      "start": "2026-12-25T05:39:00.000Z",
+      "allowed": 69,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T05:40:00.000Z",
+      "allowed": 76,
+      "rejected": 8
+    },
+    {
+      "start": "2026-12-25T05:41:00.000Z",
+      "allowed": 71,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T05:42:00.000Z",
+      "allowed": 75,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:43:00.000Z",
+      "allowed": 72,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:44:00.000Z",
+      "allowed": 93,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:45:00.000Z",
+      "allowed": 69,
+      "rejected": 3
+    },
+    {
+      "start": "2026-12-25T05:46:00.000Z",
+      "allowed": 72,
+      "rejected": 9
+    },
+    {
+      "start": "2026-12-25T05:47:00.000Z",
+      "allowed": 54,
+      "rejected": 5
+    },
+    {
+      "start": "2026-12-25T05:48:00.000Z",
+      "allowed": 79,
+      "rejected": 7
+    },
+    {
+      "start": "2026-12-25T05:49:00.000Z",
+      "allowed": 80,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:50:00.000Z",
+      "allowed": 71,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:51:00.000Z",
+      "allowed": 84,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:52:00.000Z",
+      "allowed": 71,
+      "rejected": 4
+    },
+    {
+      "start": "2026-12-25T05:53:00.000Z",
+      "allowed": 75,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T05:54:00.000Z",
+      "allowed": 69,
+      "rejected": 9
+    },
+    {
+      "start": "2026-12-25T05:55:00.000Z",
+      "allowed": 71,
+      "rejected": 5
+    },
+    {
+      "start": "2026-12-25T05:56:00.000Z",
+      "allowed": 75,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:57:00.000Z",
+      "allowed": 75,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:58:00.000Z",
+      "allowed": 83,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T05:59:00.000Z",
+      "allowed": 68,
+      "rejected": 1
+    },
+    {
+      "start": "2026-12-25T06:00:00.000Z",
+      "allowed": 72,
+      "rejected": 11
+    },
+    {
+      "start": "2026-12-25T06:01:00.000Z",
+      "allowed": 63,
+      "rejected": 7
+    },
+    {
+      "start": "2026-12-25T06:02:00.000Z",
+      "allowed": 75,
+      "rejected": 5
+    },
+    {
+      "start": "2026-12-25T06:03:00.000Z",
+      "allowed": 73,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:04:00.000Z",
+      "allowed": 79,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:05:00.000Z",
+      "allowed": 82,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:06:00.000Z",
+      "allowed": 73,
+      "rejected": 2
+    },
+    {
+      "start": "2026-12-25T06:07:00.000Z",
+      "allowed": 63,
+      "rejected": 8
+    },
+    {
+      "start": "2026-12-25T06:08:00.000Z",
+      "allowed": 69,
+      "rejected": 9
+    },
+    {
+      "start": "2026-12-25T06:09:00.000Z",
+      "allowed": 77,
+      "rejected": 5
+    },
+    {
+      "start": "2026-12-25T06:10:00.000Z",
+      "allowed": 73,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:11:00.000Z",
+      "allowed": 80,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:12:00.000Z",
+      "allowed": 79,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:13:00.000Z",
+      "allowed": 67,
+      "rejected": 3
+    },
+    {
+      "start": "2026-12-25T06:14:00.000Z",
+      "allowed": 76,
+      "rejected": 9
+    },
+    {
+      "start": "2026-12-25T06:15:00.000Z",
+      "allowed": 65,
+      "rejected": 7
+    },
+    {
+      "start": "2026-12-25T06:16:00.000Z",
+      "allowed": 82,
+      "rejected": 5
+    },
+    {
+      "start": "2026-12-25T06:17:00.000Z",
+      "allowed": 68,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:18:00.000Z",
+      "allowed": 73,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:19:00.000Z",
+      "allowed": 81,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:20:00.000Z",
+      "allowed": 73,
+      "rejected": 1
+    },
+    {
+      "start": "2026-12-25T06:21:00.000Z",
+      "allowed": 73,
+      "rejected": 11
+    },
+    {
+      "start": "2026-12-25T06:22:00.000Z",
+      "allowed": 68,
+      "rejected": 5
+    },
+    {
+      "start": "2026-12-25T06:23:00.000Z",
+      "allowed": 75,
+      "rejected": 7
+    },
+    {
+      "start": "2026-12-25T06:24:00.000Z",
+      "allowed": 70,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:25:00.000Z",
+      "allowed": 82,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:26:00.000Z",
+      "allowed": 78,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:27:00.000Z",
+      "allowed": 70,
+      "rejected": 3
+    },
+    {
+      "start": "2026-12-25T06:28:00.000Z",
+      "allowed": 69,
+      "rejected": 8
+    },
+    {
+      "start": "2026-12-25T06:29:00.000Z",
+      "allowed": 73,
+      "rejected": 9
+    },
+    {
+      "start": "2026-12-25T06:30:00.000Z",
+      "allowed": 70,
+      "rejected": 4
+    },
+    {
+      "start": "2026-12-25T06:31:00.000Z",
+      "allowed": 75,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:32:00.000Z",
+      "allowed": 76,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:33:00.000Z",
+      "allowed": 69,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:34:00.000Z",
+      "allowed": 85,
+      "rejected": 2
+    },
+    {
+      "start": "2026-12-25T06:35:00.000Z",
+      "allowed": 64,
+      "rejected": 11
+    },
+    {
+      "start": "2026-12-25T06:36:00.000Z",
+      "allowed": 74,
+      "rejected": 8
+    },
+    {
+      "start": "2026-12-25T06:37:00.000Z",
+      "allowed": 72,
+      "rejected": 3
+    },
+    {
+      "start": "2026-12-25T06:38:00.000Z",
+      "allowed": 68,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:39:00.000Z",
+      "allowed": 78,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:40:00.000Z",
+      "allowed": 85,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:41:00.000Z",
+      "allowed": 71,
+      "rejected": 3
+    },
+    {
+      "start": "2026-12-25T06:42:00.000Z",
+      "allowed": 69,
+      "rejected": 9
+    },
+    {
+      "start": "2026-12-25T06:43:00.000Z",
+      "allowed": 72,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T06:44:00.000Z",
+      "allowed": 69,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T06:45:00.000Z",
+      "allowed": 75,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:46:00.000Z",
+      "allowed": 81,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:47:00.000Z",
+      "allowed": 74,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:48:00.000Z",
+      "allowed": 75,
+      "rejected": 4
+    },
+    {
+      "start": "2026-12-25T06:49:00.000Z",
+      "allowed": 68,
+      "rejected": 7
+    },
+    {
+      "start": "2026-12-25T06:50:00.000Z",
+      "allowed": 70,
+      "rejected": 9
+    },
+    {
+      "start": "2026-12-25T06:51:00.000Z",
+      "allowed": 69,
+      "rejected": 4
+    },
+    {
+      "start": "2026-12-25T06:52:00.000Z",
+      "allowed": 76,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:53:00.000Z",
+      "allowed": 81,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:54:00.000Z",
+      "allowed": 80,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T06:55:00.000Z",
+      "allowed": 68,
+      "rejected": 1
+    },
+    {
+      "start": "2026-12-25T06:56:00.000Z",
+      "allowed": 79,
+      "rejected": 8
+    },
+    {
+      "start": "2026-12-25T06:57:00.000Z",
+      "allowed": 67,
+      "rejected": 7
+    },
+    {
+      "start": "2026-12-25T06:58:00.000Z",
+      "allowed": 66,
+      "rejected": 8
+    },
+    {
+      "start": "2026-12-25T06:59:00.000Z",
+      "allowed": 84,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:00:00.000Z",
+      "allowed": 74,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:01:00.000Z",
+      "allowed": 83,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:02:00.000Z",
+      "allowed": 69,
+      "rejected": 1
+    },
+    {
+      "start": "2026-12-25T07:03:00.000Z",
+      "allowed": 73,
+      "rejected": 9
+    },
+    {
+      "start": "2026-12-25T07:04:00.000Z",
+      "allowed": 60,
+      "rejected": 8
+    },
+    {
+      "start": "2026-12-25T07:05:00.000Z",
+      "allowed": 80,
+      "rejected": 6
+    },
+    {
+      "start": "2026-12-25T07:06:00.000Z",
+      "allowed": 64,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:07:00.000Z",
+      "allowed": 89,
+      "rejected": 1
+    },
+    {
+      "start": "2026-12-25T07:08:00.000Z",
+      "allowed": 66,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:09:00.000Z",
+      "allowed": 93,
+      "rejected": 1
+    },
+    {
+      "start": "2026-12-25T07:10:00.000Z",
+      "allowed": 52,
+      "rejected": 11
+    },
+    {
+      "start": "2026-12-25T07:11:00.000Z",
+      "allowed": 70,
+      "rejected": 5
+    },
+    {
+      "start": "2026-12-25T07:12:00.000Z",
+      "allowed": 75,
+      "rejected": 7
+    },
+    {
+      "start": "2026-12-25T07:13:00.000Z",
+      "allowed": 92,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:14:00.000Z",
+      "allowed": 65,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:15:00.000Z",
+      "allowed": 77,
+      "rejected": 0
+    },
+    {
+      "start": "2026-12-25T07:16:00.000Z",
+      "allowed": 74,
+      "rejected": 3
+    },
+    {
+      "start": "2026-12-25T07:17:00.000Z",
+      "allowed": 76,
+      "rejected": 8
+    },
+    {
+      "start": "2026-12-25T07:18:00.000Z",
+      "allowed": 56,
+      "rejected": 8
+    },
+    {
+      "start": "2026-12-25T07:19:00.000Z",
+      "allowed": 45,
+      "rejected": 5
+    }
+  ],
+  "totals": {
+    "allowed": 8824,
+    "rejected": 417
+  },
+  "meta": {
+    "source": "GET /api/monitoring/timeseries",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false,
+    "range": {
+      "from": "2026-12-25T05:19:35.722Z",
+      "to": "2026-12-25T07:19:35.722Z"
+    }
+  }
+}

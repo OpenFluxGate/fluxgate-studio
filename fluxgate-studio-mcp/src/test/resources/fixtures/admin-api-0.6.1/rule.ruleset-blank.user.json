@@ -1,0 +1,1 @@
+{"status":400,"error":"Bad Request","message":"Invalid field 'ruleSetId': must not be empty","path":"/api/rules/checkout-api-per-user","timestamp":"2026-12-25T07:21:06.061592969Z","details":["ruleSetId: Invalid field 'ruleSetId': must not be empty"]}

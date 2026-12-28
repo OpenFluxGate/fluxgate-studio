@@ -1,0 +1,32 @@
+{
+  "name": "rules.page-times-size-overflow.user",
+  "group": "rules",
+  "file": "rules.page-times-size-overflow.user.json",
+  "method": "GET",
+  "path": "/api/rules?page=10737419&size=200",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 4245,
+  "body_sha256": "f8f0ccb2b9fced7b61d8582062de03fd3638f3eb17179b8647677ab0cce5d5f7",
+  "duration_ms": 7,
+  "captured_utc": "2026-12-25T07:21:05Z",
+  "note": "Page times size no longer fits a 32 bit integer.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:05 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "overview.from-to-30m.user",
+  "group": "overview",
+  "file": "overview.from-to-30m.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/overview?from=1798181375725&to=1798183175725",
+  "path_template": "/api/monitoring/overview?from={anchor-30m}&to={anchor}",
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 826,
+  "body_sha256": "d46ef02028cf4d7689c311e4c251bd1a2591e47219eab53ebd316625dbc6fe53",
+  "duration_ms": 24,
+  "captured_utc": "2026-12-25T07:21:03Z",
+  "note": "Absolute range, the 30 minutes before the newest decision.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:03 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

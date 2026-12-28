@@ -50,7 +50,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: OpenFluxGate/fluxgate
-          ref: 2c141f0d1d49116abd0109bfbd78aab9fd203c3e
+          ref: ef47cface7ffe690ccaba6138b61323f8853f247
           path: .paired-core
 
       - name: Set up JDK

@@ -1,0 +1,33 @@
+{
+  "name": "overview.window-invalid.user",
+  "group": "overview",
+  "file": "overview.window-invalid.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/overview?window=2h",
+  "path_template": null,
+  "role": "user",
+  "status": 400,
+  "content_type": "application/json",
+  "body_bytes": 271,
+  "body_sha256": "844f5764e51392874d7490851172ef5cdd47756da97373c0b48f4c005eeb3abe",
+  "duration_ms": 6,
+  "captured_utc": "2026-12-25T07:21:03Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:03 GMT",
+    "connection": "close"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

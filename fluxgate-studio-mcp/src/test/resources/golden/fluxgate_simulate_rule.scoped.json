@@ -1,0 +1,27 @@
+{
+  "ruleId": "shared-burst-guard",
+  "ruleSetId": "login-api",
+  "requests": 150,
+  "seconds": 60,
+  "allowed": false,
+  "consumed": 35,
+  "remaining": 0,
+  "bands": [
+    {
+      "label": "burst",
+      "windowSeconds": 10,
+      "capacity": 5,
+      "algorithm": "TOKEN_BUCKET",
+      "available": 35,
+      "consumed": 35,
+      "remaining": 0,
+      "exceeded": true
+    }
+  ],
+  "estimate": "token_bucket_from_stored_rule",
+  "meta": {
+    "source": "POST /api/rules/{id}/simulate",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

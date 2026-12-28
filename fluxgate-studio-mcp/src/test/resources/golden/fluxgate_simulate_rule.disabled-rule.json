@@ -1,0 +1,27 @@
+{
+  "ruleId": "checkout-api-global",
+  "ruleSetId": null,
+  "requests": 6000,
+  "seconds": 60,
+  "allowed": true,
+  "consumed": 6000,
+  "remaining": 4000,
+  "bands": [
+    {
+      "label": "global-minute",
+      "windowSeconds": 60,
+      "capacity": 5000,
+      "algorithm": "FIXED_WINDOW",
+      "available": 10000,
+      "consumed": 6000,
+      "remaining": 4000,
+      "exceeded": false
+    }
+  ],
+  "estimate": "token_bucket_from_stored_rule",
+  "meta": {
+    "source": "POST /api/rules/{id}/simulate",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "top-rejected.window-6h.user",
+  "group": "top-rejected",
+  "file": "top-rejected.window-6h.user.json",
+  "method": "GET",
+  "path": "/api/monitoring/top-rejected?window=6h",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 1812,
+  "body_sha256": "024b9554113dfa3dbd9b89692c5a67a5b4a812e8b589ad1da651474de4599b2a",
+  "duration_ms": 11,
+  "captured_utc": "2026-12-25T07:21:09Z",
+  "note": "Wide enough to include the extra events with a blank key.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:09 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

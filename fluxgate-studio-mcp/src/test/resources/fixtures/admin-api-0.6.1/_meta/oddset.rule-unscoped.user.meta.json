@@ -1,0 +1,32 @@
+{
+  "name": "oddset.rule-unscoped.user",
+  "group": "oddset",
+  "file": "oddset.rule-unscoped.user.json",
+  "method": "GET",
+  "path": "/api/rules/odd-set-rule",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 358,
+  "body_sha256": "372b61ff664d82338ba8c6a04162db2f0bf6b961e4cd9965cc194826ee253ffe",
+  "duration_ms": 4,
+  "captured_utc": "2026-12-25T07:22:58Z",
+  "note": null,
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:22:57 GMT"
+  },
+  "curl_exit": 0,
+  "script": "experiment-path-ids.sh",
+  "run": "7343"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "rule.odd-text.user",
+  "group": "rule",
+  "file": "rule.odd-text.user.json",
+  "method": "GET",
+  "path": "/api/rules/search-api-odd-text",
+  "path_template": null,
+  "role": "user",
+  "status": 200,
+  "content_type": "application/json",
+  "body_bytes": 990,
+  "body_sha256": "3034401de8db383994b486772788693ed7a3d1957e77a684ec880191b17987ab",
+  "duration_ms": 9,
+  "captured_utc": "2026-12-25T07:21:06Z",
+  "note": "Operator text with control characters, markup and a long name.",
+  "request_body": null,
+  "headers": {
+    "vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers",
+    "x-content-type-options": "nosniff",
+    "x-xss-protection": "0",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate",
+    "pragma": "no-cache",
+    "expires": "0",
+    "x-frame-options": "DENY",
+    "content-type": "application/json",
+    "transfer-encoding": "chunked",
+    "date": "Fri, 25 Dec 2026 07:21:06 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

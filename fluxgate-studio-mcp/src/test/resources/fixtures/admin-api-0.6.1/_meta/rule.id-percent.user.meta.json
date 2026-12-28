@@ -1,0 +1,25 @@
+{
+  "name": "rule.id-percent.user",
+  "group": "rule",
+  "file": "rule.id-percent.user.body",
+  "method": "GET",
+  "path": "/api/rules/100%25",
+  "path_template": null,
+  "role": "user",
+  "status": 401,
+  "content_type": null,
+  "body_bytes": 0,
+  "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "duration_ms": 6,
+  "captured_utc": "2026-12-25T07:21:06Z",
+  "note": "A percent sign, encoded.",
+  "request_body": null,
+  "headers": {
+    "www-authenticate": "Bearer",
+    "content-length": "0",
+    "date": "Fri, 25 Dec 2026 07:21:06 GMT"
+  },
+  "curl_exit": 0,
+  "script": "capture.sh",
+  "run": "90087"
+}

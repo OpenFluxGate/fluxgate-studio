@@ -1,6 +1,6 @@
 # Live traffic window contract
 
-Schema version 1 is shared by the Studio event aggregator and a possible FluxGate 0.7.0 starter producer. This is a storage contract. `GET /api/monitoring/live` returns its bounded, masked view. No FluxGate 0.6.x change is required.
+Schema version 1 is shared by the Studio event aggregator and a possible producer in a later FluxGate starter. This is a storage contract. `GET /api/monitoring/live` returns its bounded, masked view. FluxGate 0.7.0 does not contain such a producer.
 
 ## Identity and time
 
@@ -51,7 +51,7 @@ The production configuration setting is `fluxgate.studio.live.fingerprint-secret
 
 For each rule set in a response horizon, if version 1 `starter` windows are present, select only those windows and combine their distinct instance totals. Otherwise select only `events` windows. Never add event and starter totals. Use the same selection for counts, keys and samples. Unknown schema versions are ignored. Starter instance identifiers must be stable, unique within the fleet and contain no personal identifiers.
 
-Event records do not identify their instance. Enable starter rollups for all instances serving a rule set together. During partial migration, keep using event windows by leaving starter production disabled for that rule set, or accept that the older instances are absent. The UI cannot reconcile a partial fleet. A future FluxGate 0.7.0 starter must write this same schema, masking and fingerprint convention and must not write raw keys. Exact overload counts and response time collection remain separate future work.
+Event records do not identify their instance. Enable starter rollups for all instances serving a rule set together. During partial migration, keep using event windows by leaving starter production disabled for that rule set, or accept that the older instances are absent. The UI cannot reconcile a partial fleet. A later FluxGate starter that produces windows must write this same schema, masking and fingerprint convention and must not write raw keys. Exact overload counts and response time collection remain separate future work.
 
 ## API view
 

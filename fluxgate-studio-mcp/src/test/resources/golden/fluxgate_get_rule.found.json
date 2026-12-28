@@ -1,0 +1,34 @@
+{
+  "rule": {
+    "id": "checkout-api-per-user",
+    "ruleSetId": "checkout-api",
+    "name": "Checkout per user",
+    "enabled": true,
+    "scope": "PER_USER",
+    "keyStrategyId": "userId",
+    "onLimitExceedPolicy": "REJECT_REQUEST",
+    "bands": [
+      {
+        "label": "per-minute",
+        "windowSeconds": 60,
+        "capacity": 100,
+        "algorithm": "TOKEN_BUCKET"
+      },
+      {
+        "label": "per-hour",
+        "windowSeconds": 3600,
+        "capacity": 2000,
+        "algorithm": "SLIDING_WINDOW"
+      }
+    ],
+    "tags": [
+      "checkout",
+      "payments"
+    ]
+  },
+  "meta": {
+    "source": "GET /api/rules/{id}",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "rules": [
+    {
+      "id": "checkout-api-global",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout global ceiling",
+      "enabled": false,
+      "scope": "GLOBAL",
+      "keyStrategyId": "global",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "global-minute",
+          "windowSeconds": 60,
+          "capacity": 5000,
+          "algorithm": "FIXED_WINDOW"
+        }
+      ],
+      "tags": []
+    },
+    {
+      "id": "checkout-api-per-key",
+      "ruleSetId": "checkout-api",
+      "name": "Checkout per API key",
+      "enabled": true,
+      "scope": "PER_API_KEY",
+      "keyStrategyId": "apiKey",
+      "onLimitExceedPolicy": "REJECT_REQUEST",
+      "bands": [
+        {
+          "label": "per-second",
+          "windowSeconds": 1,
+          "capacity": 20,
+          "algorithm": "TOKEN_BUCKET"
+        }
+      ],
+      "tags": [
+        "checkout"
+      ]
+    }
+  ],
+  "page": 0,
+  "size": 2,
+  "totalRules": 4,
+  "meta": {
+    "source": "GET /api/rules",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

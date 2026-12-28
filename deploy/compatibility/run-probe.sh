@@ -3,7 +3,6 @@
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 : "${JAVA_HOME:?Set JAVA_HOME to JDK 21}"
-: "${FLUXGATE_M2_DIR:?Set FLUXGATE_M2_DIR to the isolated Maven repository containing the documented paired core 0.5.0 build}"
 command -v docker >/dev/null
 command -v curl >/dev/null
 . "$HERE/local-docker.sh"
@@ -22,7 +21,7 @@ mkdir -p "$WORK/lib" "$WORK/classes-new" "$WORK/classes-old"
 fetch() { curl --fail --silent --show-error --location "https://repo.maven.apache.org/maven2/$1" --output "$WORK/lib/$2"; }
 for module in fluxgate-core fluxgate-mongo-adapter; do
   fetch "io/github/openfluxgate/$module/0.3.7/$module-0.3.7.jar" "$module-0.3.7.jar"
-  cp "$FLUXGATE_M2_DIR/io/github/openfluxgate/$module/0.5.0/$module-0.5.0.jar" "$WORK/lib/"
+  fetch "io/github/openfluxgate/$module/0.5.0/$module-0.5.0.jar" "$module-0.5.0.jar"
 done
 for version in 5.2.1 5.5.2; do
   for module in mongodb-driver-sync mongodb-driver-core bson; do
