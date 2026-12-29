@@ -222,6 +222,7 @@ export const en = {
   'common.skip': 'Skip to content',
   'common.copy': 'Copy',
   'common.copied': 'Copied',
+  'common.copyByHand': 'Could not copy. The text is selected, so copy it yourself.',
   'common.info': 'About this panel',
   'common.items': '{from}–{to} of {total}',
   'common.loadFailed': 'Could not load this panel.',
@@ -536,6 +537,135 @@ export const en = {
   'live.canvasGauges': 'Throughput {rate} requests per second. Reject rate {pct}.',
   'live.canvasEq': 'Requests per second by rule set. {list}',
   'live.maskedKeys': 'Keys are masked for every role.',
+
+  'nav.aiApps': 'AI apps (MCP)',
+  'aiApps.title': 'AI apps (MCP)',
+  'aiApps.intro':
+    'Ask an AI app such as Claude Code or Codex about the rules and the traffic of FluxGate. The app reads through an MCP server and cannot change anything. MCP is the open standard that connects AI apps to other systems.',
+  'aiApps.app': 'Your app',
+  'aiApps.app.claude': 'Claude Code',
+  'aiApps.app.codex': 'Codex',
+  'aiApps.app.other': 'Other',
+  'aiApps.noUserRole':
+    'This account does not have the role `user`, so an app cannot read anything with it. Add the role in Keycloak.',
+  'aiApps.connect': 'Connect',
+  'aiApps.add': 'Add the MCP server',
+  'aiApps.addHelp': 'Run this in a terminal. You only need to do it once.',
+  'aiApps.signIn': 'Sign in',
+  'aiApps.signInHelp':
+    'Your browser opens. Sign in with your Studio account. If you are already signed in to Studio in that browser, no form appears and the app uses that account. Answer `Yes` when you are asked to allow access.',
+  'aiApps.signInAgain.claude':
+    'By default the sign in ends after 30 minutes without use. Then do this step again. If you reach the computer with the app over SSH, see "When it does not work" below.',
+  'aiApps.addAndSignIn': 'Add the MCP server and sign in',
+  'aiApps.addAndSignInHelp':
+    'Run this in a terminal and your browser opens. Sign in with your Studio account. If you are already signed in to Studio in that browser, no form appears and the app uses that account. Answer `Yes` when you are asked to allow access.',
+  'aiApps.signInAgain.codex':
+    'By default the sign in ends after 30 minutes without use. Then run `codex mcp login fluxgate`. If you reach the computer with the app over SSH, see "When it does not work" below.',
+  'aiApps.check': 'Check the connection',
+  'aiApps.checkHelp.claude':
+    'You are connected when the `fluxgate` line says `Connected`. If Claude Code is open, restart it. Then ask your question.',
+  'aiApps.checkHelp.codex':
+    'You are connected when the `fluxgate` line says `OAuth`. Start a new conversation in Codex and ask your question.',
+  'aiApps.valuesHelp':
+    'Enter these values where your app adds an MCP server. When the app opens your browser, sign in there with your Studio account and answer `Yes` when you are asked to allow access.',
+  'aiApps.value.address': 'Address',
+  'aiApps.value.transport': 'Transport',
+  'aiApps.value.clientId': 'Client ID',
+  'aiApps.value.scope': 'Scope',
+  'aiApps.value.secret': 'Client secret',
+  'aiApps.value.noSecret': 'None, leave it empty',
+  'aiApps.valuesNote':
+    'An app can connect when it lets you enter a client ID and returns to `localhost` or `127.0.0.1` after the sign in. The connectors of Claude Desktop and AI services that you use in a browser cannot connect.',
+  'aiApps.questions': 'What to ask',
+  'aiApps.question.rejected': 'Which rule sets rejected the most requests in the last hour?',
+  'aiApps.question.change': 'Which rule sets have a higher reject rate now than an hour ago?',
+  'aiApps.question.rules': 'List the stored rules by rule set and explain their limits.',
+  'aiApps.question.peak': 'When in the last 24 hours were the most requests rejected?',
+  'aiApps.questionsNote':
+    'The app can make mistakes when it adds up or explains the numbers. It gets times in UTC, so a time in an answer can differ from the one in Studio. Check in Studio before you act on an answer.',
+  'aiApps.access': 'What the app can read',
+  'aiApps.reads': 'It reads',
+  'aiApps.reads.rules':
+    'Stored rules with the names, tags and attributes that operators wrote, and published policies',
+  'aiApps.reads.traffic': 'Total and rejected decisions per rule set and over time',
+  'aiApps.reads.ranking':
+    'The users who were rejected most, as codes (fingerprints) instead of IDs',
+  'aiApps.hides': 'It never sees',
+  'aiApps.hides.callers': 'User IDs, keys and IP addresses of the people who call your services',
+  'aiApps.hides.admin': 'The activity log and key lookups',
+  'aiApps.hides.menus': 'Pages that are switched off for viewers',
+  'aiApps.accessViewer':
+    'The app reads with the rights of a viewer, even when an administrator connects it.',
+  'aiApps.accessCompany':
+    'Most apps send what they read to the company that runs their AI model. Before you connect one, make sure that this is allowed for your rules and traffic counts.',
+  'aiApps.accessMore': 'What the server never returns',
+  'aiApps.trouble': 'When it does not work',
+  'aiApps.expired': 'The answer has nothing to do with FluxGate',
+  'aiApps.expired.claude':
+    'Your session may have ended. Run `claude mcp list`. If it says `Needs authentication`, sign in again with `claude mcp login fluxgate`. Then restart Claude Code.',
+  'aiApps.expired.codex':
+    'Your session may have ended. Sign in again with `codex mcp login fluxgate`, then start a new conversation.',
+  'aiApps.expired.other':
+    'Your session may have ended. By default that happens after 30 minutes without use. Sign in to this server again in the app.',
+  'aiApps.unreachable.claude': '`claude mcp list` says `Failed to connect`',
+  'aiApps.unreachableHelp.claude':
+    'Your computer cannot reach the address, for example because the VPN is off. If the line also says `does not match expected`, the console has another address than the MCP server. Ask an administrator to compare the two.',
+  'aiApps.unreachable.codex': 'No browser opens, and the line says `Unknown` or `Unsupported`',
+  'aiApps.unreachableHelp.codex':
+    'With `Unknown` your computer cannot reach the address, for example because the VPN is off. With `Unsupported` the app did not find out where to sign in. Ask an administrator to compare the address in the console with the one of the MCP server.',
+  'aiApps.unreachable.other': 'The app cannot connect',
+  'aiApps.unreachableHelp.other':
+    'Your computer cannot reach the address, for example because the VPN is off, or the console has another address than the MCP server. Ask an administrator to compare the two.',
+  'aiApps.oldApp': 'Claude Code does not know `claude mcp login`',
+  'aiApps.oldAppHelp':
+    'This command came with version 2.1.186. Update Claude Code, or open `/mcp` inside it and sign in there.',
+  'aiApps.remote': 'The app runs on a computer that you reach over SSH',
+  'aiApps.remote.claude':
+    'Run `claude mcp login fluxgate --no-browser` and open the printed address in your own browser. After you sign in, the browser says that it cannot open the page. That is expected. Copy the address from the address bar and paste it into the terminal.',
+  'aiApps.remote.codex':
+    '`codex mcp add` waits for a browser on that computer. Stop it with Ctrl+C. The server is already added. Run `codex mcp login fluxgate --no-browser`, which needs Codex 0.156 or newer, and open the printed address in your own browser. After you sign in, the browser says that it cannot open the page. That is expected. Copy the address from the address bar and paste it into the terminal.',
+  'aiApps.plainHttp': '`Refusing to send credentials to non-https token endpoint`',
+  'aiApps.plainHttpHelp':
+    'The address of Keycloak starts with `http`. Claude Code only accepts that on your own computer. An administrator has to give Keycloak an `https` address. After that, run `claude mcp logout fluxgate` once and sign in again.',
+  'aiApps.registration': 'An error with the word `registration`',
+  'aiApps.registrationHelp':
+    'The client ID is missing in the app. Enter `fluxgate-mcp-client`. An app without a field for it cannot connect.',
+  'aiApps.redirect': '`Invalid parameter: redirect_uri` in the browser',
+  'aiApps.redirectHelp':
+    'This app does not return to `localhost` or `127.0.0.1` after the sign in, so it cannot connect.',
+  'aiApps.noClient': '`Client not found` in the browser',
+  'aiApps.noClientHelp':
+    'Keycloak is not prepared for AI apps yet. Ask an administrator to run the Keycloak setup script of the MCP server.',
+  'aiApps.noClientHelp.other':
+    'The client ID in the app has to be `fluxgate-mcp-client`. If it is, Keycloak is not prepared for AI apps yet. Ask an administrator to run the Keycloak setup script of the MCP server.',
+  'aiApps.denied': 'The app reports `access_denied`',
+  'aiApps.deniedHelp':
+    'During the sign in it means that you answered `No`. Sign in again and answer `Yes`. In an answer it means that a menu that the app needs is switched off for viewers, or that your account does not have the role `user`. Ask an administrator.',
+  'aiApps.troubleMore': 'Causes of other errors and how to fix them',
+  'aiApps.remove': 'Disconnect',
+  'aiApps.removeHelp':
+    'The app stays connected when you sign out of Studio. When you no longer need it, run these two commands one after the other. When the address of the server has changed, run them too and then connect again.',
+  'aiApps.removeOther':
+    'The app stays connected when you sign out of Studio. Remove the server in the settings of the app when you no longer need it.',
+  'aiApps.notReady':
+    'This is not available yet. Once an administrator has set up the MCP server, the steps to connect appear here.',
+  'aiApps.setup': 'Set up the MCP server',
+  'aiApps.setupHelp':
+    'AI apps read Studio through an MCP server that runs next to it. This console does not know the address of one yet. If your MCP server already runs, only step 3 is left. Only administrators see these steps.',
+  'aiApps.setup.invalid':
+    'The console cannot use the value of `STUDIO_MCP_PUBLIC_URL`. It has to look like `https://mcp.example.com/mcp`, without quotation marks or a slash at the end, and be the same as in the MCP server.',
+  'aiApps.setup.keycloak': 'Prepare Keycloak',
+  'aiApps.setup.keycloakHelp':
+    'Run the setup script once. It needs Keycloak 26.2 or newer, and your users have to reach Keycloak at an `https` address.',
+  'aiApps.setup.keycloakLink': 'Keycloak setup script',
+  'aiApps.setup.server': 'Start the MCP server',
+  'aiApps.setup.serverHelp':
+    'Start the server and give it an HTTPS address that the computers of your users can reach.',
+  'aiApps.setup.serverLink': 'Add it to an existing installation',
+  'aiApps.setup.console': 'Give the console the address',
+  'aiApps.setup.consoleHelp':
+    'Set this environment variable of the Studio UI, which is this console, to the same address as in the MCP server and start the UI again. A container gets the new value only when it is created anew, for example with `docker compose up -d`. Then reload this page. It shows the commands to connect, and every user finds it in the menu.',
+  'aiApps.setup.tryLink': 'Try it on your computer first',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -760,6 +890,7 @@ export const ko: Record<MessageKey, string> = {
   'common.skip': '본문으로 건너뛰기',
   'common.copy': '복사',
   'common.copied': '복사됨',
+  'common.copyByHand': '복사하지 못했습니다. 선택해 두었으니 직접 복사하세요.',
   'common.info': '패널 설명',
   'common.items': '{total}건 중 {from}–{to}',
   'common.loadFailed': '이 패널을 불러오지 못했습니다.',
@@ -1072,6 +1203,132 @@ export const ko: Record<MessageKey, string> = {
   'live.canvasGauges': '처리량 초당 {rate}건. 차단율 {pct}.',
   'live.canvasEq': '규칙 묶음별 초당 요청 수. {list}',
   'live.maskedKeys': '키는 모든 역할에 가려서 보여 줍니다.',
+
+  'nav.aiApps': 'AI 앱 연결 (MCP)',
+  'aiApps.title': 'AI 앱 연결 (MCP)',
+  'aiApps.intro':
+    'Claude Code나 Codex 같은 AI 앱에서 FluxGate의 규칙과 트래픽을 물어볼 수 있습니다. 앱은 MCP 서버를 거쳐 읽기만 하고 아무것도 바꾸지 못합니다. MCP는 AI 앱을 다른 시스템에 연결하는 공개 규격입니다.',
+  'aiApps.app': '사용하는 앱',
+  'aiApps.app.claude': 'Claude Code',
+  'aiApps.app.codex': 'Codex',
+  'aiApps.app.other': '다른 앱',
+  'aiApps.noUserRole':
+    '이 계정에는 `user` 역할이 없어서 앱이 아무것도 읽지 못합니다. Keycloak에서 역할을 추가하세요.',
+  'aiApps.connect': '연결하기',
+  'aiApps.add': 'MCP 서버 추가',
+  'aiApps.addHelp': '터미널에서 실행하세요. 한 번만 하면 됩니다.',
+  'aiApps.signIn': '로그인',
+  'aiApps.signInHelp':
+    '브라우저가 열리면 Studio 계정으로 로그인하세요. 이미 Studio에 로그인한 브라우저라면 로그인 화면 없이 그 계정으로 이어집니다. 접근을 허용할지 물으면 `Yes`를 누르세요.',
+  'aiApps.signInAgain.claude':
+    '기본값으로는 30분 동안 쓰지 않으면 로그인이 만료됩니다. 그때는 이 단계를 다시 하세요. SSH로 접속한 컴퓨터에서 앱을 쓴다면 아래의 "안 될 때"를 보세요.',
+  'aiApps.addAndSignIn': 'MCP 서버 추가와 로그인',
+  'aiApps.addAndSignInHelp':
+    '터미널에서 실행하면 브라우저가 열립니다. Studio 계정으로 로그인하세요. 이미 Studio에 로그인한 브라우저라면 로그인 화면 없이 그 계정으로 이어집니다. 접근을 허용할지 물으면 `Yes`를 누르세요.',
+  'aiApps.signInAgain.codex':
+    '기본값으로는 30분 동안 쓰지 않으면 로그인이 만료됩니다. 그때는 `codex mcp login fluxgate`를 실행하세요. SSH로 접속한 컴퓨터에서 앱을 쓴다면 아래의 "안 될 때"를 보세요.',
+  'aiApps.check': '연결 확인',
+  'aiApps.checkHelp.claude':
+    '`fluxgate` 줄에 `Connected`가 나오면 연결된 것입니다. Claude Code가 열려 있다면 다시 시작한 뒤 물어보세요.',
+  'aiApps.checkHelp.codex':
+    '`fluxgate` 줄에 `OAuth`가 나오면 연결된 것입니다. Codex에서 새 대화를 시작해 물어보세요.',
+  'aiApps.valuesHelp':
+    '앱에서 MCP 서버를 추가하는 곳에 아래 값을 넣으세요. 앱이 브라우저를 열면 거기서 Studio 계정으로 로그인하고, 접근을 허용할지 물으면 `Yes`를 누르세요.',
+  'aiApps.value.address': '주소',
+  'aiApps.value.transport': '전송 방식',
+  'aiApps.value.clientId': '클라이언트 ID',
+  'aiApps.value.scope': '스코프',
+  'aiApps.value.secret': '클라이언트 비밀값',
+  'aiApps.value.noSecret': '없음. 비워 두세요',
+  'aiApps.valuesNote':
+    '클라이언트 ID를 넣을 수 있고, 로그인한 뒤 `localhost`나 `127.0.0.1`로 돌아오는 앱만 연결할 수 있습니다. Claude Desktop의 커넥터와 브라우저에서 쓰는 AI 서비스는 연결할 수 없습니다.',
+  'aiApps.questions': '이렇게 물어보세요',
+  'aiApps.question.rejected': '지난 1시간 동안 요청을 가장 많이 막은 규칙 묶음은?',
+  'aiApps.question.change': '1시간 전보다 차단율이 오른 규칙 묶음은?',
+  'aiApps.question.rules': '저장된 규칙을 규칙 묶음별로 정리하고 한도를 설명해 줘.',
+  'aiApps.question.peak': '지난 24시간 중 차단이 가장 많았던 시간대는?',
+  'aiApps.questionsNote':
+    '앱이 숫자를 합산하거나 설명하다가 틀릴 수 있습니다. 시각은 UTC로 받으므로 답의 시각이 Studio와 다를 수 있습니다. 답을 근거로 조치하기 전에 Studio에서 확인하세요.',
+  'aiApps.access': '앱이 읽는 범위',
+  'aiApps.reads': '읽는 것',
+  'aiApps.reads.rules': '저장된 규칙과 게시된 정책. 운영자가 쓴 이름, 태그, 속성도 함께 읽습니다',
+  'aiApps.reads.traffic': '규칙 묶음별 판정과 차단 건수, 시간대별 추이',
+  'aiApps.reads.ranking': '많이 차단된 사용자. ID 대신 코드(지문)로 나옵니다',
+  'aiApps.hides': '읽지 못하는 것',
+  'aiApps.hides.callers': '서비스를 호출한 사람의 ID, 키, IP 주소',
+  'aiApps.hides.admin': '활동 기록과 키 조회 결과',
+  'aiApps.hides.menus': '조회자에게 꺼 둔 메뉴의 내용',
+  'aiApps.accessViewer': '관리자가 연결해도 앱은 조회자 권한으로 읽습니다.',
+  'aiApps.accessCompany':
+    '앱이 읽은 내용은 대개 AI 모델을 운영하는 회사로 전송됩니다. 연결하기 전에 규칙과 트래픽 집계를 보내도 되는지 확인하세요.',
+  'aiApps.accessMore': '서버가 돌려주지 않는 것',
+  'aiApps.trouble': '안 될 때',
+  'aiApps.expired': '답이 FluxGate와 상관없어 보임',
+  'aiApps.expired.claude':
+    '로그인이 만료되었을 수 있습니다. `claude mcp list`를 실행해 `Needs authentication`이 나오면 `claude mcp login fluxgate`로 다시 로그인하세요. 그런 다음 Claude Code를 다시 시작하세요.',
+  'aiApps.expired.codex':
+    '로그인이 만료되었을 수 있습니다. `codex mcp login fluxgate`로 다시 로그인한 뒤 새 대화를 시작하세요.',
+  'aiApps.expired.other':
+    '로그인이 만료되었을 수 있습니다. 기본값으로는 30분 동안 쓰지 않으면 만료됩니다. 앱에서 이 서버에 다시 로그인하세요.',
+  'aiApps.unreachable.claude': '`claude mcp list`에 `Failed to connect`가 나옴',
+  'aiApps.unreachableHelp.claude':
+    'VPN이 꺼져 있는 등의 이유로 내 컴퓨터에서 주소에 접속할 수 없습니다. 같은 줄에 `does not match expected`가 있으면 콘솔에 지정한 주소가 MCP 서버의 주소와 다른 것입니다. 관리자에게 두 주소를 비교해 달라고 하세요.',
+  'aiApps.unreachable.codex':
+    '브라우저가 열리지 않고 `fluxgate` 줄에 `Unknown`이나 `Unsupported`가 나옴',
+  'aiApps.unreachableHelp.codex':
+    '`Unknown`이면 VPN이 꺼져 있는 등의 이유로 내 컴퓨터에서 주소에 접속할 수 없습니다. `Unsupported`이면 앱이 로그인할 곳을 찾지 못한 것입니다. 관리자에게 콘솔에 지정한 주소와 MCP 서버의 주소를 비교해 달라고 하세요.',
+  'aiApps.unreachable.other': '앱이 연결하지 못함',
+  'aiApps.unreachableHelp.other':
+    'VPN이 꺼져 있는 등의 이유로 내 컴퓨터에서 주소에 접속할 수 없거나, 콘솔에 지정한 주소가 MCP 서버의 주소와 다릅니다. 관리자에게 두 주소를 비교해 달라고 하세요.',
+  'aiApps.oldApp': 'Claude Code에 `claude mcp login` 명령이 없음',
+  'aiApps.oldAppHelp':
+    '2.1.186 버전부터 있는 명령입니다. Claude Code를 업데이트하거나, Claude Code 안에서 `/mcp`를 열어 로그인하세요.',
+  'aiApps.remote': 'SSH로 접속한 컴퓨터에서 앱을 씀',
+  'aiApps.remote.claude':
+    '`claude mcp login fluxgate --no-browser`를 실행하고, 화면에 나온 주소를 내 브라우저에서 여세요. 로그인하면 페이지를 열 수 없다는 오류가 나오는데, 정상입니다. 주소창의 주소를 복사해 터미널에 붙여 넣으세요.',
+  'aiApps.remote.codex':
+    '`codex mcp add`는 그 컴퓨터의 브라우저를 기다립니다. Ctrl+C로 멈추세요. 서버는 이미 추가되어 있습니다. `codex mcp login fluxgate --no-browser`(Codex 0.156 이상)를 실행하고, 화면에 나온 주소를 내 브라우저에서 여세요. 로그인하면 페이지를 열 수 없다는 오류가 나오는데, 정상입니다. 주소창의 주소를 복사해 터미널에 붙여 넣으세요.',
+  'aiApps.plainHttp': '`Refusing to send credentials to non-https token endpoint`',
+  'aiApps.plainHttpHelp':
+    'Keycloak의 주소가 `http`로 시작합니다. Claude Code는 내 컴퓨터에 있는 Keycloak에서만 `http`를 허용합니다. 관리자가 Keycloak에 `https` 주소를 마련한 뒤, `claude mcp logout fluxgate`를 한 번 실행하고 다시 로그인하세요.',
+  'aiApps.registration': '오류에 `registration`이 나옴',
+  'aiApps.registrationHelp':
+    '앱에 클라이언트 ID를 넣지 않았습니다. `fluxgate-mcp-client`를 넣으세요. 넣는 칸이 없는 앱은 연결할 수 없습니다.',
+  'aiApps.redirect': '브라우저에 `Invalid parameter: redirect_uri`가 나옴',
+  'aiApps.redirectHelp':
+    '로그인한 뒤 `localhost`나 `127.0.0.1`로 돌아오지 않는 앱이라 연결할 수 없습니다.',
+  'aiApps.noClient': '브라우저에 `Client not found`가 나옴',
+  'aiApps.noClientHelp':
+    'Keycloak이 아직 AI 앱을 받을 준비가 되지 않았습니다. 관리자에게 MCP 서버의 Keycloak 설정 스크립트를 실행해 달라고 하세요.',
+  'aiApps.noClientHelp.other':
+    '앱에 넣은 클라이언트 ID가 `fluxgate-mcp-client`인지 확인하세요. 맞다면 Keycloak이 아직 AI 앱을 받을 준비가 되지 않은 것입니다. 관리자에게 MCP 서버의 Keycloak 설정 스크립트를 실행해 달라고 하세요.',
+  'aiApps.denied': '앱에 `access_denied`가 나옴',
+  'aiApps.deniedHelp':
+    '로그인하다가 나왔다면 접근을 묻는 화면에서 `No`를 누른 것입니다. 다시 로그인해 `Yes`를 누르세요. 답변에 나왔다면 앱에 필요한 메뉴가 조회자에게 꺼져 있거나 계정에 `user` 역할이 없습니다. 관리자에게 문의하세요.',
+  'aiApps.troubleMore': '다른 오류의 원인과 해결 방법',
+  'aiApps.remove': '연결 끊기',
+  'aiApps.removeHelp':
+    'Studio에서 로그아웃해도 앱은 계속 연결되어 있습니다. 더 쓰지 않으면 아래 명령을 차례로 실행하세요. 서버 주소가 바뀌었을 때도 똑같이 실행한 뒤 다시 연결하세요.',
+  'aiApps.removeOther':
+    'Studio에서 로그아웃해도 앱은 계속 연결되어 있습니다. 더 쓰지 않으면 앱의 설정에서 서버를 지우세요.',
+  'aiApps.notReady':
+    '아직 쓸 수 없습니다. 관리자가 MCP 서버를 준비하면 이 화면에 연결 방법이 나옵니다.',
+  'aiApps.setup': 'MCP 서버 준비',
+  'aiApps.setupHelp':
+    'AI 앱은 Studio와 함께 실행하는 MCP 서버를 거쳐 규칙과 트래픽을 읽습니다. 이 콘솔은 아직 그 서버의 주소를 모릅니다. MCP 서버를 이미 실행하고 있다면 3단계만 하면 됩니다. 이 안내는 관리자에게만 보입니다.',
+  'aiApps.setup.invalid':
+    '`STUDIO_MCP_PUBLIC_URL`의 값을 쓸 수 없습니다. 따옴표나 끝 슬래시 없이 `https://mcp.example.com/mcp` 형식으로 써야 하고, MCP 서버에 지정한 값과 같아야 합니다.',
+  'aiApps.setup.keycloak': 'Keycloak 준비',
+  'aiApps.setup.keycloakHelp':
+    '설정 스크립트를 한 번 실행하세요. Keycloak 26.2 이상이 필요하고, 사용자가 `https` 주소로 Keycloak에 접속할 수 있어야 합니다.',
+  'aiApps.setup.keycloakLink': 'Keycloak 설정 스크립트',
+  'aiApps.setup.server': 'MCP 서버 실행',
+  'aiApps.setup.serverHelp': '서버를 실행하고, 사용자의 컴퓨터에서 열리는 HTTPS 주소를 마련하세요.',
+  'aiApps.setup.serverLink': '운영 중인 환경에 추가하는 순서',
+  'aiApps.setup.console': '콘솔에 주소 지정',
+  'aiApps.setup.consoleHelp':
+    '이 콘솔(Studio UI)의 환경 변수에 MCP 서버와 같은 주소를 넣고 UI를 다시 시작하세요. 컨테이너는 `docker compose up -d`처럼 새로 만들어야 새 값을 받습니다. 그런 다음 이 화면을 새로고침하면 연결 명령이 나오고, 모든 사용자의 메뉴에 이 화면이 나타납니다.',
+  'aiApps.setup.tryLink': '내 컴퓨터에서 먼저 써 보기',
 };
 
 export const messages: Record<Locale, Record<MessageKey, string>> = { en, ko };

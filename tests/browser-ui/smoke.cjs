@@ -11,6 +11,7 @@ const playwrightVersion = require(process.env.PLAYWRIGHT_MODULE + '/package.json
 const origin = 'http://127.0.0.1:3173';
 const output = process.env.VISUAL_OUTPUT || 'visual-results';
 const secret = randomBytes(32).toString('hex');
+const mcpAddress = 'https://mcp.example.com/mcp';
 const results = [];
 const failures = [];
 const browserDiagnostics = [];
@@ -129,7 +130,7 @@ async function capture(page, name) {
 async function scenario(name, run) {console.log('Scenario:',name);try {await run();} catch(error) {failures.push({name,error:error.stack});console.error(name,error.message);}}
 (async()=>{
   await mkdir(output,{recursive:true});
-  server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3173'],{env:{...process.env,NEXTAUTH_URL:origin,NEXTAUTH_SECRET:secret,ADMIN_API_URL:'http://127.0.0.1:9',NEXT_PUBLIC_API_URL:'http://127.0.0.1:9',KEYCLOAK_ISSUER:'http://127.0.0.1:9/qa',KEYCLOAK_CLIENT_ID:'qa-only',KEYCLOAK_CLIENT_SECRET:'qa-only'},stdio:['ignore','inherit','inherit']});
+  server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3173'],{env:{...process.env,NEXTAUTH_URL:origin,NEXTAUTH_SECRET:secret,ADMIN_API_URL:'http://127.0.0.1:9',NEXT_PUBLIC_API_URL:'http://127.0.0.1:9',KEYCLOAK_ISSUER:'http://127.0.0.1:9/qa',KEYCLOAK_CLIENT_ID:'qa-only',KEYCLOAK_CLIENT_SECRET:'qa-only',STUDIO_MCP_PUBLIC_URL:mcpAddress},stdio:['ignore','inherit','inherit']});
   let ready=false;for(let i=0;i<60;i++){try{const r=await fetch(origin+'/login');if(r.ok){ready=true;break;}}catch{}await delay(500);}
   assert.ok(ready,'Local Next server did not start');
   browser=await chromium.launch();
@@ -139,7 +140,7 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       const fixtureContext=await contextFor(width,locale,theme);
       try{
         const page=await fixtureContext.context.newPage();const errors=[];page.on('pageerror',e=>errors.push({url:page.url(),message:e.message}));
-        for(const screen of ['overview','rules','keys','audit','events']){
+        for(const screen of ['overview','rules','keys','audit','events','ai-apps']){
           await page.goto(origin+'/'+screen+'?refresh=off',{waitUntil:'networkidle'});
           assert.ok(!page.url().includes('/login'),'Unexpected login redirect');
           await page.screenshot({path: output+'/'+name+'-'+screen+'-before-check.png',fullPage:true});
@@ -794,6 +795,52 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       assert.equal(sent.at(-1), '/');
       assert.deepEqual(f.unexpected, []);
     } finally { await f.context.close(); }
+  });
+  await scenario('ai-apps-guide', async () => {
+    const steps = {
+      claude: ['claude mcp add --transport http --scope user --client-id fluxgate-mcp-client fluxgate ' + mcpAddress, 'claude mcp login fluxgate', 'claude mcp list'],
+      codex: ['codex mcp add fluxgate --url ' + mcpAddress + ' --oauth-client-id fluxgate-mcp-client', 'codex mcp list'],
+    };
+    for (const width of [390, 1280]) {
+      const phone = width === 390;
+      const f = await contextFor(width, 'en', phone ? 'light' : 'dark', !phone);
+      try {
+        await f.context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
+        // A console on plain http cannot write to the clipboard this way. The page has to copy without it.
+        if (phone) await f.context.addInitScript(() => { if (navigator.clipboard) navigator.clipboard.writeText = undefined; });
+        const page = await f.context.newPage();
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.goto(origin + (phone ? '/rules' : '/overview') + '?refresh=off', {waitUntil:'networkidle'});
+        const link = page.locator('nav a[href="/ai-apps"]');
+        assert.equal(await link.isVisible(), !phone);
+        if (phone) {
+          await page.getByRole('button', {name:/^Account/}).click();
+          const menu = await page.getByRole('menu').boundingBox();
+          assert.ok(menu.x >= 0 && menu.x + menu.width <= width, 'the account menu leaves the window');
+          await page.getByRole('menuitem', {name:'AI apps (MCP)', exact:true}).click();
+        } else await link.click();
+        await page.waitForURL(origin + '/ai-apps');
+        assert.equal(await page.locator('#main h1').count(), 1);
+
+        const connect = page.locator('[data-panel]').filter({has: page.getByRole('heading', {name:'Connect', exact:true})});
+        for (const [app, name] of [['claude', 'Claude Code'], ['codex', 'Codex']]) {
+          await page.getByRole('radio', {name, exact:true}).click();
+          await connect.getByText(steps[app][0], {exact:true}).waitFor();
+          assert.deepEqual(await connect.locator('code[id]').allTextContents(), steps[app]);
+          assert.equal(await connect.getByRole('button', {name:'Copied', exact:true}).count(), 0);
+          await connect.getByRole('button', {name:'Copy', exact:true}).first().click();
+          await connect.getByRole('button', {name:'Copied', exact:true}).waitFor();
+          assert.equal(await page.evaluate(() => navigator.clipboard.readText()), steps[app][0]);
+          await capture(page, 'ai-apps-' + app + '-' + width);
+        }
+        await page.getByRole('radio', {name:'Other', exact:true}).click();
+        for (const value of [mcpAddress, 'fluxgate-mcp-client', 'studio.read']) await connect.getByText(value, {exact:true}).waitFor();
+        await capture(page, 'ai-apps-other-' + width);
+        assert.deepEqual(errors, []);
+        assert.deepEqual(f.unexpected, []);
+      } finally { await f.context.close(); }
+    }
   });
   await scenario('viewer-navigation',async()=>{
     const f=await contextFor(390,'en','dark',false);

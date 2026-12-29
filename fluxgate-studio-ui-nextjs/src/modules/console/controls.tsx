@@ -207,6 +207,61 @@ export function Badge({
   );
 }
 
+export interface SegmentedOption<T extends string> {
+  value: T;
+  label: string;
+  lang?: string;
+}
+
+/** Radio group drawn as a segmented control, with arrow key movement between options. */
+export function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: SegmentedOption<T>[];
+  onChange: (value: T) => void;
+}) {
+  const move = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (index + step + options.length) % options.length;
+    onChange(options[next].value);
+    const buttons = event.currentTarget.parentElement?.querySelectorAll('button');
+    buttons?.[next]?.focus();
+  };
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="border-line-strong bg-panel2 inline-flex h-9 items-center rounded-md border p-0.5"
+    >
+      {options.map((option, index) => {
+        const checked = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            tabIndex={checked ? 0 : -1}
+            lang={option.lang}
+            onClick={() => onChange(option.value)}
+            onKeyDown={(event) => move(event, index)}
+            className={`h-full min-w-20 rounded px-3 text-[13px] transition-colors ${checked ? 'bg-primary font-medium text-white' : 'text-fg2 hover:bg-line hover:text-fg'}`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Keeps a popover open until the person clicks outside it or presses Escape. */
 export function usePopover() {
   const [open, setOpen] = useState(false);

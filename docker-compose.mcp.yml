@@ -63,6 +63,8 @@ services:
     environment:
       NEXTAUTH_URL: http://studio.localhost:3000
       KEYCLOAK_ISSUER: http://keycloak.localhost:8080/realms/fluxgate
+      # The console puts this address into the commands that connect an AI app.
+      STUDIO_MCP_PUBLIC_URL: ${STUDIO_MCP_PUBLIC_URL:-http://localhost:8091/mcp}
 
   studio-mcp:
     build:

@@ -102,6 +102,7 @@ The second file changes the stock stack in four places:
   there before an update to this version, open it once in the same browser before you connect an app. Only that removes
   the old cookie.
 - The Admin API checks the audience of a token and accepts only tokens that are meant for it.
+- The console knows the address of this server, so its page **AI apps (MCP)** shows the commands that connect an app.
 
 Name both files as well when you stop the stack or start it again. With the stock file alone, `down` leaves the MCP server
 running, and `up` replaces the running Keycloak with the one of the stock stack. The sign in from an app then ends at
@@ -114,6 +115,9 @@ docker compose -f docker-compose.yml -f docker-compose.mcp.yml down
 After that, `docker compose up` with the stock file alone brings the stock stack back.
 
 ## Connect an AI app
+
+When the Studio UI has `STUDIO_MCP_PUBLIC_URL`, a console newer than 0.7.0 shows these steps too, on the page
+**AI apps (MCP)**. The commands there already hold the address of your installation.
 
 Run the commands for your app. It opens Keycloak in your browser. Sign in with your Studio account. If you are signed in
 to Studio in that browser already, no form appears and the app gets that account. Answer `Yes` when Keycloak asks whether
@@ -132,6 +136,8 @@ claude mcp add --transport http --scope user --client-id fluxgate-mcp-client flu
 ```bash
 claude mcp login fluxgate
 ```
+
+If Claude Code is open, restart it, so that it finds the new server.
 
 Codex CLI signs you in while it adds the server:
 
@@ -230,6 +236,9 @@ You need Keycloak 26.2 or newer, Studio 0.6.1 or newer and a reverse proxy that 
 6. **Ask a question.** The answers so far come from this server alone. [Connect an app](#connect-an-ai-app) with your
    public address and ask "Which rule sets rejected the most requests in the last hour?". This needs Keycloak and the
    Admin API as well. When it fails, see [Operate the MCP server](../docs/operations/studio-mcp.md).
+7. **Give the console the address.** This needs a Studio UI newer than 0.7.0. Set `STUDIO_MCP_PUBLIC_URL` to the same
+   address for the Studio UI and start it again. A container has to be created anew for that, for example with
+   `docker compose up -d`. The page **AI apps (MCP)** then shows everybody the commands that connect an app.
 
 The address in `KEYCLOAK_ISSUER_URI` has to begin with `https`, because AI apps sign in there and Claude Code refuses
 plain `http`. The Admin API and the Studio UI need the same address, in `KEYCLOAK_ISSUER_URI` and in `KEYCLOAK_ISSUER`.

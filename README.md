@@ -43,7 +43,7 @@ This repository owns `fluxgate-studio-admin-api`, `fluxgate-studio-ui-nextjs` an
 - **Dark by default**, light and system themes, English and Korean
 - **Settings**: every user picks the language (English or Korean) and the theme. Admins replace the top left icon and the favicon, which apply to every user and the sign in page as soon as they are saved, and are recorded in the audit log.
 - **Rule simulation**: dry-run a burst against a rule's bands
-- **AI apps** (optional): apps such as Claude Code and Codex read rules, published policies and traffic counts through a read-only [MCP server](fluxgate-studio-mcp/README.md). People sign in with their Studio account.
+- **AI apps** (optional): apps such as Claude Code and Codex read rules, published policies and traffic counts through a read-only [MCP server](fluxgate-studio-mcp/README.md). People sign in with their Studio account. The console page **AI apps (MCP)** shows how to connect.
 
 ## Tech Stack
 
@@ -125,6 +125,8 @@ line in your hosts file needs two more names, `127.0.0.1 keycloak keycloak.local
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
 ```
 
+The console page **AI apps (MCP)** then shows the commands that connect Claude Code or Codex to this stack.
+
 Stop it with both files as well. With the stock file alone the MCP server keeps running:
 
 ```bash
@@ -186,6 +188,10 @@ NEXTAUTH_SECRET=your-secret-key
 KEYCLOAK_CLIENT_ID=fluxgate-studio
 KEYCLOAK_CLIENT_SECRET=fluxgate-studio-secret
 KEYCLOAK_ISSUER=http://keycloak:8080/realms/fluxgate
+
+# Optional address of the MCP server, the same value as in the MCP server. The console page
+# for AI apps puts it into the commands that connect an app.
+STUDIO_MCP_PUBLIC_URL=
 
 # Console language before the operator picks one (en or ko). Default en.
 NEXT_PUBLIC_DEFAULT_LOCALE=en
@@ -373,7 +379,7 @@ outside a laptop.
 | 9 | Actuator: only `health,info,metrics` exposed and `management.endpoint.health.show-details=when_authorized` (health details name the internal Redis/Mongo hosts). | `application-prod.yml` |
 | 10 | UI security headers served on every response: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Check them with `curl -I` against the deployed UI, because a reverse proxy can strip or override them. | `fluxgate-studio-ui-nextjs/next.config.ts` |
 | 11 | BFF proxy allow-list unchanged, or extended by the rules below. | `fluxgate-studio-ui-nextjs/src/app/api/proxy/[...path]/route.ts` |
-| 12 | Only with the MCP server: HTTPS in front of it, row 2 in force, and a secret of your own in `STUDIO_MCP_CLIENT_SECRET`. The steps are in [its README](fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation). | MCP server environment, Keycloak |
+| 12 | Only with the MCP server: HTTPS in front of it, row 2 in force, and a secret of your own in `STUDIO_MCP_CLIENT_SECRET`. Give the UI the `STUDIO_MCP_PUBLIC_URL` of the MCP server too, so that the console can show how to connect. The steps are in [its README](fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation). | MCP server environment, UI environment, Keycloak |
 
 ### Extending the BFF proxy allow-list
 

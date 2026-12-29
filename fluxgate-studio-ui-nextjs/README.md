@@ -62,6 +62,9 @@ KEYCLOAK_ISSUER=http://keycloak:8080/realms/fluxgate
 # Optional: console language before the operator picks one (en or ko), and a link on the overview
 NEXT_PUBLIC_DEFAULT_LOCALE=en
 NEXT_PUBLIC_EXTERNAL_DASHBOARD_URL=
+# Optional address of the MCP server, the same value as in the MCP server. The console page for AI apps
+# shows how to connect one with it. Read when the UI starts, so a built UI needs no new build.
+STUDIO_MCP_PUBLIC_URL=
 ```
 
 Use Node 22. For the root Compose fixture, map `keycloak` to `127.0.0.1` on the host as

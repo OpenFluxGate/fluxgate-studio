@@ -3,7 +3,8 @@
 [English](studio-mcp.md)
 
 서버를 운영하는 사람을 위한 문서입니다. 설치와 앱 연결 방법은
-[README](../../fluxgate-studio-mcp/README.ko.md)에 있습니다.
+[README](../../fluxgate-studio-mcp/README.ko.md)에 있습니다. 앱을 쓰는 사람을 위한 짧은 안내는 콘솔의
+**AI 앱 연결 (MCP)** 화면에 있습니다.
 
 - [앱이 연결되지 않을 때](#앱이-연결되지-않을-때)
 - [도구가 오류로 답할 때](#도구가-오류로-답할-때)
@@ -53,10 +54,13 @@
 | 보이는 것 | 원인 | 조치 |
 |-----------|------|------|
 | 앱에 `Refusing to send credentials to non-https token endpoint` | Keycloak의 주소가 `http`로 시작합니다. Claude Code는 `localhost`, `.localhost`로 끝나는 이름, `127.0.0.1`, `::1`에서만 `http`를 허용합니다 | Keycloak에 `https` 주소를 마련합니다. 순서는 표 아래에 있습니다 |
-| 앱에 `Protected resource ... does not match expected ...` | 앱에 넣은 주소가 `STUDIO_MCP_PUBLIC_URL`과 다릅니다. `localhost`와 `127.0.0.1`도 서로 다른 주소입니다 | 앱에서 서버를 빼고 `STUDIO_MCP_PUBLIC_URL`에 지정한 주소로 다시 추가합니다 |
+| Claude Code에 `Protected resource ... does not match expected ...`. Codex는 로그인 없이 서버만 추가하고 `codex mcp list`에 `Unsupported`가 나옴 | 앱에 넣은 주소가 `STUDIO_MCP_PUBLIC_URL`과 다릅니다. `localhost`와 `127.0.0.1`도 서로 다른 주소입니다 | 앱에서 서버를 빼고 `STUDIO_MCP_PUBLIC_URL`에 지정한 주소로 다시 추가합니다. 콘솔에서 복사한 명령이라면 먼저 Studio UI의 `STUDIO_MCP_PUBLIC_URL`을 고칩니다 |
+| Claude Code에 `JSON Parse error: Unrecognized token '<'`가 나오거나 `codex mcp list`에 `Unsupported`가 나옴 | 로그인할 곳을 알려 주는 문서의 주소에서 웹 페이지가 응답합니다. 이 서버와 Studio 콘솔이 같은 호스트 이름을 쓰는데 프록시가 `/mcp`만 전달할 때 그렇습니다 | 프록시가 `/.well-known/oauth-protected-resource`도 이 서버로 전달하게 합니다 |
+| Claude Code에 `ECONNREFUSED`나 `ENOTFOUND`와 함께 `Failed to connect`가 나오거나 `codex mcp list`에 `Unknown`이 나옴 | 사용자의 컴퓨터에서 이 서버에 접속할 수 없습니다 | 주소, VPN, 방화벽을 확인합니다 |
+| 로그인하다가 `access_denied` | Keycloak이 접근을 허용할지 물었을 때 사용자가 `No`를 눌렀습니다 | 다시 로그인해 `Yes`를 누릅니다 |
 | 앱에 `Dynamic Client Registration rejected`나 `Dynamic registration failed` | 앱에 클라이언트 ID를 넣지 않았습니다 | 앱에서 서버를 빼고 클라이언트 ID를 넣어 다시 추가합니다. 명령은 [README](../../fluxgate-studio-mcp/README.ko.md#ai-앱-연결)에 있습니다 |
 | Keycloak 화면에 `Client not found` | realm에 클라이언트 `fluxgate-mcp-client`가 없습니다 | [Keycloak 설정 스크립트](../../docker/keycloak-mcp-setup/README.ko.md)를 실행합니다. 로컬 Compose 스택이면 두 파일을 모두 지정해 다시 시작합니다 |
-| 브라우저에 이 서버의 `/authorize`가 열림 | 로그인할 곳을 알려 주는 문서를 앱이 읽지 못했거나, 앱에 넣은 주소가 `STUDIO_MCP_PUBLIC_URL`과 다릅니다 | 401 응답의 `resource_metadata`에 적힌 주소를 엽니다. 열리지 않으면 프록시에서 그 주소를 전달하는 규칙을 고칩니다. 열리면 앱에 넣은 주소를 고칩니다 |
+| 브라우저에 이 서버의 `/authorize`가 열림 | 로그인할 곳을 알려 주는 문서를 앱이 읽지 못했거나, 앱에 넣은 주소가 `STUDIO_MCP_PUBLIC_URL`과 다릅니다 | 401 응답의 `resource_metadata`에 적힌 주소를 엽니다. 열리지 않으면 프록시에서 그 주소를 전달하는 규칙을 고칩니다. 열리면 앱에 넣은 주소를 고칩니다. 콘솔에서 복사한 명령이라면 Studio UI의 값도 고칩니다 |
 | 브라우저에 Keycloak의 `/authorize`가 열리거나, 앱에 `none published usable metadata`가 나옴 | `KEYCLOAK_ISSUER_URI`의 realm이 틀렸거나 빠졌습니다 | 값을 고칩니다 |
 | 브라우저에 열리지 않는 주소가 나오거나, 앱이 어떤 주소에 접속할 수 없다고 함 | 사용자의 컴퓨터에서 Keycloak의 주소에 접속할 수 없습니다. `KEYCLOAK_ISSUER_URI`에 지정한 주소이고, Keycloak에 `KC_HOSTNAME`을 지정했다면 그 주소입니다 | 사용자의 컴퓨터에서 열리는 주소로 바꿉니다 |
 

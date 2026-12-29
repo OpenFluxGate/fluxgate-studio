@@ -4,13 +4,15 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 
-import { ChevronDown, LogOut, Settings } from 'lucide-react';
+import { ChevronDown, LogOut, Plug, Settings } from 'lucide-react';
 
 import { type Locale, type MessageKey } from '@/lib/i18n';
+import { AI_APPS_PATH } from '@/lib/mcpGuide';
 import { type ColorMode, useTheme } from '@/modules/admin';
 
 import { MenuDivider, MenuItem, MenuLabel, MenuList, usePopover } from './controls';
 import { useI18n } from './I18nProvider';
+import { useAiAppsLink } from './mcpAddress';
 import { useMe } from './MeProvider';
 
 const LOCALES: { value: Locale; label: string }[] = [
@@ -28,13 +30,18 @@ export function UserMenu() {
   const { t, locale, setLocale } = useI18n();
   const { mode, setMode } = useTheme();
   const { me, menus } = useMe();
+  const guideLinked = useAiAppsLink();
   const router = useRouter();
   const { open: menuOpen, setOpen: setMenuOpen, rootRef, triggerRef } = usePopover();
   const name = me ? me.name || me.username : '…';
   const role = me ? t(me.canWrite ? 'role.admin' : 'role.viewer') : '';
+  const go = (path: string) => {
+    setMenuOpen(false);
+    router.push(path);
+  };
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative max-md:ml-auto">
       <button
         ref={triggerRef}
         type="button"
@@ -81,19 +88,16 @@ export function UserMenu() {
               {t(`mode.${option}` as MessageKey)}
             </MenuItem>
           ))}
+          {(menus.includes('settings') || guideLinked) && <MenuDivider />}
           {menus.includes('settings') && (
-            <>
-              <MenuDivider />
-              <MenuItem
-                icon={Settings}
-                onSelect={() => {
-                  setMenuOpen(false);
-                  router.push('/settings');
-                }}
-              >
-                {t('nav.settings')}
-              </MenuItem>
-            </>
+            <MenuItem icon={Settings} onSelect={() => go('/settings')}>
+              {t('nav.settings')}
+            </MenuItem>
+          )}
+          {guideLinked && (
+            <MenuItem icon={Plug} onSelect={() => go(AI_APPS_PATH)}>
+              {t('nav.aiApps')}
+            </MenuItem>
           )}
           <MenuDivider />
           <MenuItem icon={LogOut} onSelect={() => signOut({ callbackUrl: '/login' })}>

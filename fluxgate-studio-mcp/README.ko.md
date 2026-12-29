@@ -98,6 +98,7 @@ Studio가 평소처럼 시작되고 `http://localhost:8091/mcp`에 MCP 서버가
   전달되지 않습니다. 예전 주소 `http://localhost:3000`을 열면 새 주소로 이동합니다. 이 버전으로 바꾸기 전에 예전 주소에서
   로그인했다면, 앱을 연결하기 전에 같은 브라우저에서 예전 주소를 한 번 엽니다. 그래야 예전 로그인 쿠키가 지워집니다.
 - Admin API는 토큰의 audience를 검사해 자신을 위해 발급된 토큰만 받습니다.
+- 콘솔이 이 서버의 주소를 알게 되어, **AI 앱 연결 (MCP)** 화면에 앱을 연결하는 명령이 나옵니다.
 
 스택을 멈추거나 다시 시작할 때도 두 파일을 모두 지정합니다. 기본 파일만 지정하면 `down`은 MCP 서버를 멈추지 않고, `up`은
 실행 중인 Keycloak을 기본 스택의 것으로 바꿉니다. 그러면 앱에서 로그인할 때 `Client not found`가 나옵니다. 스택은 이렇게
@@ -110,6 +111,9 @@ docker compose -f docker-compose.yml -f docker-compose.mcp.yml down
 그다음 기본 파일만으로 `docker compose up`을 실행하면 원래 스택으로 돌아갑니다.
 
 ## AI 앱 연결
+
+Studio UI에 `STUDIO_MCP_PUBLIC_URL`을 지정하면, 0.7.0보다 새로운 콘솔의 **AI 앱 연결 (MCP)** 화면에도 이 순서가
+나옵니다. 그 화면의 명령에는 실제 주소가 들어 있습니다.
 
 앱에 맞는 명령을 실행하면 브라우저에 Keycloak이 열립니다. Studio 계정으로 로그인합니다. 그 브라우저에서 이미 Studio에
 로그인했다면 로그인 화면 없이 그 계정으로 이어집니다. 앱이 규칙, 게시된 정책, 트래픽 통계를 읽도록 허용할지 Keycloak이
@@ -127,6 +131,8 @@ claude mcp add --transport http --scope user --client-id fluxgate-mcp-client flu
 ```bash
 claude mcp login fluxgate
 ```
+
+Claude Code가 열려 있다면 다시 시작합니다. 그래야 새 서버를 찾습니다.
 
 Codex CLI는 서버를 추가하면서 바로 로그인합니다.
 
@@ -218,6 +224,9 @@ Keycloak 26.2 이상, Studio 0.6.1 이상, HTTPS를 제공하는 리버스 프�
 6. **질문해 보기.** 여기까지는 이 서버만 동작해도 나오는 응답입니다. 공개 주소로 [앱을 연결](#ai-앱-연결)하고 "지난 1시간
    동안 요청을 가장 많이 막은 규칙 묶음은?"이라고 물어봅니다. 이때는 Keycloak과 Admin API도 동작해야 합니다. 실패하면
    [MCP 서버 운영](../docs/operations/studio-mcp.ko.md)을 봅니다.
+7. **콘솔에 주소 지정.** 0.7.0보다 새로운 Studio UI가 필요합니다. Studio UI에도 `STUDIO_MCP_PUBLIC_URL`로 같은 주소를
+   지정하고 UI를 다시 시작합니다. 컨테이너라면 `docker compose up -d`처럼 새로 만들어야 새 값을 받습니다. 그러면 모든
+   사용자가 콘솔의 **AI 앱 연결 (MCP)** 화면에서 연결 명령을 볼 수 있습니다.
 
 `KEYCLOAK_ISSUER_URI`에는 `https`로 시작하는 주소를 지정합니다. AI 앱이 이 주소에서 로그인하는데 Claude Code는 `http`를
 거절합니다. Admin API의 `KEYCLOAK_ISSUER_URI`와 Studio UI의 `KEYCLOAK_ISSUER`에도 같은 주소를 지정합니다.

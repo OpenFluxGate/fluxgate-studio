@@ -13,16 +13,19 @@ import {
   Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
+  Plug,
   Settings,
 } from 'lucide-react';
 
 import { ApiError, AUDIT_FAILED_EVENT } from '@/lib/api';
+import { AI_APPS_PATH } from '@/lib/mcpGuide';
 import { MENU_IDS, type MenuId } from '@/lib/menuPolicy';
 
 import { BrandMark } from './branding';
 import { BUTTON, Tooltip } from './controls';
 import { useI18n } from './I18nProvider';
 import { KioskContext } from './kiosk';
+import { useAiAppsLink } from './mcpAddress';
 import { useMe } from './MeProvider';
 import { usePersistentFlag } from './persistentFlag';
 import { errorText, Forbidden, Notice, PageHeader } from './ui';
@@ -36,6 +39,41 @@ const NAV_ICONS: Record<MenuId, typeof Gauge> = {
   settings: Settings,
 };
 
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+  expanded,
+  className = '',
+}: {
+  href: string;
+  label: string;
+  icon: typeof Gauge;
+  active: boolean;
+  expanded: boolean;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      aria-current={active ? 'page' : undefined}
+      className={`group relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md px-0.5 text-center text-[10px] leading-tight transition-colors md:min-h-10 md:flex-none md:flex-row md:justify-start md:gap-2.5 md:px-2.5 md:text-left md:text-[13px] ${active ? 'bg-select text-s1-text font-semibold' : 'text-fg2 hover:bg-panel2 hover:text-fg'} ${className}`}
+    >
+      {active && (
+        <span
+          aria-hidden
+          className="bg-s1 absolute inset-x-3 top-0 h-0.5 rounded md:inset-x-auto md:top-2 md:bottom-2 md:left-0 md:h-auto md:w-0.5"
+        />
+      )}
+      <Icon size={17} aria-hidden className="shrink-0" />
+      <span className={expanded ? 'md:truncate' : 'md:hidden'}>{label}</span>
+      {!expanded && <Tooltip text={label} align="start" />}
+    </Link>
+  );
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -43,6 +81,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
   const { me, menus, loading, error, retry } = useMe();
   const currentMenu = MENU_IDS.find((menu) => pathname === `/${menu}`);
+  // The guide shows no Studio data, so everybody with a Studio role may open it.
+  const guide = pathname === AI_APPS_PATH;
+  const guideLinked = useAiAppsLink();
+  const permitted = guide ? Boolean(me) : currentMenu && menus.includes(currentMenu);
   const forbidden = error instanceof ApiError && error.status === 403;
   const policyUnavailable =
     me?.menuPolicyUnavailable || (error instanceof ApiError && error.status === 503);
@@ -95,7 +137,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {!kiosk && (
           <aside
             aria-label="FluxGate"
-            className={`border-line bg-panel z-40 flex w-full shrink-0 flex-col border-t px-1 pt-1 pb-[max(.25rem,env(safe-area-inset-bottom))] md:h-full md:w-14 md:border-t-0 md:border-r md:p-2 ${expanded ? 'md:w-52' : 'md:w-14'}`}
+            className={`border-line bg-panel z-40 flex w-full shrink-0 flex-col border-t px-1 pt-1 pb-[max(.25rem,env(safe-area-inset-bottom))] md:h-full md:w-14 md:overflow-y-auto md:border-t-0 md:border-r md:p-2 ${expanded ? 'md:w-52' : 'md:w-14'}`}
           >
             <div className="border-line mb-5 hidden min-h-12 items-center gap-2.5 border-b px-2 pb-2 md:flex">
               <BrandMark size={24} />
@@ -109,31 +151,26 @@ export function Shell({ children }: { children: React.ReactNode }) {
               className="flex items-stretch gap-0.5 md:flex-col md:gap-1"
               aria-label={t('nav.main')}
             >
-              {menus.map((menu) => {
-                const active = currentMenu === menu;
-                const Icon = NAV_ICONS[menu];
-                const label = t(`nav.${menu}`);
-                const href = `/${menu}`;
-                return (
-                  <Link
-                    key={menu}
-                    href={href}
-                    aria-label={label}
-                    aria-current={active ? 'page' : undefined}
-                    className={`group relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md px-0.5 text-center text-[10px] leading-tight transition-colors md:min-h-10 md:flex-none md:flex-row md:justify-start md:gap-2.5 md:px-2.5 md:text-left md:text-[13px] ${active ? 'bg-select text-s1-text font-semibold' : 'text-fg2 hover:bg-panel2 hover:text-fg'}`}
-                  >
-                    {active && (
-                      <span
-                        aria-hidden
-                        className="bg-s1 absolute inset-x-3 top-0 h-0.5 rounded md:inset-x-auto md:top-2 md:bottom-2 md:left-0 md:h-auto md:w-0.5"
-                      />
-                    )}
-                    <Icon size={17} aria-hidden className="shrink-0" />
-                    <span className={expanded ? 'md:truncate' : 'md:hidden'}>{label}</span>
-                    {!expanded && <Tooltip text={label} align="start" />}
-                  </Link>
-                );
-              })}
+              {menus.map((menu) => (
+                <NavLink
+                  key={menu}
+                  href={`/${menu}`}
+                  label={t(`nav.${menu}`)}
+                  icon={NAV_ICONS[menu]}
+                  active={currentMenu === menu}
+                  expanded={expanded}
+                />
+              ))}
+              {guideLinked && (
+                <NavLink
+                  href={AI_APPS_PATH}
+                  label={t('nav.aiApps')}
+                  icon={Plug}
+                  active={guide}
+                  expanded={expanded}
+                  className="max-md:hidden"
+                />
+              )}
             </nav>
             <button
               type="button"
@@ -157,7 +194,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <main
           id="main"
           tabIndex={-1}
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-6 outline-none"
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-6 outline-none md:scroll-pt-16"
         >
           {kiosk && (
             <button
@@ -189,7 +226,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <p role="status" className="text-muted py-4 text-sm">
                 {t('common.loading')}
               </p>
-            ) : currentMenu && menus.includes(currentMenu) ? (
+            ) : permitted ? (
               children
             ) : (
               <>

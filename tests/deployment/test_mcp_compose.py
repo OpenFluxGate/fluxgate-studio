@@ -36,6 +36,10 @@ class McpComposeContracts(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(self.environment("keycloak-mcp-setup")[name], self.environment("studio-mcp")[name])
 
+    def test_the_console_shows_the_address_of_the_server(self):
+        name = "STUDIO_MCP_PUBLIC_URL"
+        self.assertEqual(self.environment("ui")[name], self.environment("studio-mcp")[name])
+
     def test_the_setup_runs_the_image_of_keycloak(self):
         self.assertEqual(self.services["keycloak-mcp-setup"]["image"], self.services["keycloak"]["image"])
 

@@ -27,6 +27,12 @@ describe('translate', () => {
     }
   });
 
+  it('closes every backtick that marks a part of a text as code', () => {
+    for (const text of [...Object.values(en), ...Object.values(ko)]) {
+      expect(text.split('`').length % 2, text).toBe(1);
+    }
+  });
+
   it('has a Korean entry for every English key', () => {
     expect(Object.keys(ko).sort()).toEqual(Object.keys(en).sort());
   });
