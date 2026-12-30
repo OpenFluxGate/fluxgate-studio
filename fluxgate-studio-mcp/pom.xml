@@ -28,6 +28,8 @@
         <maven.compiler.target>${java.version}</maven.compiler.target>
 
         <spring-ai.version>2.1.1</spring-ai.version>
+        <!-- Newer than the one of Spring Boot, for its security fixes -->
+        <jackson-bom.version>3.1.10</jackson-bom.version>
 
         <!-- Plugin versions aligned with the Admin API module -->
         <jacoco.version>0.8.12</jacoco.version>

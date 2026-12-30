@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "lucide-react": "^0.556.0",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "next-auth": "^4.24.15",
     "react": "19.2.0",
     "react-dom": "19.2.0",
@@ -40,7 +40,7 @@
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     }
   }
 }

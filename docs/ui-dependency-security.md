@@ -1,5 +1,9 @@
 # UI dependency security triage (2026-11-17)
 
+State on 2026-12-31: the picomatch advisory below was withdrawn on 2026-11-18, the override holds
+minimatch 11.0.25, Next.js is at 16.5.3, and the full npm audit reports nothing. The rest of this page
+describes 2026-11-17.
+
 Baseline: Studio PR #8, `5a85952b48c1f3a3dc5e165d86cdfe98ef18dd29`.
 The full npm audit reported 18 affected dependency entries (12 high, 6 moderate),
 including transitive parents, arising from three advisories. This change does not

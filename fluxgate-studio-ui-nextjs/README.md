@@ -91,16 +91,15 @@ The credentials above are public local fixtures. Production requires private cre
 
 ## Known gaps
 
-- On 2026-10-12, `npm audit --omit=dev` reported zero production advisories after the Next 16.3.8
-  and source-map-js 1.2.2 patches. The full audit still reports the development-only `braces` stack
-  exhaustion advisory through the ESLint glob chain (five affected package entries, one root
-  advisory). The registry's latest braces version is still 3.0.3. Audit remains advisory in CI;
-  do not apply `npm audit fix --force`'s incompatible Next ESLint downgrade. Recheck before release.
+- On 2026-12-31 `npm audit` reported nothing for the locked versions, with Next.js 16.5.3. That alone
+  proves little. On the same day it reported nothing for 16.4.6 either, although Next.js had published
+  eight advisories for it on 2026-12-15. Read the security pages of Next.js and NextAuth before a
+  release too. Audit remains advisory in CI. Do not apply the incompatible downgrades of
+  `npm audit fix --force`.
 - **Multi-environment (dev/stage/prod) switching is not supported.** The unused `EnvSwitcher`
   component was removed instead of being left as decorative UI. Reintroducing it needs a backend
   concept first: an `environment` field on the rule DTOs plus per-environment MongoDB collections or
   namespaces.
-- **No i18n.** All copy is hardcoded English; `next-intl` would be the natural addition.
 - `middleware.ts` still uses the file convention that Next 16.3 deprecates in favour of `proxy.ts`.
   It is kept because `next-auth` v4's `withAuth` targets `middleware.ts`; migrate together with the
   NextAuth upgrade.
