@@ -585,7 +585,7 @@ class RuleServiceTest {
           .thenReturn(true);
 
       // when
-      RuleResponse result = ruleService.toggleRule("test-rule");
+      RuleResponse result = ruleService.toggleRule("test-rule", null);
 
       // then
       assertThat(result.enabled()).isFalse();
@@ -603,7 +603,7 @@ class RuleServiceTest {
           .thenReturn(true);
 
       // when
-      RuleResponse result = ruleService.toggleRule("test-rule");
+      RuleResponse result = ruleService.toggleRule("test-rule", null);
 
       // then
       assertThat(result.enabled()).isTrue();
@@ -620,7 +620,7 @@ class RuleServiceTest {
           .thenReturn(true);
 
       // when
-      RuleResponse result = ruleService.toggleRule("legacy-rule");
+      RuleResponse result = ruleService.toggleRule("legacy-rule", null);
 
       // then
       assertThat(result.version()).isEqualTo(1L);
@@ -633,8 +633,27 @@ class RuleServiceTest {
       when(studioRuleRepository.findById("non-existent")).thenReturn(Optional.empty());
 
       // when/then
-      assertThatThrownBy(() -> ruleService.toggleRule("non-existent"))
+      assertThatThrownBy(() -> ruleService.toggleRule("non-existent", null))
           .isInstanceOf(RuleNotFoundException.class);
+      verify(studioRuleRepository, never()).replaceIfVersionMatches(any(), anyLong());
+    }
+
+    @Test
+    @DisplayName("should not switch a rule back on that somebody else switched off meanwhile")
+    void shouldRefuseToToggleARuleThatChangedSinceItWasSeen() {
+      // given
+      when(studioRuleRepository.findById("test-rule"))
+          .thenReturn(Optional.of(createTestRule("test-rule", "Test Rule", false, 5L)));
+
+      // when and then
+      assertThatThrownBy(() -> ruleService.toggleRule("test-rule", 4L))
+          .isInstanceOf(RuleVersionMismatchException.class)
+          .satisfies(
+              thrown -> {
+                RuleVersionMismatchException mismatch = (RuleVersionMismatchException) thrown;
+                assertThat(mismatch.getExpectedVersion()).isEqualTo(4L);
+                assertThat(mismatch.getActualVersion()).isEqualTo(5L);
+              });
       verify(studioRuleRepository, never()).replaceIfVersionMatches(any(), anyLong());
     }
 
@@ -650,7 +669,7 @@ class RuleServiceTest {
           .thenReturn(false);
 
       // when/then
-      assertThatThrownBy(() -> ruleService.toggleRule("test-rule"))
+      assertThatThrownBy(() -> ruleService.toggleRule("test-rule", 4L))
           .isInstanceOf(RuleVersionMismatchException.class)
           .satisfies(
               thrown -> {
@@ -671,7 +690,7 @@ class RuleServiceTest {
           .thenThrow(new IllegalStateException("mongo down"));
 
       // when/then
-      assertThatThrownBy(() -> ruleService.toggleRule("test-rule"))
+      assertThatThrownBy(() -> ruleService.toggleRule("test-rule", null))
           .isInstanceOf(StorageOperationException.class);
     }
   }

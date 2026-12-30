@@ -540,9 +540,15 @@ export async function deleteRule(id: string, ruleSetId?: string | null): Promise
   return handleResponse<void>(response);
 }
 
-export async function toggleRule(id: string, ruleSetId?: string | null): Promise<ApiRule> {
+/** Switches a rule that still is as the person saw it. */
+export async function toggleRule(
+  id: string,
+  ruleSetId: string | null,
+  version: number
+): Promise<ApiRule> {
   const response = await fetch(ruleUrl(id, ruleSetId, '/toggle'), {
     method: 'PATCH',
+    headers: { 'If-Match': String(version) },
   });
   return handleResponse<ApiRule>(response);
 }

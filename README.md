@@ -322,9 +322,10 @@ quoted ETag that the API returns). A stale version is answered with `409 Conflic
 listing `expectedVersion` and `actualVersion`, so concurrent edits are rejected rather than silently
 overwritten.
 
-`PATCH /api/rules/{id}/toggle` takes no version from the client - it reads the rule and writes it back
-through the same compare-and-set - but it fails the same way with `409 Conflict` when another writer
-changed the rule in between, instead of losing that change.
+`PATCH /api/rules/{id}/toggle` turns the stored state around, so send the version that you saw as an
+`If-Match` header, as the console does. When somebody else changed the rule meanwhile, the answer is
+`409 Conflict` and nothing happens. Without the header a rule that somebody else just switched off would go
+on again. A change at the very moment of the write is answered with `409` in both cases.
 
 ### Limits that services refuse
 

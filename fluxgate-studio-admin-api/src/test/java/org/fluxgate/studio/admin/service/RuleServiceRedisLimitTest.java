@@ -185,10 +185,10 @@ class RuleServiceRedisLimitTest {
   @Test
   void switchingOffAlwaysWorksAndSwitchingOnIsRefused() {
     stored(true, 200_000L);
-    assertThat(service.toggleRule(SET, "big").enabled()).isFalse();
+    assertThat(service.toggleRule(SET, "big", null).enabled()).isFalse();
 
     stored(false, 200_000L);
-    assertRefused(() -> service.toggleRule(SET, "big"), "bands[0].capacity");
+    assertRefused(() -> service.toggleRule(SET, "big", null), "bands[0].capacity");
   }
 
   @Test
@@ -223,7 +223,7 @@ class RuleServiceRedisLimitTest {
 
     unchecked.createRule(create("large", true, limit(DAY, 1_000_000L, null)));
 
-    assertThat(unchecked.toggleRule(SET, "big").enabled()).isTrue();
-    assertThat(unchecked.toggleRule(SET, "big").problems()).isEmpty();
+    assertThat(unchecked.toggleRule(SET, "big", null).enabled()).isTrue();
+    assertThat(unchecked.toggleRule(SET, "big", null).problems()).isEmpty();
   }
 }

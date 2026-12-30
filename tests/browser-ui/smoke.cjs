@@ -425,8 +425,8 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
   });
   await scenario('rules-switch-delete-import-confirmation', async () => {
     for (const [locale, text] of Object.entries({
-      en: {on:'Turn qa-rule on or off', off:'Turn rule off', remove:'Delete', confirmRemove:'Delete rule', cancel:'Cancel', set:/counts in progress of (this|the) rule set are reset|resets the counts in progress of the rule set/, all:/counts in progress of every rule set are reset/, imported:/^Imported 1 rules/},
-      ko: {on:'qa-rule 사용 여부 바꾸기', off:'규칙 끄기', remove:'삭제', confirmRemove:'규칙 삭제', cancel:'취소', set:/이 규칙 묶음에서 진행 중인 횟수가 초기화됩니다/, all:/모든 규칙 묶음에서 진행 중인 횟수가 초기화됩니다/, imported:/^규칙 1개를 가져왔습니다/},
+      en: {on:'Turn qa-rule on or off', off:'Turn rule off', first:'Someone else changed this rule first', remove:'Delete', confirmRemove:'Delete rule', cancel:'Cancel', set:/counts in progress of (this|the) rule set are reset|resets the counts in progress of the rule set/, all:/counts in progress of every rule set are reset/, imported:/^Imported 1 rules/},
+      ko: {on:'qa-rule 사용 여부 바꾸기', off:'규칙 끄기', first:'다른 사람이 먼저 바꿨습니다', remove:'삭제', confirmRemove:'규칙 삭제', cancel:'취소', set:/이 규칙 묶음에서 진행 중인 횟수가 초기화됩니다/, all:/모든 규칙 묶음에서 진행 중인 횟수가 초기화됩니다/, imported:/^규칙 1개를 가져왔습니다/},
     })) {
       const f = await contextFor(1280, locale, 'dark');
       let stored = [rule];
@@ -439,7 +439,8 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
           if (request.method() === 'GET' && url.pathname === base) return route.fulfill({json:stored});
           const scoped = url.searchParams.get('ruleSetId') === 'qa-fixture';
           if (request.method() === 'PATCH' && url.pathname === base + '/qa-rule/toggle' && scoped) {
-            stored = [{...stored[0], enabled:!stored[0].enabled}];
+            if (request.headers()['if-match'] !== String(stored[0].version)) return route.fulfill({status:409, json:{message:'changed'}});
+            stored = [{...stored[0], enabled:!stored[0].enabled, version:stored[0].version + 1}];
             writes.push('switch');
             return route.fulfill({json:stored[0]});
           }
@@ -465,6 +466,17 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
         await dialog.getByRole('note').getByText(text.set).waitFor();
         await dialog.getByRole('button', {name:text.cancel}).click();
         assert.deepEqual(writes, []);
+
+        // Somebody else switches the rule off while the dialog is open. The click must not switch it on again.
+        await toggle.click();
+        stored = [{...stored[0], enabled:false, version:stored[0].version + 1}];
+        await dialog.getByRole('button', {name:text.off, exact:true}).click();
+        await page.getByText(text.first).waitFor();
+        await page.getByRole('switch', {name:text.on, checked:false}).waitFor();
+        assert.deepEqual(writes, []);
+
+        stored = [{...stored[0], enabled:true, version:stored[0].version + 1}];
+        await page.reload({waitUntil:'networkidle'});
         await toggle.click();
         await dialog.getByRole('button', {name:text.off, exact:true}).click();
         await page.getByRole('switch', {name:text.on, checked:false}).waitFor();

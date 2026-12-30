@@ -140,9 +140,19 @@ describe('console API', () => {
       )
     );
 
-    await toggleRule('r1', 'set');
+    await toggleRule('r1', 'set', 4);
 
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches only the rule that the person saw', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"id":"r1"}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await toggleRule('r1', 'set', 4);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/proxy/api/rules/r1/toggle?ruleSetId=set');
+    expect(init.method).toBe('PATCH');
+    expect(new Headers(init.headers).get('If-Match')).toBe('4');
   });
 
   it('sends key lookups in the request body, never in the URL', async () => {

@@ -170,7 +170,7 @@ class MongoPolicyPreservationTest {
   @Test
   void togglePreservesWholePolicyAndIncrementsVersion() {
     Document original = stored();
-    service.toggleRule("policy");
+    service.toggleRule("policy", null);
     Document result = stored();
     assertThat(result.getBoolean("enabled")).isFalse();
     assertThat(result.get("attributes", Document.class).getLong("version")).isEqualTo(2L);
@@ -519,7 +519,7 @@ class MongoPolicyPreservationTest {
     band.remove("label");
     collection.updateOne(
         Filters.eq("id", "policy"), new Document("$set", new Document("bands", List.of(band))));
-    service.toggleRule("policy");
+    service.toggleRule("policy", null);
     assertThat(stored().getList("bands", Document.class).getFirst()).doesNotContainKey("label");
   }
 
@@ -558,7 +558,7 @@ class MongoPolicyPreservationTest {
       service.createRule(scopedCreate(set));
     assertThat(service.getRuleById("a", "shared").ruleSetId()).isEqualTo("a");
     assertThat(service.getRuleById("default", "shared").ruleSetId()).isEqualTo("default");
-    service.toggleRule("a", "shared");
+    service.toggleRule("a", "shared", null);
     assertThat(service.getRuleById("a", "shared").enabled()).isFalse();
     assertThat(service.getRuleById("b", "shared").enabled()).isTrue();
     service.updateRule("b", "shared", scopedUpdate(null, 1L), null);
@@ -588,7 +588,7 @@ class MongoPolicyPreservationTest {
         .isInstanceOf(AmbiguousRuleException.class);
     assertThatThrownBy(() -> service.updateRule("shared", scopedUpdate(null, 1L), null))
         .isInstanceOf(AmbiguousRuleException.class);
-    assertThatThrownBy(() -> service.toggleRule("shared"))
+    assertThatThrownBy(() -> service.toggleRule("shared", null))
         .isInstanceOf(AmbiguousRuleException.class);
     assertThatThrownBy(() -> service.deleteRule("shared"))
         .isInstanceOf(AmbiguousRuleException.class);
@@ -604,7 +604,7 @@ class MongoPolicyPreservationTest {
     service.createRule(scopedCreate("b"));
     assertThatThrownBy(() -> service.updateRule("a", "shared", scopedUpdate("b", 1L), null))
         .isInstanceOf(InvalidRuleException.class);
-    service.toggleRule("a", "shared");
+    service.toggleRule("a", "shared", null);
     assertThatThrownBy(() -> service.updateRule("a", "shared", scopedUpdate(null, 1L), null))
         .isInstanceOf(RuleVersionMismatchException.class);
     assertThat(service.getRuleById("b", "shared").version()).isEqualTo(1L);
@@ -667,7 +667,7 @@ class MongoPolicyPreservationTest {
     try {
       assertThat(proxied.createRule(scopedCreate(null)).ruleSetId()).isEqualTo("default");
       proxied.updateRule("default", "shared", scopedUpdate(null, 1L), null);
-      proxied.toggleRule("default", "shared");
+      proxied.toggleRule("default", "shared", null);
       org.mockito.Mockito.verify(notifier, org.mockito.Mockito.times(3)).publishChange("default");
       org.mockito.Mockito.doReturn(false)
           .when(studio)

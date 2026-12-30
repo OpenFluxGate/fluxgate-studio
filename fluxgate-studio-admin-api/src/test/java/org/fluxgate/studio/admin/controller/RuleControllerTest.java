@@ -361,13 +361,29 @@ class RuleControllerTest {
     void shouldToggleRuleSuccessfully() throws Exception {
       // given
       RuleResponse response = createTestRuleResponse("test-rule", "Test Rule", false);
-      when(ruleService.toggleRule("test-rule")).thenReturn(response);
+      when(ruleService.toggleRule("test-rule", null)).thenReturn(response);
 
       // when/then
       mockMvc
           .perform(patch("/api/rules/test-rule/toggle"))
           .andExpect(status().isOk())
           .andExpect(jsonPath("$.enabled").value(false));
+    }
+
+    @Test
+    @DisplayName("should pass on the version that the caller saw and answer 409 when it is old")
+    void shouldRefuseAnOldVersion() throws Exception {
+      // given
+      when(ruleService.toggleRule("test-ruleset", "test-rule", 4L))
+          .thenThrow(new RuleVersionMismatchException("test-rule", 4, 5));
+
+      // when and then
+      mockMvc
+          .perform(
+              patch("/api/rules/test-rule/toggle")
+                  .param("ruleSetId", "test-ruleset")
+                  .header("If-Match", "\"4\""))
+          .andExpect(status().isConflict());
     }
   }
 
@@ -721,7 +737,7 @@ class RuleControllerTest {
     // The read route and the three writes each read the rule once, writes do it for the audit log.
     verify(ruleService, times(4)).getRuleById("set", "shared");
     verify(ruleService).deleteRule("set", "shared");
-    verify(ruleService).toggleRule("set", "shared");
+    verify(ruleService).toggleRule("set", "shared", null);
     verify(ruleService).simulate(eq("set"), eq("shared"), any());
     verify(ruleService).updateRule(eq("set"), eq("shared"), any(), any());
   }
@@ -734,7 +750,7 @@ class RuleControllerTest {
       mockMvc.perform(request.param("unassigned", "true")).andExpect(status().is2xxSuccessful());
     verify(ruleService, times(4)).getRuleById(null, "shared");
     verify(ruleService).deleteRule(null, "shared");
-    verify(ruleService).toggleRule(null, "shared");
+    verify(ruleService).toggleRule(null, "shared", null);
     verify(ruleService).simulate(org.mockito.ArgumentMatchers.isNull(), eq("shared"), any());
     verify(ruleService)
         .updateRule(org.mockito.ArgumentMatchers.isNull(), eq("shared"), any(), any());
@@ -745,7 +761,7 @@ class RuleControllerTest {
     when(ruleService.getRuleById("shared")).thenThrow(new AmbiguousRuleException());
     // Writes now read the rule first for the audit log, so the read already answers 409.
     lenient().doThrow(new AmbiguousRuleException()).when(ruleService).deleteRule("shared");
-    lenient().when(ruleService.toggleRule("shared")).thenThrow(new AmbiguousRuleException());
+    lenient().when(ruleService.toggleRule("shared", null)).thenThrow(new AmbiguousRuleException());
     when(ruleService.simulate(eq("shared"), any())).thenThrow(new AmbiguousRuleException());
     lenient()
         .when(ruleService.updateRule(eq("shared"), any(), any()))

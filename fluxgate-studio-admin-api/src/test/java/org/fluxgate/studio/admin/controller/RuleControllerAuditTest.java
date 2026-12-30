@@ -93,7 +93,7 @@ class RuleControllerAuditTest {
   @WithMockUser(roles = "ADMIN")
   void aFailedAuditIsReportedButTheChangeStands() throws Exception {
     when(ruleService.getRuleById("set", "r1")).thenReturn(rule(true, 30, 1));
-    when(ruleService.toggleRule("set", "r1")).thenReturn(rule(false, 30, 2));
+    when(ruleService.toggleRule("set", "r1", null)).thenReturn(rule(false, 30, 2));
     when(auditService.recordChange(any(), any(), any(), any(), any(), any())).thenReturn(false);
 
     mockMvc

@@ -347,7 +347,9 @@ public class RuleController {
       summary = "Toggle rule",
       description =
           "Toggle rule enabled/disabled status. Written with the same compare-and-set as PUT, so a"
-              + " concurrent edit is answered with 409 instead of overwriting it.")
+              + " concurrent edit is answered with 409 instead of overwriting it. Send the version"
+              + " that you saw as an If-Match header, so that a rule that somebody else switched"
+              + " meanwhile does not go back.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Rule toggled successfully"),
     @ApiResponse(responseCode = "400", description = "Rule cannot be switched on" + TOO_LARGE),
@@ -357,15 +359,21 @@ public class RuleController {
   })
   public ResponseEntity<RuleResponse> toggleRule(
       @Parameter(description = "Rule ID", required = true) @PathVariable String id,
+      @Parameter(description = "Expected rule version, optionally quoted as an ETag")
+          @RequestHeader(value = HttpHeaders.IF_MATCH, required = false)
+          String ifMatch,
       @RequestParam(required = false) String ruleSetId,
       @RequestParam(required = false) String unassigned,
       Authentication authentication) {
-    log.debug("PATCH /api/rules/{}/toggle", id);
+    log.debug("PATCH /api/rules/{}/toggle - ifMatch={}", id, ifMatch);
     boolean scoped = scoped(ruleSetId, unassigned);
+    Long expected = parseIfMatch(ifMatch);
     RuleResponse before =
         scoped ? ruleService.getRuleById(ruleSetId, id) : ruleService.getRuleById(id);
     RuleResponse toggled =
-        scoped ? ruleService.toggleRule(ruleSetId, id) : ruleService.toggleRule(id);
+        scoped
+            ? ruleService.toggleRule(ruleSetId, id, expected)
+            : ruleService.toggleRule(id, expected);
     RuleDiff.Change change = RuleDiff.diff(before, toggled);
     boolean audited =
         auditService.recordChange(

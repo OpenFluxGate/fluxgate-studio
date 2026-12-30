@@ -137,7 +137,7 @@ export function RulesScreen() {
     setFormError(null);
     try {
       if (pending.kind === 'toggle') {
-        await toggleRule(pending.rule.id, pending.rule.ruleSetId);
+        await toggleRule(pending.rule.id, pending.rule.ruleSetId, pending.rule.version);
       } else if (pending.kind === 'delete') {
         await deleteRule(pending.rule.id, pending.rule.ruleSetId);
       } else if (pending.rule) {
@@ -156,6 +156,8 @@ export function RulesScreen() {
       await rules.mutate();
     } catch (err) {
       setPending(null);
+      // The list has to show what the other person made of the rule.
+      if (err instanceof ApiError && err.status === 409) void rules.mutate();
       if (pending.kind === 'save' && editing !== undefined) {
         if (err instanceof ApiError && err.code === TOKEN_BUCKET_TOO_LARGE) {
           setFormErrors(tooLargeErrors(pending.data.bands ?? [], locale));

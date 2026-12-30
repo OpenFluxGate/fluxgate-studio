@@ -143,7 +143,8 @@ class SharedPlaceholderTest {
 
   static Stream<Arguments> saves() {
     return Stream.of(
-        Arguments.of("switch", (Consumer<RuleService>) studio -> studio.toggleRule(SET, "broken")),
+        Arguments.of(
+            "switch", (Consumer<RuleService>) studio -> studio.toggleRule(SET, "broken", null)),
         Arguments.of(
             "save without names",
             (Consumer<RuleService>) studio -> studio.updateRule(SET, "broken", update(null), null)),
@@ -174,7 +175,8 @@ class SharedPlaceholderTest {
 
   static Stream<Arguments> savesWithoutAnotherLimit() {
     return Stream.of(
-        Arguments.of("switch", (Consumer<RuleService>) studio -> studio.toggleRule(SET, "broken")),
+        Arguments.of(
+            "switch", (Consumer<RuleService>) studio -> studio.toggleRule(SET, "broken", null)),
         Arguments.of(
             "save again",
             (Consumer<RuleService>)
@@ -284,7 +286,7 @@ class SharedPlaceholderTest {
     collection.updateOne(
         Filters.eq("id", "absent"), new Document("$unset", new Document("bands.$[].label", "")));
 
-    studio.toggleRule(SET, "absent");
+    studio.toggleRule(SET, "absent", null);
 
     assertThat(collection.find().first().getList("bands", Document.class))
         .noneMatch(band -> band.containsKey("label"));
@@ -294,7 +296,7 @@ class SharedPlaceholderTest {
   void switchAnswersWithoutTheProblemItCorrected() {
     storeSharedPlaceholder();
 
-    assertThat(studio.toggleRule(SET, "broken").problems()).isEmpty();
+    assertThat(studio.toggleRule(SET, "broken", null).problems()).isEmpty();
   }
 
   @Test

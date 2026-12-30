@@ -285,27 +285,34 @@ public class RuleService {
    *
    * <p>Uses the same compare-and-set write as {@link #updateRule}: the version that was just read
    * is the expected version, so a concurrent edit is rejected with a version mismatch instead of
-   * silently losing the other writer's change.
+   * silently losing the change of the other writer. A caller who saw the rule earlier passes the
+   * version of that time. Without it a rule that somebody else switched off meanwhile would go on
+   * again.
    *
    * @param id the rule ID
+   * @param ifMatchVersion the version that the caller saw, may be {@code null}
    * @return the updated rule
    * @throws RuleNotFoundException if rule not found
    * @throws RuleVersionMismatchException if the rule changed concurrently
    */
   @NotifyRuleChange(ruleSetId = "#result.ruleSetId")
-  public RuleResponse toggleRule(String id) {
-    return toggleRuleInternal(id, null, false);
+  public RuleResponse toggleRule(String id, Long ifMatchVersion) {
+    return toggleRuleInternal(id, null, false, ifMatchVersion);
   }
 
   @NotifyRuleChange(ruleSetId = "#result.ruleSetId")
-  public RuleResponse toggleRule(String ruleSetId, String id) {
-    return toggleRuleInternal(id, ruleSetId, true);
+  public RuleResponse toggleRule(String ruleSetId, String id, Long ifMatchVersion) {
+    return toggleRuleInternal(id, ruleSetId, true, ifMatchVersion);
   }
 
-  private RuleResponse toggleRuleInternal(String id, String ruleSetId, boolean scoped) {
+  private RuleResponse toggleRuleInternal(
+      String id, String ruleSetId, boolean scoped, Long ifMatchVersion) {
     log.debug("Toggling rule: {}", id);
     RateLimitRule rule = findRuleOrThrow(id, ruleSetId, scoped);
     long currentVersion = RuleVersions.versionOf(rule);
+    if (ifMatchVersion != null && ifMatchVersion != currentVersion) {
+      throw new RuleVersionMismatchException(id, ifMatchVersion, currentVersion);
+    }
 
     Map<String, Object> attributes = new HashMap<>(rule.getAttributes());
     SharedPlaceholder.removeFrom(attributes);

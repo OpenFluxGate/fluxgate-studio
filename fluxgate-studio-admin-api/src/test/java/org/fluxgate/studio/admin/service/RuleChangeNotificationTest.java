@@ -58,7 +58,7 @@ class RuleChangeNotificationTest {
   void aWriteToOneRuleAnnouncesItsRuleSet() {
     service.createRule(rule("login", "login-ip"));
     service.updateRule("login", "login-ip", edit(1L), null);
-    service.toggleRule("login", "login-ip");
+    service.toggleRule("login", "login-ip", null);
     service.deleteRule("login", "login-ip");
 
     verify(notifier, times(4)).publishChange("login");
@@ -70,7 +70,7 @@ class RuleChangeNotificationTest {
   void aWriteWithoutRuleSetAnnouncesTheStoredOne() {
     service.createRule(rule("login", "login-ip"));
     service.updateRule("login-ip", edit(1L), null);
-    service.toggleRule("login-ip");
+    service.toggleRule("login-ip", null);
     service.deleteRule("login-ip");
 
     verify(notifier, times(4)).publishChange("login");
