@@ -12,7 +12,7 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ error }, locale, branding] = await Promise.all([
+  const [{ error, callbackUrl }, locale, branding] = await Promise.all([
     searchParams,
     requestLocale(),
     readBranding(),
@@ -21,7 +21,10 @@ export default async function LoginPage({
     <BrandingFallback branding={branding}>
       <ThemeProvider>
         <I18nProvider initialLocale={locale}>
-          <LoginScreen error={typeof error === 'string' ? error : undefined} />
+          <LoginScreen
+            error={typeof error === 'string' ? error : undefined}
+            next={typeof callbackUrl === 'string' ? callbackUrl : undefined}
+          />
         </I18nProvider>
       </ThemeProvider>
     </BrandingFallback>

@@ -741,6 +741,48 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       await capture(page,'events-viewer');assert.deepEqual(f.unexpected,[]);assert.deepEqual(errors,[]);
     }finally{await f.context.close();}
   });
+  await scenario('login-returns-to-the-opened-page', async () => {
+    const f = await contextFor(1280, 'en', 'dark');
+    const opened = '/events?window=6h&outcome=REJECT';
+    const sent = [];
+    try {
+      // Stands in for Keycloak and answers like a sign in that was given up.
+      await f.context.route(/\/api\/auth\/signin\/keycloak/, route => {
+        const next = new URLSearchParams(route.request().postData()).get('callbackUrl');
+        sent.push(next);
+        return route.fulfill({json:{url:origin + '/login?callbackUrl=' + encodeURIComponent(origin + next) + '&error=OAuthCallback'}});
+      });
+      const page = await f.context.newPage();
+      const signIn = page.getByRole('button', {name:'Sign in with Keycloak'});
+      const failed = page.getByText('Sign-in failed.', {exact:false});
+
+      // The session ended on the server while the console was open.
+      let answer = 200;
+      await f.context.route(origin + '/api/proxy/api/me', route => answer === 200 ? route.fallback() : route.fulfill({status:answer, json:{message:'Sign in again'}}));
+      await page.goto(origin + opened, {waitUntil:'networkidle'});
+      answer = 401;
+      await page.reload();
+      await signIn.click();
+      await failed.waitFor();
+      assert.deepEqual(sent, [opened]);
+
+      // There is no session at all. The second attempt follows the failed one.
+      await f.context.clearCookies({name:'next-auth.session-token'});
+      await page.goto(origin + opened);
+      await page.waitForURL(origin + '/login?callbackUrl=' + encodeURIComponent(opened));
+      await signIn.click();
+      await failed.waitFor();
+      await Promise.all([page.waitForResponse(/\/api\/auth\/signin\/keycloak/), signIn.click()]);
+      assert.deepEqual(sent, [opened, opened, opened]);
+
+      // A link cannot use the sign in to lead to another site.
+      await page.goto(origin + '/login?callbackUrl=' + encodeURIComponent('https://evil.example/rules'));
+      await signIn.click();
+      await failed.waitFor();
+      assert.equal(sent.at(-1), '/');
+      assert.deepEqual(f.unexpected, []);
+    } finally { await f.context.close(); }
+  });
   await scenario('viewer-navigation',async()=>{
     const f=await contextFor(390,'en','dark',false);
     try{const page=await f.context.newPage();await page.goto(origin+'/overview?refresh=off',{waitUntil:'networkidle'});assert.equal(await page.locator('nav a[href="/keys"]').count(),0);assert.equal(await page.locator('nav a[href="/audit"]').count(),0);await capture(page,'viewer-mobile');assert.deepEqual(f.unexpected,[]);}finally{await f.context.close();}

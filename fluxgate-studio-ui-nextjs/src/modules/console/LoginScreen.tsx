@@ -6,6 +6,7 @@ import { signIn } from 'next-auth/react';
 import { ArrowRight } from 'lucide-react';
 
 import { type Locale } from '@/lib/i18n';
+import { returnPath } from '@/lib/returnPath';
 
 import { BrandMark } from './branding';
 import { useI18n } from './I18nProvider';
@@ -16,13 +17,13 @@ const LOCALES: { value: Locale; label: string }[] = [
   { value: 'en', label: 'English' },
 ];
 
-export function LoginScreen({ error }: { error?: string }) {
+export function LoginScreen({ error, next }: { error?: string; next?: string }) {
   const { t, locale, setLocale } = useI18n();
   const [isLoading, setIsLoading] = useState(false);
 
   const handleLogin = async () => {
     setIsLoading(true);
-    await signIn('keycloak', { callbackUrl: '/' });
+    await signIn('keycloak', { callbackUrl: returnPath(next, window.location.origin) });
   };
 
   return (

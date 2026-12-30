@@ -9,6 +9,7 @@
 - Show every change before it is saved. When only the name of a limit changed, the dialog that asks for confirmation listed nothing, and the activity log said that no field had changed. The dialog now has one row for each part of a limit that changes, and the activity log and the rule table that you can download include the names of limits. A new rule without a rule set is shown with the rule set `default`, where it goes, and the rule set of a stored rule can no longer be typed over, because a rule cannot move.
 - Say what is wrong when a rule is refused. The ID of a stored rule was refused with the advice to reload and edit again. The answer to the switch could stand above the visible part of a long list. The dialog could be closed while the change was being saved.
 - Show the key of a rule in the edit form as it is stored. The form showed the key `global`, and every other key that it did not know, as "User ID". The stored value was not affected.
+- Return to the opened page after signing in. Studio always showed the first page, also when somebody had opened the address of a filtered view or when the session had ended in the middle of the work. Only pages of the console itself count, so a link cannot use the sign-in to lead to another site. A key lookup is not repeated, because somebody else may sign in.
 
 ## 0.7.0
 
