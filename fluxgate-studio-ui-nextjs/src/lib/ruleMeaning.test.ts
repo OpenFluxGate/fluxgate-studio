@@ -20,6 +20,13 @@ describe('rule meaning', () => {
     );
   });
 
+  it('counts in days from two whole days on', () => {
+    expect(formatPeriod(86400, 'en')).toBe('24 h');
+    expect(formatPeriod(129600, 'ko')).toBe('36시간');
+    expect(formatPeriod(172800, 'ko')).toBe('2일');
+    expect(formatLimit({ windowSeconds: 2592000, capacity: 1000 }, 'en')).toBe('1,000 per 30 days');
+  });
+
   it('rounds fractional periods and says so', () => {
     expect(describeBand({ windowSeconds: 60, capacity: 7 }, 'ko')).toBe(
       '처음 7회 연속, 이후 약 8.6초마다 1회'
@@ -51,13 +58,13 @@ describe('rule meaning', () => {
         { windowSeconds: 86400, capacity: 1000, algorithm: 'FIXED_WINDOW', quotaPeriod: 'DAILY' },
         'en'
       )
-    ).toBe('1000 per calendar day, counted from zero when it starts');
+    ).toBe('1,000 per calendar day, counted from zero when it starts');
     expect(
       describeBand(
         { windowSeconds: 86400, capacity: 1000, algorithm: 'FIXED_WINDOW', quotaPeriod: 'YEARLY' },
         'ko'
       )
-    ).toBe('YEARLY 1000회, 기간이 바뀌면 처음부터 셈');
+    ).toBe('YEARLY 1,000회, 기간이 바뀌면 처음부터 셈');
   });
 
   it('formats the compact limit', () => {

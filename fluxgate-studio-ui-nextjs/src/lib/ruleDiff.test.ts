@@ -60,7 +60,7 @@ describe('diffRules', () => {
       ['1분 한도 · 이름', '', 'burst'],
     ]);
     expect(rows(rule, { ...rule, bands: [minute, { ...hour, label: '' }] })).toEqual([
-      ['100000 per 1 h · Name', 'hourly', ''],
+      ['100,000 per 1 h · Name', 'hourly', ''],
     ]);
   });
 
