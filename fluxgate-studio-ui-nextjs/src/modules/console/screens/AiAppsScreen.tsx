@@ -18,10 +18,15 @@ import {
   MCP_SCOPE,
   type McpDocument,
 } from '@/lib/mcpGuide';
+import {
+  CONSOLE_ADDRESS_EXAMPLE,
+  CONSOLE_ADDRESS_VARIABLE,
+  type PreparedChanges,
+} from '@/lib/preparedChange';
 
 import { IconButton, Segmented } from '../controls';
 import { useI18n } from '../I18nProvider';
-import { useMcpAddress } from '../mcpAddress';
+import { useMcpAddress, usePreparedChanges } from '../mcpSettings';
 import { useMe } from '../MeProvider';
 import { Notice, PageHeader, PageIntro, Panel } from '../ui';
 
@@ -34,8 +39,10 @@ const QUESTIONS: MessageKey[] = [
 const READS: MessageKey[] = ['aiApps.reads.rules', 'aiApps.reads.traffic', 'aiApps.reads.ranking'];
 const HIDES: MessageKey[] = ['aiApps.hides.callers', 'aiApps.hides.admin', 'aiApps.hides.menus'];
 
+type Trouble = [sign: MessageKey, help: MessageKey];
+
 /** What a person sees and what helps, the most likely case first. */
-const TROUBLES: Record<AiApp, [sign: MessageKey, help: MessageKey][]> = {
+const TROUBLES: Record<AiApp, Trouble[]> = {
   claude: [
     ['aiApps.expired', 'aiApps.expired.claude'],
     ['aiApps.unreachable.claude', 'aiApps.unreachableHelp.claude'],
@@ -61,6 +68,8 @@ const TROUBLES: Record<AiApp, [sign: MessageKey, help: MessageKey][]> = {
     ['aiApps.noClient', 'aiApps.noClientHelp.other'],
   ],
 };
+
+const READ_ONLY: Trouble = ['aiApps.readOnly', 'aiApps.readOnlyHelp'];
 
 /** Keeps flags and names with hyphens in one piece where a line ends. */
 function Words({ text }: { text: string }) {
@@ -299,6 +308,43 @@ function QuestionsPanel() {
   );
 }
 
+/** How a change gets from the app into Studio, or what an administrator does to allow that. */
+function ChangesPanel({ changes }: { changes: PreparedChanges }) {
+  const { t } = useI18n();
+  return (
+    <Panel title={t('aiApps.changes')} menu={false}>
+      {changes === 'on' ? (
+        <ol className={STEPS}>
+          <Step number={1} title="aiApps.changes.ask">
+            <CopyLine text={t('aiApps.changes.limit')} code={false} />
+            <CopyLine text={t('aiApps.changes.new')} code={false} />
+            <Help text="aiApps.changes.askHelp" />
+          </Step>
+          <Step number={2} title="aiApps.changes.open">
+            <Help text="aiApps.changes.openHelp" />
+          </Step>
+          <Step number={3} title="aiApps.changes.save">
+            <Help text="aiApps.changes.saveHelp" />
+          </Step>
+        </ol>
+      ) : (
+        <div className="space-y-3 px-3 pt-1 pb-4">
+          {changes === 'wrong' && (
+            <Notice tone="bad">
+              <Marked text={t('aiApps.changes.wrong')} />
+            </Notice>
+          )}
+          <Help text="aiApps.changes.off" />
+          <CopyLine text={`${CONSOLE_ADDRESS_VARIABLE}=${CONSOLE_ADDRESS_EXAMPLE}`} />
+        </div>
+      )}
+      <footer className="border-line border-t px-3 py-3">
+        <DocumentLink to="changes" label="aiApps.changes.more" />
+      </footer>
+    </Panel>
+  );
+}
+
 function AccessPanel() {
   const { t } = useI18n();
   const lists = [
@@ -330,12 +376,13 @@ function AccessPanel() {
   );
 }
 
-function TroublePanel({ app }: { app: AiApp }) {
+function TroublePanel({ app, changes }: { app: AiApp; changes: PreparedChanges }) {
   const { t } = useI18n();
+  const troubles = changes === 'on' ? [...TROUBLES[app], READ_ONLY] : TROUBLES[app];
   return (
     <Panel title={t('aiApps.trouble')} menu={false}>
       <dl className="px-3 pt-1">
-        {TROUBLES[app].map(([sign, help]) => (
+        {troubles.map(([sign, help]) => (
           <div
             key={sign}
             className="border-line grid gap-1 border-t py-3 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-4"
@@ -373,11 +420,12 @@ function RemovePanel({ commands }: { commands: AppCommands | null }) {
   );
 }
 
-/** Explains how to read FluxGate from an AI app through the MCP server. */
+/** Explains how to use FluxGate from an AI app through the MCP server. */
 export function AiAppsScreen() {
   const { t } = useI18n();
   const { me, isAdmin } = useMe();
   const address = useMcpAddress();
+  const changes = usePreparedChanges();
   const [app, setApp] = useState<AiApp>('claude');
 
   const url = address.state === 'ready' ? address.url : null;
@@ -386,7 +434,9 @@ export function AiAppsScreen() {
   return (
     <div>
       <PageHeader heading={false} title={t('aiApps.title')} />
-      <PageIntro title={t('aiApps.title')}>{t('aiApps.intro')}</PageIntro>
+      <PageIntro title={t('aiApps.title')}>
+        {t(url && changes === 'on' ? 'aiApps.introChanges' : 'aiApps.intro')}
+      </PageIntro>
       <div className="max-w-5xl space-y-4">
         {(url || isAdmin) && <Help text="aiApps.accessCompany" />}
         {url && me && !me.roles.includes('USER') && (
@@ -424,7 +474,8 @@ export function AiAppsScreen() {
         </div>
         {url && (
           <>
-            <TroublePanel app={app} />
+            {(changes === 'on' || isAdmin) && <ChangesPanel changes={changes} />}
+            <TroublePanel app={app} changes={changes} />
             <RemovePanel key={app} commands={commands} />
           </>
         )}

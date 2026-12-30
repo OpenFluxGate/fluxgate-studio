@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Download, Eye, Pencil, Play, Plus, Trash2, Upload } from 'lucide-react';
 import useSWR from 'swr';
@@ -18,10 +19,12 @@ import {
   toggleRule,
   updateRule,
 } from '@/lib/api';
+import { changeWarnings, type RuleChange } from '@/lib/changeReview';
 import { formatCount } from '@/lib/format';
 import { type Locale, type MessageKey } from '@/lib/i18n';
 import { algorithmLabel, scopeLabel, valueLabel } from '@/lib/labels';
 import { mapApiRuleToRule, mapRuleToCreateRequest, mapRuleToUpdateRequest } from '@/lib/mappers';
+import { type PreparedKind } from '@/lib/preparedChange';
 import { diffRules, type FieldChange } from '@/lib/ruleDiff';
 import { describeBand, formatLimit } from '@/lib/ruleMeaning';
 import { saveError } from '@/lib/saveError';
@@ -34,6 +37,7 @@ import { ConfirmChangeDialog } from '../ConfirmChangeDialog';
 import { Field } from '../controls';
 import { useI18n } from '../I18nProvider';
 import { useMe } from '../MeProvider';
+import { PreparedChangeReview, useRuleSetStatus } from '../PreparedChange';
 import { RuleProblems } from '../RuleProblems';
 import { RangeMenu } from '../TimeRangePicker';
 import {
@@ -51,13 +55,10 @@ import {
 } from '../ui';
 import { useLive } from '../useLive';
 
+type Wanted = RuleChange['after'] & Partial<Rule>;
+
 type Pending =
-  | {
-      kind: 'save';
-      rule: Rule | null;
-      data: Partial<Rule> & { id: string };
-      changes: FieldChange[];
-    }
+  | { kind: 'save'; rule: Rule | null; data: Wanted; changes: FieldChange[] }
   | { kind: 'toggle'; rule: Rule; changes: FieldChange[] }
   | { kind: 'delete'; rule: Rule; changes: FieldChange[] };
 
@@ -82,18 +83,39 @@ function tooLargeErrors(bands: RateBand[], locale: Locale): FieldErrors {
   );
 }
 
+// Somebody waits for this answer to save a change.
+const READ_AGAIN_MILLIS = 15_000;
+
+const loadRules = async (signal?: AbortSignal) =>
+  (await fetchRules(undefined, signal)).map(mapApiRuleToRule);
+
+/** Creates a rule, or replaces the stored one that was read when the change began. */
+async function saveRule(stored: Rule | null, wanted: Wanted, prepared: boolean) {
+  if (stored) {
+    // The Admin API keeps the attributes that a request leaves out. A browser would turn a date or
+    // a long number in them into something else.
+    const request = { ...mapRuleToUpdateRequest(wanted), attributes: {} };
+    await updateRule(wanted.id, request, stored.ruleSetId, prepared);
+  } else {
+    await createRule(mapRuleToCreateRequest(wanted), prepared);
+  }
+}
+
 const COUNT_WINDOWS = ['1h', '6h', '24h'] as const;
 type CountWindow = (typeof COUNT_WINDOWS)[number];
 
-export function RulesScreen() {
+/** The list of the rules. Two other addresses open it with a change that is ready to review. */
+export function RulesScreen({ prepared }: { prepared?: PreparedKind }) {
   const { t, locale } = useI18n();
   const { isAdmin } = useMe();
-  const rules = useSWR('rules', async () => (await fetchRules()).map(mapApiRuleToRule));
+  const router = useRouter();
+  const rules = useSWR('rules', () => loadRules());
   const [countWindow, setCountWindow] = useState<CountWindow>('24h');
   const daily = useLive(`overview:${countWindow}`, () => fetchOverview({ window: countWindow }));
 
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Rule | null | undefined>(undefined);
+  const [draft, setDraft] = useState<Rule>();
   const [simulating, setSimulating] = useState<Rule | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
@@ -130,6 +152,16 @@ export function RulesScreen() {
     );
   }, [matches]);
 
+  const pendingChange: RuleChange | null =
+    pending?.kind === 'save'
+      ? { before: pending.rule, after: pending.data }
+      : pending?.kind === 'toggle'
+        ? { before: pending.rule, after: { ...pending.rule, enabled: !pending.rule.enabled } }
+        : null;
+  const { status, asking } = useRuleSetStatus(pendingChange);
+  // The answer of an earlier dialog can be out of date.
+  const ruleSetStatus = asking ? undefined : status;
+
   const confirmPending = async () => {
     if (!pending) return;
     setBusy(true);
@@ -140,19 +172,11 @@ export function RulesScreen() {
         await toggleRule(pending.rule.id, pending.rule.ruleSetId, pending.rule.version);
       } else if (pending.kind === 'delete') {
         await deleteRule(pending.rule.id, pending.rule.ruleSetId);
-      } else if (pending.rule) {
-        assertSafeRuleNumbers(pending.rule);
-        await updateRule(
-          pending.data.id,
-          mapRuleToUpdateRequest(pending.data),
-          pending.rule.ruleSetId
-        );
       } else {
-        await createRule(mapRuleToCreateRequest(pending.data));
+        await saveRule(pending.rule, pending.data, Boolean(draft));
       }
       setPending(null);
-      setEditing(undefined);
-      setFormErrors({});
+      closeEditor();
       await rules.mutate();
     } catch (err) {
       setPending(null);
@@ -173,13 +197,35 @@ export function RulesScreen() {
     }
   };
 
-  const openEditor = (rule: Rule | null) => {
+  const openEditor = (rule: Rule | null, values?: Rule) => {
     setFormErrors({});
     setFormError(null);
+    setDraft(values);
     setEditing(rule);
   };
 
-  const onSave = (form: Partial<Rule> & { id: string }) => {
+  const closeEditor = () => {
+    setEditing(undefined);
+    setFormErrors({});
+    setFormError(null);
+    // The values of the address were taken over or given up, so it has nothing more to show.
+    if (draft) router.replace('/rules');
+  };
+
+  /** Saves the change of an address as it stands there. Returns why it was refused. */
+  const savePrepared = async (stored: Rule | null, wanted: Rule) => {
+    try {
+      await saveRule(stored, wanted, true);
+      return null;
+    } catch (err) {
+      return saveError(err, [wanted], locale, !stored);
+    } finally {
+      // An answer that got lost says nothing about the rule. The list does.
+      void rules.mutate();
+    }
+  };
+
+  const onSave = (form: Wanted) => {
     const before = editing ?? null;
     // The Admin API puts a new rule without a rule set into this one.
     const data = before || form.ruleSetId ? form : { ...form, ruleSetId: 'default' };
@@ -306,6 +352,22 @@ export function RulesScreen() {
         )}
       </form>
 
+      {prepared && (
+        <PreparedChangeReview
+          kind={prepared}
+          rules={rules.data}
+          hidden={editing !== undefined || draft !== undefined}
+          traffic={{
+            window: windowLabel(countWindow, locale),
+            data: daily.data,
+            error: daily.error,
+          }}
+          readRules={() => loadRules(AbortSignal.timeout(READ_AGAIN_MILLIS))}
+          showRules={(read) => void rules.mutate(read, { revalidate: false })}
+          save={savePrepared}
+          onEdit={openEditor}
+        />
+      )}
       {error && (
         <Notice tone="bad" onClose={() => setError(null)} reveal>
           {error}
@@ -525,13 +587,10 @@ export function RulesScreen() {
       {editing !== undefined && (
         <RuleFormPanel
           rule={editing}
+          draft={draft}
           serverErrors={formErrors}
           formError={formError}
-          onClose={() => {
-            setEditing(undefined);
-            setFormErrors({});
-            setFormError(null);
-          }}
+          onClose={closeEditor}
           onSave={onSave}
         />
       )}
@@ -553,13 +612,21 @@ export function RulesScreen() {
               ? t('rules.saveUnchanged')
               : undefined
           }
-          warning={
-            pending.kind === 'delete'
-              ? t('rules.deleteWarning')
-              : pending.kind === 'toggle'
-                ? t(pending.rule.enabled ? 'rules.turnOffWarning' : 'rules.turnOnWarning')
-                : undefined
-          }
+          warnings={[
+            ...(pendingChange
+              ? changeWarnings(pendingChange, rules.data, ruleSetStatus, locale)
+              : []),
+            t(
+              pending.kind === 'delete'
+                ? 'rules.deleteWarning'
+                : pending.kind === 'save'
+                  ? 'rules.confirmWarning'
+                  : pending.rule.enabled
+                    ? 'rules.turnOffWarning'
+                    : 'rules.turnOnWarning'
+            ),
+          ]}
+          loading={pendingChange !== null && ruleSetStatus === undefined}
           onCancel={() => setPending(null)}
           onConfirm={confirmPending}
         />

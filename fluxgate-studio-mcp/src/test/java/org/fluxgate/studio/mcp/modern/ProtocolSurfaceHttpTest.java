@@ -104,7 +104,7 @@ class ProtocolSurfaceHttpTest {
     List<String> productTools =
         names.stream().filter(name -> name.startsWith("fluxgate_")).toList();
     assertThat(productTools)
-        .as("exactly the nine product tools")
+        .as("exactly the eleven product tools")
         .containsExactlyInAnyOrderElementsOf(ToolNames.ALL);
     assertThat(names)
         .as("every tool spec bean is served, also the ones of the tests")
@@ -121,14 +121,14 @@ class ProtocolSurfaceHttpTest {
   // Descriptions, rules of the arguments and fields of the results are read by a model. Whoever
   // changes one of them sees it in the difference of one file.
   @Test
-  void theDefinitionsOfTheNineToolsAreTheStoredOnes() {
+  void theDefinitionsOfTheElevenToolsAreTheStoredOnes() {
     ObjectNode definitions = McpTestClient.JSON.createObjectNode();
     for (JsonNode tool : client.listTools(issuer.mint("surface-stored")).result().path("tools")) {
       if (ToolNames.ALL.contains(tool.path("name").asString())) {
         definitions.set(tool.path("name").asString(), tool);
       }
     }
-    assertThat(definitions.size()).isEqualTo(9);
+    assertThat(definitions.size()).isEqualTo(11);
     Golden.assertStored("tools-list", definitions);
   }
 

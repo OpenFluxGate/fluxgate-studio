@@ -17,7 +17,7 @@ python3 deploy/candidate/stage-bundles.py --commit "$SHA" --api-bundle "$downloa
   --ui-bundle "$downloads/ui" --destination "$downloads/verified"
 ```
 
-The tool publishes `verified/SOURCE_COMMIT` after checking the file lists, SHA-256 hashes of the copied files, shared recovery code and the standalone UI archive. The payloads are `verified/api/api.jar` and `verified/ui/ui.tar.gz`. Use the independently verified SSH host key of the actual target for transfer. Set `ADMIN_API_URL` to the intended API at UI runtime. Exercise a signed-in browser request through the proxy since a working login page can hide an incorrect API URL.
+The tool publishes `verified/SOURCE_COMMIT` after checking the file lists, SHA-256 hashes of the copied files, shared recovery code and the standalone UI archive. The payloads are `verified/api/api.jar` and `verified/ui/ui.tar.gz`. Use the independently verified SSH host key of the actual target for transfer. Set `ADMIN_API_URL` to the intended API at UI runtime. `STUDIO_MCP_PUBLIC_URL` and `STUDIO_CONSOLE_URL` are optional and only for the [MCP server](../../fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation). Put all of them into the environment of the UI unit, because the activation refuses a release that has a `.env` file beside `server.js`. Exercise a signed-in browser request through the proxy since a working login page can hide an incorrect API URL.
 
 ## Install same-host systemd recovery
 

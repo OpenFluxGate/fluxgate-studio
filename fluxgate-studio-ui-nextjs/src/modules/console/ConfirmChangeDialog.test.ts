@@ -24,6 +24,7 @@ it.each([
       title: 'login / r1',
       changes: [],
       busy,
+      warnings: [],
       onCancel,
       onConfirm: () => {},
     })

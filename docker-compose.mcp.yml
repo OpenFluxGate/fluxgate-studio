@@ -65,6 +65,8 @@ services:
       KEYCLOAK_ISSUER: http://keycloak.localhost:8080/realms/fluxgate
       # The console puts this address into the commands that connect an AI app.
       STUDIO_MCP_PUBLIC_URL: ${STUDIO_MCP_PUBLIC_URL:-http://localhost:8091/mcp}
+      # With this address the console opens the changes that an AI app prepared.
+      STUDIO_CONSOLE_URL: http://studio.localhost:3000
 
   studio-mcp:
     build:
@@ -82,6 +84,10 @@ services:
       KEYCLOAK_ISSUER_URI: http://keycloak.localhost:8080/realms/fluxgate
       STUDIO_MCP_CLIENT_SECRET: ${STUDIO_MCP_CLIENT_SECRET:-local-dev-studio-mcp-secret-change-me}
       STUDIO_ADMIN_API_URL: http://admin-api:8090
+      # An app can prepare a change of a rule. An administrator opens it at this address and saves it there.
+      STUDIO_CONSOLE_URL: http://studio.localhost:3000
+      # The same value as in the Admin API of the stock file.
+      STUDIO_CHECK_REDIS_LIMITS: ${STUDIO_CHECK_REDIS_LIMITS:-true}
     ports:
       # Only this machine can reach the port, because the stack runs with known credentials.
       - '127.0.0.1:8091:8091'

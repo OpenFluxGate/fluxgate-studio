@@ -118,6 +118,8 @@ class StudioMcpPropertiesTest {
               assertThat(adminApi.timeout()).isEqualTo(Duration.ofSeconds(8));
               assertThat(adminApi.maxResponseBytes()).isEqualTo(8_388_608);
 
+              assertThat(properties.changes().prepared()).isFalse();
+              assertThat(properties.changes().checkRedisLimits()).isTrue();
               assertThat(properties.limits().callsPerMinute()).isEqualTo(30);
               assertThat(properties.limits().maxResultBytes()).isEqualTo(32_768);
               assertThat(properties.limits().maxRequestBytes()).isEqualTo(262_144);
@@ -168,6 +170,8 @@ class StudioMcpPropertiesTest {
             "STUDIO_MCP_UPSTREAM_CONNECT_TIMEOUT=3",
             "STUDIO_MCP_UPSTREAM_TIMEOUT=5s",
             "STUDIO_MCP_UPSTREAM_MAX_RESPONSE_BYTES=1000",
+            "STUDIO_CONSOLE_URL=https://studio.example.com:8443/",
+            "STUDIO_CHECK_REDIS_LIMITS=false",
             "STUDIO_MCP_CALLS_PER_MINUTE=7",
             "STUDIO_MCP_MAX_RESULT_BYTES=2000",
             "STUDIO_MCP_MAX_REQUEST_BYTES=3000",
@@ -202,6 +206,10 @@ class StudioMcpPropertiesTest {
               assertThat(properties.adminApi().connectTimeout()).isEqualTo(Duration.ofSeconds(3));
               assertThat(properties.adminApi().timeout()).isEqualTo(Duration.ofSeconds(5));
               assertThat(properties.adminApi().maxResponseBytes()).isEqualTo(1000);
+              assertThat(properties.changes().prepared()).isTrue();
+              assertThat(properties.changes().consoleUrl())
+                  .isEqualTo("https://studio.example.com:8443");
+              assertThat(properties.changes().checkRedisLimits()).isFalse();
               assertThat(properties.limits().callsPerMinute()).isEqualTo(7);
               assertThat(properties.limits().maxResultBytes()).isEqualTo(2000);
               assertThat(properties.limits().maxRequestBytes()).isEqualTo(3000);
@@ -289,6 +297,11 @@ class StudioMcpPropertiesTest {
     wrong.put("STUDIO_MCP_TOKEN_CACHE_SECONDS=301", "exchange.cache-max");
     wrong.put("STUDIO_ADMIN_API_URL=zzz-wrong-value", "admin-api.base-url");
     wrong.put("STUDIO_ADMIN_API_URL=http://studio:65536", "admin-api.base-url");
+    wrong.put("STUDIO_CONSOLE_URL=zzz-wrong-value", "changes.console-url");
+    wrong.put("STUDIO_CONSOLE_URL=https://studio.example.com/rules", "changes.console-url");
+    wrong.put("STUDIO_CONSOLE_URL=https://studio.example.com/?a=b", "changes.console-url");
+    wrong.put("STUDIO_CONSOLE_URL=https://me@studio.example.com", "changes.console-url");
+    wrong.put("STUDIO_CONSOLE_URL=http://studio_ui:3000", "changes.console-url");
     wrong.put("STUDIO_MCP_UPSTREAM_CONNECT_TIMEOUT=0", "admin-api.connect-timeout");
     wrong.put("STUDIO_MCP_UPSTREAM_CONNECT_TIMEOUT=60001ms", "admin-api.connect-timeout");
     wrong.put("STUDIO_MCP_UPSTREAM_TIMEOUT=0", "admin-api.timeout");
@@ -400,6 +413,25 @@ class StudioMcpPropertiesTest {
                     .isEqualTo(" a blank can belong to a secret "));
   }
 
+  /** Such names work between containers, but this program and some browsers do not take them. */
+  @Test
+  void aHostWithOtherCharactersIsAnsweredWithTheOnesThatItMayHold() {
+    for (String host :
+        List.of(
+            "studio_ui:3000", "\uC2A4\uD29C\uB514\uC624.example.com", "studio.example.com:30o0")) {
+      runner("STUDIO_MCP_CLIENT_SECRET=" + SECRET, "STUDIO_CONSOLE_URL=http://" + host)
+          .run(
+              context ->
+                  assertThat(rootCause(context.getStartupFailure()))
+                      .hasMessage(
+                          "fluxgate.studio.mcp.changes.console-url (environment variable"
+                              + " STUDIO_CONSOLE_URL) must name a host of letters from a to z,"
+                              + " digits, dots and hyphens, and a port of digits, 65535 at most."
+                              + " An underscore does not work, and a name with other letters needs"
+                              + " its xn-- form"));
+    }
+  }
+
   @Test
   void aTimeLimitThatIsTooLongIsAnsweredWithTheUnitOfAPlainNumber() {
     runner("STUDIO_MCP_CLIENT_SECRET=" + SECRET, "STUDIO_MCP_UPSTREAM_TIMEOUT=8000")
@@ -419,6 +451,7 @@ class StudioMcpPropertiesTest {
         List.of(
             "STUDIO_MCP_CALLS_PER_MINUTE=many",
             "STUDIO_MCP_UPSTREAM_TIMEOUT=soon",
+            "STUDIO_CHECK_REDIS_LIMITS=maybe",
             "STUDIO_MCP_LEGACY_CLIENTS=maybe")) {
       runner("STUDIO_MCP_CLIENT_SECRET=" + SECRET, pair)
           .run(

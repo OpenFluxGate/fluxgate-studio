@@ -13,8 +13,8 @@ export const TOKEN_BUCKET_TOO_LARGE = 'TOKEN_BUCKET_TOO_LARGE';
 
 /** Services with Redis count a token bucket up to two to the power of 53 microseconds. */
 const CAPACITY_TIMES_SECONDS = 9_007_199_254;
-/** By default Redis forgets a sliding window that saw no request for seven days. */
-const SLIDING_WINDOW_SECONDS = 604_800;
+/** By default Redis forgets every count but the one of a fixed window after so long a silence. */
+export const FORGOTTEN_AFTER_SECONDS = 604_800;
 
 export function largestTokenBucket(windowSeconds: number): number {
   return Math.floor(CAPACITY_TIMES_SECONDS / windowSeconds);
@@ -32,7 +32,7 @@ export function exceedsTokenBucket(limit: Limit): boolean {
 export function tokenBucketAdvice(limit: Limit, locale: Locale): string {
   return translate(
     locale,
-    limit.windowSeconds > SLIDING_WINDOW_SECONDS ? 'limit.tooLargeLong' : 'limit.tooLarge',
+    limit.windowSeconds > FORGOTTEN_AFTER_SECONDS ? 'limit.tooLargeLong' : 'limit.tooLarge',
     {
       window: formatPeriod(limit.windowSeconds, locale),
       max: formatCount(largestTokenBucket(limit.windowSeconds)),

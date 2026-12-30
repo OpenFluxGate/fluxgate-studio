@@ -5,8 +5,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.fluxgate.studio.mcp.text.TextSanitizer;
+import org.fluxgate.studio.mcp.tool.ToolErrorCode;
+import org.fluxgate.studio.mcp.tool.ToolFailure;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -24,6 +27,8 @@ public final class PolicyClient {
 
   /** The largest number of entries of one kind of condition that is passed on. */
   public static final int MAX_CONDITIONS = 32;
+
+  private static final Pattern PUBLISHABLE = Pattern.compile("[A-Za-z0-9_.-]+");
 
   /** The zone in which FluxGate counts a calendar quota when the publication names none. */
   private static final String DEFAULT_ZONE = "UTC";
@@ -108,6 +113,32 @@ public final class PolicyClient {
 
     public ActivePolicy {
       rules = rules == null ? null : List.copyOf(rules);
+    }
+  }
+
+  /**
+   * True when a policy can exist under the id. Publishing accepts only letters, digits, dots,
+   * underscores and hyphens, and the two dot names cannot be addressed in a path.
+   */
+  public static boolean publishable(String ruleSetId) {
+    return PUBLISHABLE.matcher(ruleSetId).matches()
+        && !ruleSetId.equals(".")
+        && !ruleSetId.equals("..");
+  }
+
+  /** Whether the rule set has a published policy. */
+  public boolean published(String token, String ruleSetId) {
+    if (!publishable(ruleSetId)) {
+      return false;
+    }
+    try {
+      active(token, ruleSetId, false);
+      return true;
+    } catch (ToolFailure failure) {
+      if (failure.code() == ToolErrorCode.NOT_PUBLISHED) {
+        return false;
+      }
+      throw failure;
     }
   }
 

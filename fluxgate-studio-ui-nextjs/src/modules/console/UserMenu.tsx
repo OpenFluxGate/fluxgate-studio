@@ -12,7 +12,7 @@ import { type ColorMode, useTheme } from '@/modules/admin';
 
 import { MenuDivider, MenuItem, MenuLabel, MenuList, usePopover } from './controls';
 import { useI18n } from './I18nProvider';
-import { useAiAppsLink } from './mcpAddress';
+import { useAiAppsLink } from './mcpSettings';
 import { useMe } from './MeProvider';
 
 const LOCALES: { value: Locale; label: string }[] = [

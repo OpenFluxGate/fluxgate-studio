@@ -1,0 +1,45 @@
+{
+  "applied": false,
+  "before": {
+    "name": "Checkout per user",
+    "state": "on",
+    "scope": "PER_USER",
+    "limits": [
+      {
+        "windowSeconds": 60,
+        "capacity": 100,
+        "algorithm": "TOKEN_BUCKET"
+      },
+      {
+        "windowSeconds": 3600,
+        "capacity": 2000,
+        "algorithm": "SLIDING_WINDOW"
+      }
+    ]
+  },
+  "after": {
+    "name": "Checkout per user",
+    "state": "on",
+    "scope": "PER_USER",
+    "limits": [
+      {
+        "windowSeconds": 60,
+        "capacity": 100,
+        "algorithm": "TOKEN_BUCKET"
+      },
+      {
+        "windowSeconds": 3600,
+        "capacity": 2000,
+        "algorithm": "SLIDING_WINDOW"
+      }
+    ]
+  },
+  "effects": [
+    "The stored rule already is as wanted. There is nothing to save, so there is no address."
+  ],
+  "meta": {
+    "source": "GET /api/rules/{id}",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

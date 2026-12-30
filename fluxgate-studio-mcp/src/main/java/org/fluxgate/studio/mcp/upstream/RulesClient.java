@@ -10,10 +10,10 @@ import tools.jackson.databind.node.JsonNodeFactory;
 /**
  * The three calls of the Admin API that read stored rules. They list a page of rules, fetch one
  * rule and ask for the estimate of a burst against one rule. Of every answer only the fields named
- * here are read. The locking token of a rule is never read, and the free form attributes are read
- * only when a caller asked for them. Names, labels, tags and the short words of a rule are cleaned
- * here. The two identifiers stay as the Admin API sent them, because the writer of a result has to
- * tell the reader when cleaning changed one.
+ * here are read. The version of a rule is read only for a prepared change, and the free form
+ * attributes only when a caller asked for them. Names, labels, tags and the short words of a rule
+ * are cleaned here. The two identifiers stay as the Admin API sent them, because the writer of a
+ * result has to tell the reader when cleaning changed one.
  */
 @Component
 public final class RulesClient {
@@ -64,6 +64,12 @@ public final class RulesClient {
       problems = List.copyOf(problems);
     }
   }
+
+  /**
+   * One stored rule together with what a prepared change is compared with later. The name is the
+   * text of the Admin API as it came, and the version grows with every save.
+   */
+  public record VersionedRule(Rule rule, String storedName, long version) {}
 
   /** One page of stored rules with the paging values as the Admin API echoes them. */
   public record RulePage(List<Rule> rules, long page, long size, long totalRules) {
@@ -126,6 +132,18 @@ public final class RulesClient {
     return http.send(
             AdminApiHttp.call(AdminEndpoint.RULE).id(ruleId).query("ruleSetId", ruleSetId), token)
         .map(root -> rule(root, withAttributes));
+  }
+
+  /** Fetches one stored rule of a rule set as the start of a prepared change. */
+  public Fetched<VersionedRule> versionedRule(String token, String ruleId, String ruleSetId) {
+    return http.send(
+            AdminApiHttp.call(AdminEndpoint.RULE).id(ruleId).query("ruleSetId", ruleSetId), token)
+        .map(
+            root ->
+                new VersionedRule(
+                    rule(root, false),
+                    UpstreamJson.text(root, "name"),
+                    UpstreamJson.integer(root, "version")));
   }
 
   /** Asks for the estimate of a burst of requests that is spread over a number of seconds. */

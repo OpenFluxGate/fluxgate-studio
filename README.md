@@ -43,7 +43,7 @@ This repository owns `fluxgate-studio-admin-api`, `fluxgate-studio-ui-nextjs` an
 - **Dark by default**, light and system themes, English and Korean
 - **Settings**: every user picks the language (English or Korean) and the theme. Admins replace the top left icon and the favicon, which apply to every user and the sign in page as soon as they are saved, and are recorded in the audit log.
 - **Rule simulation**: dry-run a burst against a rule's bands
-- **AI apps** (optional): apps such as Claude Code and Codex read rules, published policies and traffic counts through a read-only [MCP server](fluxgate-studio-mcp/README.md). People sign in with their Studio account. The console page **AI apps (MCP)** shows how to connect.
+- **AI apps** (optional): apps such as Claude Code and Codex read rules, published policies and traffic counts through a read-only [MCP server](fluxgate-studio-mcp/README.md). People sign in with their Studio account. The console page **AI apps (MCP)** shows how to connect. An app can also [prepare a change of a rule](fluxgate-studio-mcp/README.md#change-a-rule) when you allow it. Nothing is saved before an administrator has checked the change in the console.
 
 ## Tech Stack
 
@@ -125,7 +125,8 @@ line in your hosts file needs two more names, `127.0.0.1 keycloak keycloak.local
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
 ```
 
-The console page **AI apps (MCP)** then shows the commands that connect Claude Code or Codex to this stack.
+The console page **AI apps (MCP)** then shows the commands that connect Claude Code or Codex to this stack, and how to
+let one of them prepare a change of a rule.
 
 Stop it with both files as well. With the stock file alone the MCP server keeps running:
 
@@ -192,6 +193,9 @@ KEYCLOAK_ISSUER=http://keycloak:8080/realms/fluxgate
 # Optional address of the MCP server, the same value as in the MCP server. The console page
 # for AI apps puts it into the commands that connect an app.
 STUDIO_MCP_PUBLIC_URL=
+# Optional address at which people open this console, the same value as in the MCP server. With it
+# AI apps can prepare changes of rules that an administrator checks and saves here.
+STUDIO_CONSOLE_URL=
 
 # Console language before the operator picks one (en or ko). Default en.
 NEXT_PUBLIC_DEFAULT_LOCALE=en
@@ -216,6 +220,11 @@ fluxgate:
     database: fluxgate
     rule-collection: rate_limit_rules
 ```
+
+Published policies stand in two more collections, `<rule-collection>_policies` and `<rule-collection>_revisions`. The
+console asks whether a rule set has a published policy before it saves or switches a rule, and so do the tools of the MCP
+server that prepare changes. If MongoDB access is granted per collection, allow the Studio account to find in both, even
+when you publish no policy.
 
 #### Monitoring and audit log
 
@@ -298,6 +307,7 @@ Reads require `ROLE_USER` or `ROLE_ADMIN`; every mutating endpoint requires `ROL
 | PATCH | `/api/rules/{id}/toggle` | admin | Toggle enabled/disabled (compare-and-set, `409` on a concurrent edit) |
 | DELETE | `/api/rules/{id}` | admin | Delete a rule |
 | DELETE | `/api/rules?ruleSetId=` | admin | Delete every rule of a rule set |
+| GET | `/api/rule-set-status?ruleSetId=` | user, admin | Whether the rule set has a published policy, and how many keys its deny list holds (`{published, deniedKeys}`) |
 | GET | `/api/me` | user, admin | Caller, roles, write capability and effective menu IDs |
 | GET | `/api/settings/menus` | admin | Current policy with its version and the two menu lists, `admin` and `user` |
 | PUT | `/api/settings/menus` | admin | Save both lists using the version returned by GET. A stale version returns HTTP 409. |
@@ -314,6 +324,10 @@ Reads require `ROLE_USER` or `ROLE_ADMIN`; every mutating endpoint requires `ROL
 Every rule and policy change is written to the audit log after it succeeds. If that write fails, the change stays and
 the response carries `X-Studio-Audit: failed`, which the console shows as a warning. A key lookup that cannot be
 recorded is refused with `503`.
+
+`POST /api/rules` and `PUT /api/rules/{id}` accept `?prepared=true`. The console sends it when somebody saves a change
+that came with an address, for example from an AI app, and the audit log then marks the entry. The caller sets the mark
+itself, so it is a hint and no proof.
 
 ### Pagination
 
@@ -378,7 +392,7 @@ outside a laptop.
 | 7 | Every secret injected from the environment: `FLUXGATE_MONGO_URI`, `FLUXGATE_REDIS_URI`, `FLUXGATE_CONTROL_SECRET`, `NEXTAUTH_SECRET`, `KEYCLOAK_CLIENT_SECRET`. No defaults from the dev realm survive into a deployment. | both services |
 | 8 | `ADMIN_API_URL` set for the UI service. Without it the UI calls `http://localhost:8090`, and the prebuilt UI of 0.5.0 to 0.6.1 calls the address of the project's own Admin API instead. | UI environment |
 | 9 | Actuator: only `health,info,metrics` exposed and `management.endpoint.health.show-details=when_authorized` (health details name the internal Redis/Mongo hosts). | `application-prod.yml` |
-| 10 | UI security headers served on every response: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Check them with `curl -I` against the deployed UI, because a reverse proxy can strip or override them. | `fluxgate-studio-ui-nextjs/next.config.ts` |
+| 10 | UI security headers served on every response: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cross-Origin-Opener-Policy: same-origin`. Check them with `curl -I` against the deployed UI, because a reverse proxy can strip or override them. | `fluxgate-studio-ui-nextjs/next.config.ts` |
 | 11 | BFF proxy allow-list unchanged, or extended by the rules below. | `fluxgate-studio-ui-nextjs/src/app/api/proxy/[...path]/route.ts` |
 | 12 | Only with the MCP server: HTTPS in front of it, row 2 in force, and a secret of your own in `STUDIO_MCP_CLIENT_SECRET`. Give the UI the `STUDIO_MCP_PUBLIC_URL` of the MCP server too, so that the console can show how to connect. The steps are in [its README](fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation). | MCP server environment, UI environment, Keycloak |
 
@@ -389,6 +403,9 @@ browser can reach, so it has to stay a prefix allow-list over validated segments
 
 - Add **prefixes**, never a catch-all. `api/rules` and `api/dashboard` match themselves and anything
   below them; an empty prefix would match everything.
+- When the browser only has to read one path, add it to `READ_ONLY_PATHS`. It opens for `GET` and `HEAD` and nothing below
+  it does. Never add `api/rule-sets`, because the calls that publish and roll back a policy are below it. The console
+  asks `api/rule-set-status` instead.
 - Keep the per segment validation. Next.js URL-decodes `[...path]` before the handler sees it, so
   `%2e%2e` arrives as `..` and `%2f` as `/`; a joined-string check alone is defeated by the `..`
   normalisation that `fetch` performs (`api/rules/%2e%2e/%2e%2e/actuator/metrics` would resolve to

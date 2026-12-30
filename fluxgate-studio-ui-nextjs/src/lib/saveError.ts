@@ -23,7 +23,14 @@ export function saveError(
     if (error.status === 409) return translate(locale, isNew ? 'rules.idTaken' : 'rules.conflict');
     if (error.status >= 500) return translate(locale, 'error.server');
   }
-  if (error instanceof TypeError) return translate(locale, 'error.network');
+  // The browser answers with one of these when the server is away or takes too long. An answer that
+  // had begun already is aborted.
+  if (
+    error instanceof TypeError ||
+    (error instanceof Error && ['TimeoutError', 'AbortError'].includes(error.name))
+  ) {
+    return translate(locale, 'error.network');
+  }
   if (error instanceof ApiError && error.code === TOKEN_BUCKET_TOO_LARGE) {
     const [, position, limit] = LIMIT.exec(error.details[0] ?? '') ?? [];
     const rule = sent[Number(position ?? 0)];

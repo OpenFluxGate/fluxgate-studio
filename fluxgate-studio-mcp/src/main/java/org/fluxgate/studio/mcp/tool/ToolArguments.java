@@ -85,7 +85,26 @@ public final class ToolArguments {
 
   /** An integer. Integer arguments are required or have a default, so a value is always there. */
   public int integer(String name) {
-    return (Integer) value(name, ArgumentSpec.Kind.INTEGER);
+    return Math.toIntExact(number(name));
+  }
+
+  /** The same for an argument whose bounds do not fit into an int. */
+  public long number(String name) {
+    return ((Number) value(name, ArgumentSpec.Kind.INTEGER)).longValue();
+  }
+
+  /** Different whole numbers in the order of the caller. Empty when the caller sent none. */
+  @SuppressWarnings("unchecked")
+  public List<Long> integers(String name) {
+    Object integers = value(name, ArgumentSpec.Kind.INTEGERS);
+    return integers == null ? List.of() : (List<Long>) integers;
+  }
+
+  /** Objects with checked members, in the order of the caller. Empty when the caller sent none. */
+  @SuppressWarnings("unchecked")
+  public List<ToolArguments> objects(String name) {
+    Object objects = value(name, ArgumentSpec.Kind.OBJECTS);
+    return objects == null ? List.of() : (List<ToolArguments>) objects;
   }
 
   /** A boolean. Boolean arguments are required or have a default, so a value is always there. */

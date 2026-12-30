@@ -114,6 +114,14 @@ fluxgate:
         timeout: ${STUDIO_MCP_UPSTREAM_TIMEOUT:8s}
         # Larger answers are refused without being parsed.
         max-response-bytes: ${STUDIO_MCP_UPSTREAM_MAX_RESPONSE_BYTES:8388608}
+      changes:
+        # The address of the console as administrators open it, the same value as for the console.
+        # With it two more tools prepare changes that an administrator reviews and saves there.
+        # Empty means that there are no such tools.
+        console-url: ${STUDIO_CONSOLE_URL:}
+        # Refuse token buckets that services with Redis cannot count, as the Admin API does. Set
+        # both to the same value.
+        check-redis-limits: ${STUDIO_CHECK_REDIS_LIMITS:true}
       limits:
         # Tool calls per subject per minute.
         calls-per-minute: ${STUDIO_MCP_CALLS_PER_MINUTE:30}

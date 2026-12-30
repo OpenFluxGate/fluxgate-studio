@@ -23,9 +23,10 @@ import { MENU_IDS, type MenuId } from '@/lib/menuPolicy';
 
 import { BrandMark } from './branding';
 import { BUTTON, Tooltip } from './controls';
+import { CopyAddress } from './CopyAddress';
 import { useI18n } from './I18nProvider';
 import { KioskContext } from './kiosk';
-import { useAiAppsLink } from './mcpAddress';
+import { useAiAppsLink } from './mcpSettings';
 import { useMe } from './MeProvider';
 import { usePersistentFlag } from './persistentFlag';
 import { errorText, Forbidden, Notice, PageHeader } from './ui';
@@ -80,7 +81,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { t } = useI18n();
   const { me, menus, loading, error, retry } = useMe();
-  const currentMenu = MENU_IDS.find((menu) => pathname === `/${menu}`);
+  const currentMenu = MENU_IDS.find((menu) => `${pathname}/`.startsWith(`/${menu}/`));
+  const preparedChange = pathname.startsWith('/rules/');
   // The guide shows no Studio data, so everybody with a Studio role may open it.
   const guide = pathname === AI_APPS_PATH;
   const guideLinked = useAiAppsLink();
@@ -231,7 +233,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
             ) : (
               <>
                 <PageHeader title={currentMenu ? t(`nav.${currentMenu}`) : 'FluxGate Studio'} />
-                <Forbidden />
+                {preparedChange && me ? (
+                  <Notice tone="warn" action={<CopyAddress />}>
+                    {t('prepared.noMenu')}
+                  </Notice>
+                ) : (
+                  <Forbidden />
+                )}
               </>
             )}
           </div>

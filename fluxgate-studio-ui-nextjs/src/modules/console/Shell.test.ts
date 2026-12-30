@@ -24,15 +24,16 @@ vi.mock('next/navigation', () => ({
 vi.mock('./MeProvider', () => ({ useMe: () => ({ ...state, retry: vi.fn() }) }));
 vi.mock('./I18nProvider', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock('./branding', () => ({ BrandMark: () => null }));
-vi.mock('./controls', () => ({ BUTTON: '', Tooltip: () => null }));
+vi.mock('./controls', () => ({ BUTTON: '', BUTTON_PRIMARY: '', Tooltip: () => null }));
 vi.mock('./ui', () => ({
   errorText: (error: Error) => error.message,
-  Notice: ({ children }: { children: React.ReactNode }) => children,
+  Notice: ({ children, action }: Record<string, React.ReactNode>) =>
+    React.createElement('div', null, children, action),
   Forbidden: () => React.createElement('p', null, 'common.forbidden'),
   PageHeader: () => null,
 }));
 
-import { McpAddressProvider } from './mcpAddress';
+import { McpSettingsProvider } from './mcpSettings';
 import { Shell } from './Shell';
 
 const protectedScreen = vi.fn(() => React.createElement('p', null, 'authorized screen'));
@@ -72,6 +73,20 @@ describe('console route permissions', () => {
     expect(protectedScreen).toHaveBeenCalledOnce();
   });
 
+  it('helps somebody without the menu to pass on the address of a change', () => {
+    state.pathname = '/rules/change';
+    state.menus = ['overview'];
+    expect(render()).toContain('common.forbidden');
+    state.me = {};
+    const html = render();
+    expect(html).toContain('prepared.noMenu');
+    expect(html).toContain('prepared.copy');
+    expect(html).not.toContain('common.forbidden');
+    expect(protectedScreen).not.toHaveBeenCalled();
+    state.menus = ['rules'];
+    expect(render()).toContain('authorized screen');
+  });
+
   it('keeps protected screens unmounted during a menu policy outage', () => {
     state.error = new ApiError(503, 'Menu policy unavailable');
     expect(render()).toContain('menus.unavailable');
@@ -83,8 +98,8 @@ describe('guide for AI apps', () => {
   const renderWith = (address: McpAddress) =>
     renderToStaticMarkup(
       React.createElement(
-        McpAddressProvider,
-        { address },
+        McpSettingsProvider,
+        { address, changes: 'off' },
         React.createElement(Shell, null, React.createElement(protectedScreen))
       )
     );

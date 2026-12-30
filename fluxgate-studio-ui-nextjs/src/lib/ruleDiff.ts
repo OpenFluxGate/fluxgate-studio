@@ -49,7 +49,7 @@ function fieldRow(field: string, before: unknown, after: unknown, locale: Locale
 }
 
 /** Puts each stored limit beside what becomes of it. One with the same name goes first. */
-function pairLimits(before: RateBand[], after: RateBand[]): [RateBand?, RateBand?][] {
+export function pairLimits(before: RateBand[], after: RateBand[]): [RateBand?, RateBand?][] {
   const rest = [...after];
   const take = (stored: RateBand, sameName: boolean) => {
     const index = rest.findIndex(
@@ -70,6 +70,13 @@ function pairLimits(before: RateBand[], after: RateBand[]): [RateBand?, RateBand
   return pairs.sort((a, b) => seconds(a) - seconds(b));
 }
 
+/** How many times as large a number gets, so that a digit too much catches the eye. */
+function factor(before: number, after: number, locale: Locale): string {
+  const digits = { maximumSignificantDigits: after < before ? 2 : 3 };
+  const times = (after / before).toLocaleString('en-US', digits);
+  return times === '1' ? '' : ` (${translate(locale, 'confirm.factor', { times })})`;
+}
+
 function limitRows(before: RateBand[], after: RateBand[], locale: Locale): FieldChange[] {
   const requests = (band: RateBand) =>
     translate(locale, 'confirm.requests', { count: formatCount(band.capacity) });
@@ -87,7 +94,12 @@ function limitRows(before: RateBand[], after: RateBand[], locale: Locale): Field
     };
     return stored && next
       ? [
-          row(limit, requests),
+          {
+            field: 'bands',
+            label: limit,
+            before: requests(stored),
+            after: requests(next) + factor(stored.capacity, next.capacity, locale),
+          },
           row(`${limit} · ${translate(locale, 'form.algorithm')}`, (band) =>
             algorithmLabel(band.algorithm, locale)
           ),

@@ -42,7 +42,7 @@ Studio **0.7.0**은 **FluxGate core 0.7.0**으로 빌드합니다. 0.7.0부터 S
 - **Grafana 스타일 대시보드**: 시간 범위 프리셋(5분~24시간), 시계열 드래그 확대와 축소, 자동 갱신(끄기·10s·30s·1m), 모든 패널을 거르는 규칙 묶음 변수, 접히는 행, 패널 메뉴(크게 보기·데이터 보기·CSV), TV 모드(`?kiosk`, Esc로 끝내기). 대시보드 상태는 주소(`?from=now-1h&to=now&refresh=10s&ruleSet=...`)에 남아 링크로 같은 화면을 열 수 있습니다.
 - **다크 기본**, 라이트·시스템 테마, 한국어·영어
 - **규칙 시뮬레이션**: 규칙 구간에 몰아치는 요청을 미리 계산
-- **AI 앱 연결**(선택): Claude Code, Codex 같은 앱이 읽기 전용 [MCP 서버](fluxgate-studio-mcp/README.ko.md)로 규칙, 게시된 정책, 트래픽 집계를 읽습니다. 사용자는 Studio 계정으로 로그인합니다. 연결 방법은 콘솔의 **AI 앱 연결 (MCP)** 화면에 나옵니다.
+- **AI 앱 연결**(선택): Claude Code, Codex 같은 앱이 읽기 전용 [MCP 서버](fluxgate-studio-mcp/README.ko.md)로 규칙, 게시된 정책, 트래픽 집계를 읽습니다. 사용자는 Studio 계정으로 로그인합니다. 연결 방법은 콘솔의 **AI 앱 연결 (MCP)** 화면에 나옵니다. 허용하면 앱이 [규칙 변경을 준비](fluxgate-studio-mcp/README.ko.md#규칙-바꾸기)할 수도 있습니다. 관리자가 콘솔에서 확인하기 전에는 아무것도 저장되지 않습니다.
 
 ## 기술 스택
 
@@ -124,7 +124,8 @@ Envoy 게시 정책의 적용은 Mongo 활성 정책을 읽으므로 이 알림�
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
 ```
 
-그러면 콘솔의 **AI 앱 연결 (MCP)** 화면에 Claude Code나 Codex를 이 스택에 연결하는 명령이 나옵니다.
+그러면 콘솔의 **AI 앱 연결 (MCP)** 화면에 Claude Code나 Codex를 이 스택에 연결하는 명령과, 앱에 규칙 변경을 부탁하는 방법이
+나옵니다.
 
 멈출 때도 두 파일을 모두 지정합니다. 기본 파일만 지정하면 MCP 서버가 계속 실행됩니다.
 
@@ -188,6 +189,9 @@ KEYCLOAK_ISSUER=http://keycloak:8080/realms/fluxgate
 # MCP 서버를 쓸 때만 지정합니다. MCP 서버와 같은 주소를 넣으면
 # 콘솔의 AI 앱 연결 화면에 그 주소가 들어간 연결 명령이 나옵니다.
 STUDIO_MCP_PUBLIC_URL=
+# 이 콘솔을 여는 주소입니다. MCP 서버에도 같은 값을 넣으면 AI 앱이 규칙 변경을 준비하고,
+# 관리자가 이 콘솔에서 확인하고 저장할 수 있습니다. 쓰지 않으면 비워 둡니다.
+STUDIO_CONSOLE_URL=
 ```
 
 #### Admin API (application.yml)
@@ -210,6 +214,10 @@ fluxgate:
     rules:
       check-redis-limits: ${STUDIO_CHECK_REDIS_LIMITS:true}  # "서비스가 처리하지 못하는 한도" 참고
 ```
+
+게시된 정책은 `<rule-collection>_policies`와 `<rule-collection>_revisions` 컬렉션에 있습니다. 콘솔은 규칙을 저장하거나
+켜고 끄기 전에 규칙 묶음에 게시된 정책이 있는지 확인하고, 변경을 준비하는 MCP 서버의 도구도 확인합니다. MongoDB 권한을
+컬렉션별로 부여한다면, 정책을 게시하지 않더라도 Studio 계정에 두 컬렉션의 조회 권한을 줍니다.
 
 ### Keycloak 설정
 
@@ -247,6 +255,9 @@ Keycloak에서 기존 realm 역할인 `admin`과 `user`를 부여하고, Studio�
 - `PUT /api/rules/{id}` - 규칙 수정
 - `DELETE /api/rules/{id}` - 규칙 삭제
 - `PATCH /api/rules/{id}/toggle` - 규칙 활성화/비활성화 토글
+- `GET /api/rule-set-status?ruleSetId=` - 규칙 묶음에 게시된 정책이 있는지와 차단 목록에 있는 키의 개수(`{published, deniedKeys}`)
+
+규칙 생성과 수정에는 `?prepared=true`를 붙일 수 있습니다. AI 앱이 준비한 변경처럼 주소로 받은 변경을 저장할 때 콘솔이 붙이며, 변경 기록에 표시됩니다. 호출한 쪽이 붙이는 값이라 참고용입니다.
 
 ### 모니터링, 키 조회, 변경 기록
 - `GET /api/me` - 현재 사용자, 역할, 쓰기 가능 여부와 이용할 수 있는 메뉴 ID

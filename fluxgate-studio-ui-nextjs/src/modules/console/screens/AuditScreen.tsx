@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   ImageUp,
+  Link2,
   ListChecks,
   Pencil,
   Plus,
@@ -91,7 +92,14 @@ function changedFields(entry: ApiAuditEntry, locale: Locale = 'en'): string[] {
   );
 }
 
+/** The console sends this mark itself, so it tells how a change began and proves nothing. */
+const isPrepared = (entry: ApiAuditEntry) => entry.detail?.prepared === true;
+
 function summary(entry: ApiAuditEntry, t: Translate, locale: Locale): string {
+  if (isPrepared(entry)) {
+    const change = summary({ ...entry, detail: null }, t, locale);
+    return [t('audit.prepared'), change].filter(Boolean).join(' · ');
+  }
   if (entry.action === 'KEY_LOOKUP') {
     return t('audit.lookupOf', { value: valueLabel('value', entry.detail?.value, locale) });
   }
@@ -147,6 +155,12 @@ function Detail({ entry }: { entry: ApiAuditEntry }) {
         : null;
   return (
     <div className="space-y-3 py-1">
+      {isPrepared(entry) && (
+        <p className="text-fg2 flex items-center gap-1.5 text-[13px]">
+          <Link2 size={14} aria-hidden className="shrink-0" />
+          {t('audit.prepared')}
+        </p>
+      )}
       {snapshot ? (
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-[13px]">
           {Object.entries(snapshot).map(([field, value]) => (

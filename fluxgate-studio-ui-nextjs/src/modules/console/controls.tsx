@@ -11,6 +11,8 @@ export const BUTTON_PRIMARY =
   'inline-flex h-8 items-center justify-center gap-1.5 rounded bg-primary px-3 text-[13px] font-medium text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 shrink-0 whitespace-nowrap';
 export const BUTTON_DANGER =
   'inline-flex h-8 items-center justify-center gap-1.5 rounded bg-s2 px-3 text-[13px] font-medium text-white transition-colors hover:bg-s2-strong disabled:cursor-not-allowed disabled:opacity-50 shrink-0 whitespace-nowrap';
+/** For a button that keeps the focus while it waits. */
+export const WAITING = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 export const BUTTON_QUIET =
   'inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-fg2 transition-colors hover:bg-panel2 hover:text-fg';
 export const INPUT =

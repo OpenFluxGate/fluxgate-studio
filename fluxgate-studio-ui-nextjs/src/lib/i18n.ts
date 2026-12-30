@@ -137,6 +137,34 @@ export const en = {
   'rules.conflict': 'Someone else changed this rule first. Reload and edit again.',
   'rules.idTaken': 'This rule set already has a rule with this ID. Nothing was saved.',
   'rules.notAllowed': 'You have no permission to change rules. Nothing was saved.',
+  'prepared.origin': 'This change came with the address. Nothing is saved yet.',
+  'prepared.anyone': 'Anybody can write such an address. Check the values before you save.',
+  'prepared.viewer':
+    'Only an administrator can save it. Send the address of this page to one of them.',
+  'prepared.noMenu':
+    'Your account does not have the Rules menu, so the change in this address is not shown either. Send the address of this page to an administrator who can change rules.',
+  'prepared.edit': 'Change the values',
+  'prepared.more': 'There is more below. You can save once you have seen all of it.',
+  'prepared.wait': 'You can save one second after you have seen all of it.',
+  'prepared.reread': 'Something below changed while this page was open. Check it once more.',
+  'prepared.copy': 'Copy the address',
+  'prepared.copied': 'The address is copied.',
+  'prepared.copyFailed': 'Could not copy. Copy the address from the address bar of the browser.',
+  'prepared.invalid':
+    'Studio cannot read the change in this address. A part of the address may have got lost on the way. Nothing was saved. Copy the whole address once more, or ask for a new one.',
+  'prepared.missing': 'The rule that this address changes does not exist. Nothing was saved.',
+  'prepared.exists':
+    'This address adds a rule, but the rule set already has a rule with this ID. Somebody may have saved it from here with other values. Nothing was saved now. To change that rule, ask for a change of it. Only for one more rule ask for an address with another ID.',
+  'prepared.outdated':
+    'The rule changed after this address was made. Nothing was saved. If you still want the change, ask for a new address.',
+  'prepared.inexact':
+    'This rule holds a number that is too large for the console, which would save it rounded. Nothing was saved. Such a rule can only be changed through the Admin API. You can still switch it on or off in the rule list.',
+  'prepared.done': 'The change in this address was saved.',
+  'prepared.saved': 'The change in this address is already saved.',
+  'prepared.off':
+    'This console does not open prepared changes. For that, the operator of Studio has to set STUDIO_CONSOLE_URL of the Studio UI. Nothing was saved.',
+  'prepared.wrong':
+    'This console cannot open prepared changes, because STUDIO_CONSOLE_URL of the Studio UI is not the address of this console. Tell the operator of Studio. Nothing was saved.',
   'rules.problem.UNNAMED_LIMITS':
     'Services cannot load this rule, so they refuse every request of its rule set. The rule has more than one limit without a name. Save it again to correct it.',
   'rules.problem.TOKEN_BUCKET_TOO_LARGE':
@@ -170,6 +198,7 @@ export const en = {
   'audit.search': 'Search rule set or rule',
   'audit.detail': 'Detail',
   'audit.lookupOf': 'Looked up {value}',
+  'audit.prepared': 'From a prepared address',
   'action.RULE_CREATE': 'Rule created',
   'action.RULE_UPDATE': 'Rule updated',
   'action.RULE_TOGGLE': 'Rule toggled',
@@ -353,6 +382,35 @@ export const en = {
   'confirm.after': 'After',
   'confirm.limit': 'Limit per {window}',
   'confirm.requests': '{count}',
+  'confirm.factor': '×{times}',
+  'confirm.same': 'Unchanged: {list}',
+  'confirm.others': 'Other enabled rules in this rule set: {list}',
+  'confirm.andMore': '{list} and {count} more',
+  'confirm.traffic': '{window}, {set}: {total} requests, {rejected} rejected',
+  'confirm.trafficNone': '{window}, {set}: no recorded requests',
+  'confirm.trafficLoading': '{window}, {set}: counting the requests…',
+  'confirm.trafficFailed': '{window}, {set}: the requests could not be counted',
+  'confirm.noRuleLeft':
+    'No enabled rule is left in this rule set, so services that use the stored rules will not limit its requests any more.',
+  'confirm.deniedKeys':
+    'The deny list of this rule set holds {count} keys. Services look up a caller on it only by what the enabled rules count, so they may stop blocking these keys.',
+  'confirm.removedLimit':
+    'Without its limit of {limit}, this rule lets about {count} requests pass in {window}.',
+  'confirm.forgotten':
+    'Services with Redis forget the count of a limit over more than 7 days when no request came for 7 days. With the fixed window they do not.',
+  'confirm.newRuleSet':
+    'The rule set {set} has no rule yet. Check that its ID is right. A service uses it only when the configuration of the service names it.',
+  'confirm.everyRequest':
+    'The new rule applies to every request that uses this rule set. It cannot be limited to paths or headers.',
+  'confirm.staysOff':
+    'This rule is off after saving. Its limits do not apply until somebody turns it on.',
+  'confirm.published':
+    'This rule set has a published policy. Services that enforce published policies get the change only when somebody puts it into the policy and publishes that.',
+  'confirm.statusUnknown':
+    'Studio could not find out whether this rule set has a published policy or a deny list.',
+  'confirm.statusLoading': 'Checking whether this rule set has a published policy or a deny list…',
+  'confirm.largeStep':
+    'A limit grows or shrinks by a factor of {times} or more. Check the numbers.',
   'keys.empty': 'Enter a member number or cookie ID to see how that key was treated.',
   'keys.window': 'Period',
   'keys.format': 'Key format',
@@ -549,6 +607,8 @@ export const en = {
   'aiApps.title': 'AI apps (MCP)',
   'aiApps.intro':
     'Ask an AI app such as Claude Code or Codex about the rules and the traffic of FluxGate. The app reads through an MCP server and cannot change anything. MCP is the open standard that connects AI apps to other systems.',
+  'aiApps.introChanges':
+    'Ask an AI app such as Claude Code or Codex about the rules and the traffic of FluxGate, or let it prepare a change of a rule. The app only reads, through an MCP server. An administrator checks the change in Studio and saves it. MCP is the open standard that connects AI apps to other systems.',
   'aiApps.app': 'Your app',
   'aiApps.app.claude': 'Claude Code',
   'aiApps.app.codex': 'Codex',
@@ -590,6 +650,23 @@ export const en = {
   'aiApps.question.peak': 'When in the last 24 hours were the most requests rejected?',
   'aiApps.questionsNote':
     'The app can make mistakes when it adds up or explains the numbers. It gets times in UTC, so a time in an answer can differ from the one in Studio. Check in Studio before you act on an answer.',
+  'aiApps.changes': 'Change a rule',
+  'aiApps.changes.ask': 'Ask for the change',
+  'aiApps.changes.limit': 'Raise the limit of login-per-ip in login-api to 20 requests per minute.',
+  'aiApps.changes.new': 'Add a rule to login-api that allows each user 100 requests per hour.',
+  'aiApps.changes.askHelp':
+    'You can also ask the app to switch a rule on or off, to rename it or to remove one of its limits. It cannot delete a rule, publish a policy or limit a rule to certain paths or headers.',
+  'aiApps.changes.open': 'Open the address in the answer',
+  'aiApps.changes.openHelp':
+    'The app answers with an address of this Studio. Nothing is saved yet. Open the address in this browser, where you are signed in. If a sign in page appears, check that its address begins like the one of this page before you choose `Sign in with Keycloak`. If it does not, close it.',
+  'aiApps.changes.save': 'Check and save',
+  'aiApps.changes.saveHelp':
+    'Studio shows the stored values beside the new ones. An administrator checks them and chooses `Reset counts and save`. If you are not an administrator, copy the address there and send it to one.',
+  'aiApps.changes.off':
+    'An AI app can also prepare a change of a rule. It saves nothing. An administrator checks the change in this console and saves it here. To switch this on, give the Studio UI and the MCP server the variable below with the address of this console, first the UI and then the server. A container has to be created again for it. The MCP server has to be newer than 0.7.0.',
+  'aiApps.changes.wrong':
+    'The console cannot use the value of `STUDIO_CONSOLE_URL`. It has to be the address at which people open this console, without a path. `http` or `https`, the host and the port have to be the same as in `NEXTAUTH_URL` of the Studio UI.',
+  'aiApps.changes.more': 'More about changes by AI apps',
   'aiApps.access': 'What the app can read',
   'aiApps.reads': 'It reads',
   'aiApps.reads.rules':
@@ -623,6 +700,9 @@ export const en = {
   'aiApps.unreachable.other': 'The app cannot connect',
   'aiApps.unreachableHelp.other':
     'Your computer cannot reach the address, for example because the VPN is off, or the console has another address than the MCP server. Ask an administrator to compare the two.',
+  'aiApps.readOnly': 'The app says that it cannot change rules',
+  'aiApps.readOnlyHelp':
+    'Restart the app or start a new conversation, so that it reads the list of tools again. If that does not help, ask an administrator whether the MCP server has the variable `STUDIO_CONSOLE_URL`.',
   'aiApps.oldApp': 'Claude Code does not know `claude mcp login`',
   'aiApps.oldAppHelp':
     'This command came with version 2.1.186. Update Claude Code, or open `/mcp` inside it and sign in there.',
@@ -812,6 +892,33 @@ export const ko: Record<MessageKey, string> = {
   'rules.conflict': '다른 사람이 먼저 바꿨습니다. 새로 불러온 뒤 다시 수정하세요.',
   'rules.idTaken': '이 규칙 묶음에 같은 ID의 규칙이 이미 있습니다. 저장하지 않았습니다.',
   'rules.notAllowed': '규칙을 바꿀 권한이 없습니다. 저장하지 않았습니다.',
+  'prepared.origin': '주소에 담긴 변경입니다. 아직 저장되지 않았습니다.',
+  'prepared.anyone': '이런 주소는 누구나 만들 수 있습니다. 저장하기 전에 값을 확인하세요.',
+  'prepared.viewer': '관리자만 저장할 수 있습니다. 이 페이지의 주소를 관리자에게 보내세요.',
+  'prepared.noMenu':
+    '이 계정에는 규칙 메뉴가 없어서 주소에 담긴 변경도 보여 주지 않습니다. 규칙을 바꿀 수 있는 관리자에게 이 페이지의 주소를 보내세요.',
+  'prepared.edit': '값 고치기',
+  'prepared.more': '아래에 내용이 더 있습니다. 끝까지 보면 저장할 수 있습니다.',
+  'prepared.wait': '내용을 끝까지 보고 1초가 지나면 저장할 수 있습니다.',
+  'prepared.reread': '이 화면을 연 뒤에 아래 내용이 달라졌습니다. 다시 확인하세요.',
+  'prepared.copy': '주소 복사',
+  'prepared.copied': '주소를 복사했습니다.',
+  'prepared.copyFailed': '복사하지 못했습니다. 브라우저 주소창에서 주소를 복사하세요.',
+  'prepared.invalid':
+    '이 주소에 담긴 변경을 읽을 수 없습니다. 주소의 일부가 빠졌거나 바뀌었을 수 있습니다. 아무것도 저장하지 않았습니다. 주소 전체를 다시 복사하거나 새 주소를 받으세요.',
+  'prepared.missing': '이 주소가 바꾸려는 규칙이 없습니다. 아무것도 저장하지 않았습니다.',
+  'prepared.exists':
+    '이 주소는 규칙을 추가하는데, 규칙 묶음에 같은 ID의 규칙이 이미 있습니다. 이 화면에서 값을 고쳐 저장한 규칙일 수도 있습니다. 지금은 아무것도 저장하지 않았습니다. 그 규칙을 바꾸려면 변경을 부탁하고, 규칙이 하나 더 필요할 때만 다른 ID로 새 주소를 받으세요.',
+  'prepared.outdated':
+    '주소를 만든 뒤에 규칙이 바뀌었습니다. 아무것도 저장하지 않았습니다. 그래도 바꾸려면 새 주소를 받으세요.',
+  'prepared.inexact':
+    '이 규칙에는 콘솔이 다루기에 너무 큰 숫자가 있어, 저장하면 값이 달라집니다. 아무것도 저장하지 않았습니다. 이런 규칙은 Admin API로만 바꿀 수 있습니다. 켜고 끄는 것은 규칙 목록에서 할 수 있습니다.',
+  'prepared.done': '이 주소에 담긴 변경을 저장했습니다.',
+  'prepared.saved': '이 주소에 담긴 변경은 이미 저장되어 있습니다.',
+  'prepared.off':
+    '이 콘솔은 준비된 변경을 열지 않습니다. 열려면 Studio 운영자가 Studio UI에 STUDIO_CONSOLE_URL을 지정해야 합니다. 아무것도 저장하지 않았습니다.',
+  'prepared.wrong':
+    'Studio UI의 STUDIO_CONSOLE_URL이 이 콘솔의 주소와 달라서 준비된 변경을 열 수 없습니다. Studio 운영자에게 알려 주세요. 아무것도 저장하지 않았습니다.',
   'rules.problem.UNNAMED_LIMITS':
     '서비스가 이 규칙을 읽지 못해, 이 규칙 묶음의 요청을 모두 거부합니다. 이름 없는 한도가 둘 이상이기 때문입니다. 다시 저장하면 고쳐집니다.',
   'rules.problem.TOKEN_BUCKET_TOO_LARGE':
@@ -845,6 +952,7 @@ export const ko: Record<MessageKey, string> = {
   'audit.search': '규칙 묶음, 규칙 검색',
   'audit.detail': '상세',
   'audit.lookupOf': '{value} 조회',
+  'audit.prepared': '주소로 준비된 변경',
   'action.RULE_CREATE': '규칙 생성',
   'action.RULE_UPDATE': '규칙 수정',
   'action.RULE_TOGGLE': '규칙 켜기·끄기',
@@ -1029,6 +1137,33 @@ export const ko: Record<MessageKey, string> = {
   'confirm.after': '변경 후',
   'confirm.limit': '{window} 한도',
   'confirm.requests': '{count}회',
+  'confirm.factor': '{times}배',
+  'confirm.same': '그대로인 것: {list}',
+  'confirm.others': '이 묶음에 켜져 있는 다른 규칙: {list}',
+  'confirm.andMore': '{list} 외 {count}개',
+  'confirm.traffic': '{window} {set}: 요청 {total}건, 차단 {rejected}건',
+  'confirm.trafficNone': '{window} {set}: 기록된 요청이 없습니다',
+  'confirm.trafficLoading': '{window} {set}: 요청 수를 불러오는 중…',
+  'confirm.trafficFailed': '{window} {set}: 요청 수를 불러오지 못했습니다',
+  'confirm.noRuleLeft':
+    '이 규칙 묶음에 켜진 규칙이 남지 않습니다. 저장하면, 저장된 규칙을 쓰는 서비스는 이 묶음의 요청에 한도를 걸지 않습니다.',
+  'confirm.deniedKeys':
+    '이 규칙 묶음의 차단 목록에 키가 {count}개 있습니다. 서비스는 켜진 규칙이 세는 대상만 이 목록과 비교합니다. 저장하면 이 키들의 차단이 풀릴 수 있습니다.',
+  'confirm.removedLimit':
+    '{limit} 한도를 없애면 이 규칙은 {window}에 약 {count}회까지 통과시킵니다.',
+  'confirm.forgotten':
+    'Redis를 쓰는 서비스는 7일 동안 요청이 없으면 7일보다 긴 한도의 횟수를 잊습니다. 고정 윈도우는 잊지 않습니다.',
+  'confirm.newRuleSet':
+    '{set} 묶음에는 아직 규칙이 없습니다. 묶음 ID가 맞는지 확인하세요. 서비스는 설정에 이 ID가 있을 때만 이 묶음을 씁니다.',
+  'confirm.everyRequest':
+    '새 규칙은 이 묶음을 쓰는 모든 요청에 적용됩니다. 경로나 헤더로 나눠 적용할 수 없습니다.',
+  'confirm.staysOff': '저장해도 이 규칙은 꺼져 있습니다. 켜기 전에는 한도가 적용되지 않습니다.',
+  'confirm.published':
+    '이 규칙 묶음에는 게시된 정책이 있습니다. 게시된 정책을 쓰는 서비스에는 이 변경을 담은 정책을 새로 게시해야 적용됩니다.',
+  'confirm.statusUnknown': '이 규칙 묶음에 게시된 정책이나 차단 목록이 있는지 확인하지 못했습니다.',
+  'confirm.statusLoading': '이 규칙 묶음에 게시된 정책이나 차단 목록이 있는지 확인하는 중…',
+  'confirm.largeStep':
+    '한도가 {times}배 이상으로 늘거나 {times}분의 1 이하로 줄어듭니다. 숫자가 맞는지 확인하세요.',
   'keys.empty': '회원번호나 cguid를 입력하면 그 키가 어떻게 판정됐는지 보여 줍니다.',
   'keys.window': '기간',
   'keys.format': '키 형식',
@@ -1222,6 +1357,8 @@ export const ko: Record<MessageKey, string> = {
   'aiApps.title': 'AI 앱 연결 (MCP)',
   'aiApps.intro':
     'Claude Code나 Codex 같은 AI 앱에서 FluxGate의 규칙과 트래픽을 물어볼 수 있습니다. 앱은 MCP 서버를 거쳐 읽기만 하고 아무것도 바꾸지 못합니다. MCP는 AI 앱을 다른 시스템에 연결하는 공개 규격입니다.',
+  'aiApps.introChanges':
+    'Claude Code나 Codex 같은 AI 앱에서 FluxGate의 규칙과 트래픽을 물어보고, 규칙을 바꿔 달라고 부탁할 수 있습니다. 앱은 MCP 서버를 거쳐 읽기만 합니다. 바꿀 내용은 관리자가 Studio에서 확인하고 저장합니다. MCP는 AI 앱을 다른 시스템에 연결하는 공개 규격입니다.',
   'aiApps.app': '사용하는 앱',
   'aiApps.app.claude': 'Claude Code',
   'aiApps.app.codex': 'Codex',
@@ -1263,6 +1400,23 @@ export const ko: Record<MessageKey, string> = {
   'aiApps.question.peak': '지난 24시간 중 차단이 가장 많았던 시간대는?',
   'aiApps.questionsNote':
     '앱이 숫자를 합산하거나 설명하다가 틀릴 수 있습니다. 시각은 UTC로 받으므로 답의 시각이 Studio와 다를 수 있습니다. 답을 근거로 조치하기 전에 Studio에서 확인하세요.',
+  'aiApps.changes': '규칙을 바꿀 때',
+  'aiApps.changes.ask': '앱에 부탁하기',
+  'aiApps.changes.limit': 'login-api의 login-per-ip 한도를 1분 20회로 올려 줘.',
+  'aiApps.changes.new': 'login-api에 사용자마다 1시간에 100회까지 허용하는 규칙을 추가해 줘.',
+  'aiApps.changes.askHelp':
+    '규칙을 켜거나 끄고, 이름을 바꾸고, 한도 하나를 없애 달라고 부탁할 수도 있습니다. 규칙 삭제와 정책 게시는 할 수 없고, 특정 경로나 헤더에만 적용되는 규칙은 만들 수 없습니다.',
+  'aiApps.changes.open': '답에 나온 주소 열기',
+  'aiApps.changes.openHelp':
+    '앱이 이 Studio의 주소를 답합니다. 아직 저장된 것은 없습니다. 지금 로그인해 있는 이 브라우저에서 주소를 여세요. 로그인 화면이 나오면 `Keycloak으로 로그인`을 누르기 전에 주소의 앞부분이 이 페이지와 같은지 확인하세요. 다르면 화면을 닫으세요.',
+  'aiApps.changes.save': '확인하고 저장하기',
+  'aiApps.changes.saveHelp':
+    '지금 값과 바뀔 값이 나란히 나옵니다. 관리자가 확인하고 `횟수 초기화하고 저장`을 누르면 저장됩니다. 관리자가 아니라면 그 화면에서 주소를 복사해 관리자에게 보내세요.',
+  'aiApps.changes.off':
+    'AI 앱에 규칙 변경을 준비하게 할 수도 있습니다. 앱은 저장하지 않습니다. 관리자가 이 콘솔에서 확인하고 저장합니다. 이 기능을 켜려면 Studio UI와 MCP 서버에 모두 아래 변수로 이 콘솔의 주소를 지정하세요. UI를 먼저, MCP 서버를 나중에 바꿉니다. 컨테이너는 새로 만들어야 합니다. MCP 서버는 0.7.0보다 새로운 버전이어야 합니다.',
+  'aiApps.changes.wrong':
+    '콘솔이 `STUDIO_CONSOLE_URL`에 지정한 값을 쓸 수 없습니다. 이 콘솔을 여는 주소를 경로 없이 지정해야 합니다. `http`와 `https`의 구분, 호스트, 포트가 Studio UI의 `NEXTAUTH_URL`과 같아야 합니다.',
+  'aiApps.changes.more': 'AI 앱으로 규칙을 바꾸는 방법 더 보기',
   'aiApps.access': '앱이 읽는 범위',
   'aiApps.reads': '읽는 것',
   'aiApps.reads.rules': '저장된 규칙과 게시된 정책. 운영자가 쓴 이름, 태그, 속성도 함께 읽습니다',
@@ -1294,6 +1448,9 @@ export const ko: Record<MessageKey, string> = {
   'aiApps.unreachable.other': '앱이 연결하지 못함',
   'aiApps.unreachableHelp.other':
     'VPN이 꺼져 있는 등의 이유로 내 컴퓨터에서 주소에 접속할 수 없거나, 콘솔에 지정한 주소가 MCP 서버의 주소와 다릅니다. 관리자에게 두 주소를 비교해 달라고 하세요.',
+  'aiApps.readOnly': '앱이 규칙을 바꿀 수 없다고 답함',
+  'aiApps.readOnlyHelp':
+    '앱을 다시 시작하거나 새 대화를 시작하세요. 그래야 앱이 도구 목록을 다시 읽습니다. 그래도 같으면 MCP 서버에 `STUDIO_CONSOLE_URL`이 지정되어 있는지 관리자에게 물어보세요.',
   'aiApps.oldApp': 'Claude Code에 `claude mcp login` 명령이 없음',
   'aiApps.oldAppHelp':
     '2.1.186 버전부터 있는 명령입니다. Claude Code를 업데이트하거나, Claude Code 안에서 `/mcp`를 열어 로그인하세요.',

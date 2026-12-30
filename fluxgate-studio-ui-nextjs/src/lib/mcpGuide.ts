@@ -57,7 +57,13 @@ export function appCommands(app: Exclude<AiApp, 'other'>, url: string): AppComma
   };
 }
 
-export type McpDocument = 'keycloak' | 'install' | 'tryLocally' | 'access' | 'operations';
+export type McpDocument =
+  | 'keycloak'
+  | 'install'
+  | 'tryLocally'
+  | 'access'
+  | 'changes'
+  | 'operations';
 
 const REPOSITORY = 'https://github.com/OpenFluxGate/fluxgate-studio/blob/main/';
 export const MCP_DOCUMENTS: Record<Locale, Record<McpDocument, string>> = {
@@ -66,6 +72,7 @@ export const MCP_DOCUMENTS: Record<Locale, Record<McpDocument, string>> = {
     install: 'fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation',
     tryLocally: 'fluxgate-studio-mcp/README.md#try-it-on-your-computer',
     access: 'fluxgate-studio-mcp/README.md#what-it-never-returns',
+    changes: 'fluxgate-studio-mcp/README.md#change-a-rule',
     operations: 'docs/operations/studio-mcp.md',
   },
   ko: {
@@ -73,6 +80,7 @@ export const MCP_DOCUMENTS: Record<Locale, Record<McpDocument, string>> = {
     install: 'fluxgate-studio-mcp/README.ko.md#운영-중인-환경에-추가',
     tryLocally: 'fluxgate-studio-mcp/README.ko.md#내-컴퓨터에서-실행',
     access: 'fluxgate-studio-mcp/README.ko.md#돌려주지-않는-것',
+    changes: 'fluxgate-studio-mcp/README.ko.md#규칙-바꾸기',
     operations: 'docs/operations/studio-mcp.ko.md',
   },
 };

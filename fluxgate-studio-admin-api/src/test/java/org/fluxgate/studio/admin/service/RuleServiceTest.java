@@ -94,6 +94,11 @@ class RuleServiceTest {
     return builder.build();
   }
 
+  @Test
+  void aStorageWithoutDenyListsDeniesNoKey() {
+    assertThat(ruleService.countDeniedKeys("test-ruleset")).isZero();
+  }
+
   private CreateRuleRequest createRequest(String id, List<RateBandRequest> bands) {
     return new CreateRuleRequest(
         id,
@@ -392,6 +397,31 @@ class RuleServiceTest {
     RuleResponse result = ruleService.updateRule("test-rule", request, null);
     assertThat(result.attributes()).containsEntry("tags", List.of());
     assertThat(result.attributes()).hasSize(1);
+  }
+
+  @Test
+  void theAnswerNamesTheAttributesThatTheStoreKeeps() {
+    RateLimitRule stored =
+        RateLimitRule.builder("test-rule")
+            .name("Test Rule")
+            .scope(LimitScope.PER_IP)
+            .keyStrategyId("ip")
+            .ruleSetId("test-ruleset")
+            .attributes(
+                Map.of("owner", "team", "tags", List.of("a"), RuleVersions.VERSION_ATTRIBUTE, 3L))
+            .addBand(RateLimitBand.builder(Duration.ofSeconds(120), 100).build())
+            .build();
+    when(studioRuleRepository.findById("test-rule")).thenReturn(Optional.of(stored));
+    ArgumentCaptor<RateLimitRule> written = ArgumentCaptor.forClass(RateLimitRule.class);
+    when(studioRuleRepository.replaceIfVersionMatches(written.capture(), eq(3L))).thenReturn(true);
+
+    RuleResponse result = ruleService.updateRule("test-rule", updateRequest(3L), null);
+
+    // The store gets what the request says and keeps the rest, which can be newer than this read.
+    assertThat(written.getValue().getAttributes())
+        .isEqualTo(Map.of(RuleVersions.VERSION_ATTRIBUTE, 4L));
+    assertThat(result.tags()).containsExactly("a");
+    assertThat(result.attributes()).isEqualTo(Map.of("owner", "team", "tags", List.of("a")));
   }
 
   @Nested

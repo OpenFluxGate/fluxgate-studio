@@ -27,6 +27,7 @@ public record StudioMcpProperties(
     @DurationUnit(ChronoUnit.SECONDS) Duration clockSkew,
     Exchange exchange,
     AdminApi adminApi,
+    Changes changes,
     Limits limits,
     List<String> allowedOrigins,
     List<String> allowedHosts,
@@ -73,6 +74,7 @@ public record StudioMcpProperties(
     Checks.httpUrl(
         "exchange.token-endpoint", "STUDIO_MCP_TOKEN_ENDPOINT", exchange.tokenEndpoint(), true);
     Checks.present("admin-api.base-url", "STUDIO_ADMIN_API_URL", adminApi);
+    Checks.present("changes.console-url", "STUDIO_CONSOLE_URL", changes);
     Checks.present("limits.calls-per-minute", "STUDIO_MCP_CALLS_PER_MINUTE", limits);
     Checks.present("legacy-clients.enabled", "STUDIO_MCP_LEGACY_CLIENTS", legacyClients);
     allowedOrigins = Checks.list("allowed-origins", "STUDIO_MCP_ALLOWED_ORIGINS", allowedOrigins);
@@ -224,6 +226,37 @@ public record StudioMcpProperties(
     }
   }
 
+  /**
+   * The tools that prepare a change of a rule. They exist only when the address of the console is
+   * known, because an administrator reviews and saves the change there. The address ends with the
+   * port or the host. The check of token buckets has to match the one of the Admin API.
+   */
+  public record Changes(String consoleUrl, boolean checkRedisLimits) {
+
+    public Changes {
+      if (Checks.blank(consoleUrl)) {
+        consoleUrl = "";
+      } else {
+        URI console =
+            Checks.httpUrl("changes.console-url", "STUDIO_CONSOLE_URL", consoleUrl, false);
+        String path = console.getRawPath();
+        if (path != null && !path.isEmpty() && !path.equals("/")) {
+          throw Checks.invalid(
+              "changes.console-url",
+              "STUDIO_CONSOLE_URL",
+              "must be the address of the console without a path, such as"
+                  + " https://studio.example.com");
+        }
+        consoleUrl = console.getScheme() + "://" + console.getRawAuthority();
+      }
+    }
+
+    /** True when the tools that prepare a change are there. */
+    public boolean prepared() {
+      return !consoleUrl.isEmpty();
+    }
+  }
+
   /** Limits for tool calls, results and request bodies. */
   public record Limits(int callsPerMinute, int maxResultBytes, int maxRequestBytes) {
 
@@ -317,6 +350,14 @@ public record StudioMcpProperties(
       boolean plain = uri.getRawUserInfo() == null && uri.getRawFragment() == null;
       boolean queryFits = queryAllowed || uri.getRawQuery() == null;
       boolean portFits = uri.getPort() <= 65535;
+      if (web && uri.getHost() == null && uri.getRawAuthority() != null) {
+        throw invalid(
+            property,
+            variable,
+            "must name a host of letters from a to z, digits, dots and hyphens, and a port of"
+                + " digits, 65535 at most. An underscore does not work, and a name with other"
+                + " letters needs its xn-- form");
+      }
       if (!web || uri.getHost() == null || !plain || !queryFits || !portFits) {
         throw invalid(property, variable, rule);
       }

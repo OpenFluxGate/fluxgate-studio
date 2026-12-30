@@ -10,6 +10,8 @@ vi.mock('@/modules/console/overlay', () => ({
   Drawer: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+import { type Rule } from '../types';
+
 import { initialData, keyStrategies, NEW_BAND, RuleFormPanel, validateRule } from './RuleFormPanel';
 
 const form: Parameters<typeof validateRule>[0] = {
@@ -83,11 +85,17 @@ it('offers the key strategy of the stored rule, also one that it does not know',
 });
 
 describe('form of a rule', () => {
-  const show = (rule: React.ComponentProps<typeof RuleFormPanel>['rule']) =>
+  const show = (rule: Rule | null, draft?: Rule) =>
     renderToStaticMarkup(
-      React.createElement(RuleFormPanel, { rule, onClose: () => {}, onSave: () => {} })
+      React.createElement(RuleFormPanel, { rule, draft, onClose: () => {}, onSave: () => {} })
     );
-  const stored = { ...form, keyStrategyId: 'tenant', ruleSetId: 'login-api', attributes: {} };
+  const stored: Rule = {
+    ...form,
+    keyStrategyId: 'tenant',
+    ruleSetId: 'login-api',
+    tags: ['old'],
+    attributes: {},
+  };
 
   it('shows a stored key that is not in the list', () => {
     const field = show(stored).split('id="rule-key-strategy"')[1].split('</button>')[0];
@@ -101,5 +109,19 @@ describe('form of a rule', () => {
     expect(edited).toContain('login-api</span>');
     expect(edited).toContain('form.ruleSetReadOnly');
     expect(show({ ...stored, ruleSetId: null })).toContain('rules.unassigned</span>');
+  });
+
+  it('starts with prepared values instead of the stored ones', () => {
+    expect(show(stored)).toContain('value="Numeric rule"');
+    expect(show(stored)).toContain('value="100"');
+    const prepared = show(stored, {
+      ...stored,
+      name: 'Prepared name',
+      bands: [{ ...form.bands[0], capacity: 250 }],
+    });
+    expect(prepared).toContain('value="Prepared name"');
+    expect(prepared).toContain('value="250"');
+    expect(prepared).not.toContain('value="Numeric rule"');
+    expect(prepared).toContain('value="old"');
   });
 });

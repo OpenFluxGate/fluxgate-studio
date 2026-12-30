@@ -31,6 +31,17 @@ class McpComposeContracts(unittest.TestCase):
         self.assertEqual(self.environment("admin-api")["CORS_ALLOWED_ORIGINS"], address)
         self.assertEqual(self.environment("keycloak-mcp-setup")["STUDIO_CONSOLE_URL"], address)
 
+    def test_the_server_prepares_changes_for_the_console_of_this_stack(self):
+        address = self.environment("ui")["NEXTAUTH_URL"]
+        for service in ("ui", "studio-mcp"):
+            with self.subTest(service=service):
+                self.assertEqual(self.environment(service)["STUDIO_CONSOLE_URL"], address)
+
+    def test_the_server_prepares_the_limits_that_the_admin_api_takes(self):
+        name = "STUDIO_CHECK_REDIS_LIMITS"
+        stock = yaml.load((ROOT / "docker-compose.yml").read_text(), Loader=yaml.BaseLoader)["services"]
+        self.assertEqual(self.environment("studio-mcp")[name], stock["admin-api"]["environment"][name])
+
     def test_the_setup_and_the_server_get_the_same_values(self):
         for name in ("STUDIO_MCP_PUBLIC_URL", "STUDIO_MCP_CLIENT_SECRET"):
             with self.subTest(name=name):

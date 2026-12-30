@@ -23,11 +23,12 @@ public final class ModelTexts {
           ToolNames.LIST_RULES,
           ToolNames.GET_RULE,
           ToolNames.SIMULATE_RULE,
-          ToolNames.GET_PUBLISHED_POLICY);
+          ToolNames.GET_PUBLISHED_POLICY,
+          ToolNames.PREPARE_RULE_CHANGE);
 
   private ModelTexts() {}
 
-  /** Checks the instructions of the server and the descriptions of the nine tools of a list. */
+  /** Checks the instructions of the server and the descriptions of the tools of a list. */
   public static void assertUsable(String instructions, JsonNode tools) {
     assertThat(instructions)
         .hasSizeLessThanOrEqualTo(MAX_CHARACTERS)

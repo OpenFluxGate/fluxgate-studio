@@ -1,0 +1,48 @@
+{
+  "applied": false,
+  "before": {
+    "name": "Checkout per user",
+    "state": "on",
+    "scope": "PER_USER",
+    "limits": [
+      {
+        "windowSeconds": 60,
+        "capacity": 100,
+        "algorithm": "TOKEN_BUCKET"
+      },
+      {
+        "windowSeconds": 3600,
+        "capacity": 2000,
+        "algorithm": "SLIDING_WINDOW"
+      }
+    ]
+  },
+  "after": {
+    "name": "결제 50% + *bold* a/b?c=d&e#f 🚀",
+    "state": "off",
+    "scope": "PER_USER",
+    "limits": [
+      {
+        "windowSeconds": 60,
+        "capacity": 100,
+        "algorithm": "FIXED_WINDOW"
+      },
+      {
+        "windowSeconds": 1,
+        "capacity": 5,
+        "algorithm": "TOKEN_BUCKET"
+      }
+    ]
+  },
+  "effects": [
+    "The rule set has a published policy. Services that enforce published policies do not read stored rules. They get this change only when it is put into the policy and that policy is published.",
+    "Saving resets the counts in progress of the whole rule set in every service that enforces the stored rules.",
+    "No enabled rule is left in the rule set, so services that enforce the stored rules do not limit its requests any more."
+  ],
+  "reviewUrl": "https://studio.fluxgate.test/rules/change?rule=checkout-api-per-user&set=checkout-api&version=1&state=off&was.state=on&name=%EA%B2%B0%EC%A0%9C%2050%25%20%2B%20%2Abold%2A%20a%2Fb%3Fc%3Dd%26e%23f%20%F0%9F%9A%80&was.name=Checkout%20per%20user&limit.1=5.TOKEN_BUCKET&was.limit.1=none&limit.60=100.FIXED_WINDOW&was.limit.60=100.TOKEN_BUCKET&limit.3600=none&was.limit.3600=2000.SLIDING_WINDOW&check=d5df9620",
+  "meta": {
+    "source": "GET /api/rules/{id}",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

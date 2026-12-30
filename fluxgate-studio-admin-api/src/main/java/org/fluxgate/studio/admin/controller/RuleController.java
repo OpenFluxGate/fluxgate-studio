@@ -57,6 +57,10 @@ public class RuleController {
 
   private static final Logger log = LoggerFactory.getLogger(RuleController.class);
 
+  private static final String PREPARED =
+      "True when the change was opened from an address that an AI app or another person prepared."
+          + " It is only noted in the activity log.";
+
   private static final String ROLE_READER = "hasAnyRole('USER', 'ADMIN')";
   private static final String ROLE_WRITER = "hasRole('ADMIN')";
   private static final String TOO_LARGE =
@@ -215,7 +219,9 @@ public class RuleController {
     @ApiResponse(responseCode = "409", description = "Rule already exists")
   })
   public ResponseEntity<RuleResponse> createRule(
-      @Valid @RequestBody CreateRuleRequest request, Authentication authentication) {
+      @Valid @RequestBody CreateRuleRequest request,
+      @Parameter(description = PREPARED) @RequestParam(defaultValue = "false") boolean prepared,
+      Authentication authentication) {
     log.debug("POST /api/rules - id={}", request.id());
     RuleResponse created = ruleService.createRule(request);
     boolean audited =
@@ -225,7 +231,7 @@ public class RuleController {
             RuleDiff.target(created),
             null,
             RuleDiff.snapshot(created),
-            null);
+            origin(prepared));
     return AuditService.flag(ResponseEntity.status(HttpStatus.CREATED), audited).body(created);
   }
 
@@ -262,6 +268,7 @@ public class RuleController {
       @Valid @RequestBody UpdateRuleRequest request,
       @RequestParam(required = false) String ruleSetId,
       @RequestParam(required = false) String unassigned,
+      @Parameter(description = PREPARED) @RequestParam(defaultValue = "false") boolean prepared,
       Authentication authentication) {
     log.debug("PUT /api/rules/{} - ifMatch={}", id, ifMatch);
     boolean scoped = scoped(ruleSetId, unassigned);
@@ -280,7 +287,7 @@ public class RuleController {
             RuleDiff.target(updated),
             change.before(),
             change.after(),
-            null);
+            origin(prepared));
     return AuditService.flag(ResponseEntity.ok().eTag(String.valueOf(updated.version())), audited)
         .body(updated);
   }
@@ -412,6 +419,11 @@ public class RuleController {
                 "message", "Rules deleted successfully",
                 "ruleSetId", ruleSetId,
                 "deletedCount", count));
+  }
+
+  // The browser says so, which makes it a hint for a reader of the log and no proof.
+  private static Map<String, Object> origin(boolean prepared) {
+    return prepared ? Map.of("prepared", true) : null;
   }
 
   private boolean scoped(String ruleSetId, String unassigned) {

@@ -29,6 +29,9 @@ public final class TestEnvironment {
       "https://mcp.fluxgate.test/.well-known/oauth-protected-resource/mcp";
   public static final String REQUIRED_SCOPE = "studio.read";
 
+  /** The address of the console. With it the server has all of its tools. */
+  public static final String CONSOLE_URL = "https://studio.fluxgate.test";
+
   /** The only address that the test applications and the stub servers listen on. */
   public static final String LISTEN_ADDRESS = "127.0.0.1";
 
@@ -64,6 +67,7 @@ public final class TestEnvironment {
       values.put("STUDIO_MCP_CLIENT_SECRET", ISSUER.clientSecret());
       values.put("STUDIO_MCP_REQUIRED_SCOPE", REQUIRED_SCOPE);
       values.put("STUDIO_ADMIN_API_URL", ADMIN_API.baseUrl());
+      values.put("STUDIO_CONSOLE_URL", CONSOLE_URL);
       values.put("STUDIO_MCP_UPSTREAM_TIMEOUT", UPSTREAM_TIMEOUT_MILLIS + "ms");
       values.put("STUDIO_MCP_UPSTREAM_MAX_RESPONSE_BYTES", UPSTREAM_MAX_RESPONSE_BYTES);
       values.put("STUDIO_MCP_CALLS_PER_MINUTE", 1_000_000);

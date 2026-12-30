@@ -1,0 +1,26 @@
+{
+  "applied": false,
+  "after": {
+    "name": "로그인 *all* + 100% 🚀",
+    "state": "off",
+    "scope": "GLOBAL",
+    "limits": [
+      {
+        "windowSeconds": 2592000,
+        "capacity": 9007199254740991,
+        "algorithm": "FIXED_WINDOW"
+      }
+    ]
+  },
+  "effects": [
+    "The rule applies to every request that uses the rule set, whatever its path, method or headers.",
+    "The rule set has no rule yet, so it is new or its id is misspelled. A service uses it only when the configuration of the service names it.",
+    "The rule is switched off, so its limits do not apply."
+  ],
+  "reviewUrl": "https://studio.fluxgate.test/rules/new?rule=Rule_1&set=team%20a%2Fb%3Bc%25d%20%3Cx%3E%26%3F%23&name=%EB%A1%9C%EA%B7%B8%EC%9D%B8%20%2Aall%2A%20%2B%20100%25%20%F0%9F%9A%80&scope=GLOBAL&state=off&limit.2592000=9007199254740991.FIXED_WINDOW&check=11f60a35",
+  "meta": {
+    "source": "GET /api/rules",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

@@ -204,6 +204,33 @@ describe('BFF proxy route', () => {
   });
 });
 
+describe('read-only status of a rule set', () => {
+  it('forwards the exact path for reading and nothing else', async () => {
+    const status = ['api', 'rule-set-status'];
+    const response = await GET(requestFor('GET', '?ruleSetId=login-api'), contextFor(status));
+    expect(response.status).toBe(200);
+    expect(fetchMock.mock.calls[0][0].href).toBe(
+      `${API_BASE}/api/rule-set-status?ruleSetId=login-api`
+    );
+    fetchMock.mockClear();
+    expect((await POST(requestFor('POST'), contextFor(status))).status).toBe(405);
+    expect((await PUT(requestFor('PUT'), contextFor(status))).status).toBe(405);
+    expect((await DELETE(requestFor('DELETE'), contextFor(status))).status).toBe(405);
+    expect((await GET(requestFor('GET'), contextFor([...status, 'login-api']))).status).toBe(404);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  // Next decodes a path once, and the parser of an address does the rest.
+  it.each([
+    [DELETE, 'DELETE', ['api', 'rules', '%2e%2e', 'rule-set-status']],
+    [POST, 'POST', ['api', 'rules', '.\t.', 'events']],
+    [POST, 'POST', ['api', 'rules', '%2E.', 'settings', 'menus']],
+  ])('refuses to write to one behind another spelling', async (send, method, path) => {
+    expect((await send(requestFor(method), contextFor(path))).status).toBe(405);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('read-only decision event surface', () => {
   it('allows the exact events GET and forwards the bounded filter string', async () => {
     const response = await GET(

@@ -24,9 +24,11 @@ it('says in the language of the console why the server took nothing', () => {
   expect(reason(401)).toBe('로그인이 만료되었습니다. 다시 로그인하세요.');
   expect(reason(403)).toBe('규칙을 바꿀 권한이 없습니다. 저장하지 않았습니다.');
   expect(reason(503)).toContain('서버가 응답하지 못했습니다');
-  expect(saveError(new TypeError('Failed to fetch'), [], 'ko')).toContain(
-    '서버에 연결하지 못했습니다'
-  );
+  const tooLong = new DOMException('The operation timed out.', 'TimeoutError');
+  const halfway = new DOMException('The user aborted a request.', 'AbortError');
+  for (const away of [new TypeError('Failed to fetch'), tooLong, halfway]) {
+    expect(saveError(away, [], 'ko')).toContain('서버에 연결하지 못했습니다');
+  }
 });
 
 it('names the rule and the limit that the Admin API refused', () => {

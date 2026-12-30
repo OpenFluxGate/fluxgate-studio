@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type Locale, type MessageKey, translate } from '@/lib/i18n';
 import { appCommands, type McpAddress } from '@/lib/mcpGuide';
+import { type PreparedChanges } from '@/lib/preparedChange';
 
 const state = vi.hoisted(() => ({ roles: ['USER'], isAdmin: false, locale: 'en' as Locale }));
 vi.mock('../MeProvider', () => ({
@@ -22,14 +23,18 @@ vi.mock('../ui', () => {
   return { Notice: box, PageHeader: () => null, PageIntro: box, Panel: box };
 });
 
-import { McpAddressProvider } from '../mcpAddress';
+import { McpSettingsProvider } from '../mcpSettings';
 
 import { AiAppsScreen } from './AiAppsScreen';
 
 const url = 'https://mcp.example.com/mcp';
-const render = (address: McpAddress) =>
+const render = (address: McpAddress, changes: PreparedChanges = 'off') =>
   renderToStaticMarkup(
-    React.createElement(McpAddressProvider, { address }, React.createElement(AiAppsScreen))
+    React.createElement(
+      McpSettingsProvider,
+      { address, changes },
+      React.createElement(AiAppsScreen)
+    )
   );
 
 beforeEach(() => {
@@ -83,6 +88,36 @@ describe('guide for AI apps', () => {
     expect(render({ state: 'ready', url })).toContain(warning);
     state.roles = ['ADMIN', 'USER'];
     expect(render({ state: 'ready', url })).not.toContain(warning);
+  });
+
+  it('explains changes to everybody once they are possible', () => {
+    for (const locale of ['en', 'ko'] as const) {
+      state.locale = locale;
+      const text = (key: MessageKey) => translate(locale, key);
+      const html = render({ state: 'ready', url }, 'on');
+      expect(html).toContain(text('aiApps.introChanges'));
+      expect(html).not.toContain(text('aiApps.intro'));
+      expect(html).toContain(text('aiApps.changes.limit'));
+      expect(html).toContain(text('aiApps.readOnly'));
+      expect(html).not.toContain('STUDIO_CONSOLE_URL=');
+      expect(text('aiApps.changes.saveHelp')).toContain('`' + text('rules.confirmSave') + '`');
+    }
+  });
+
+  it('tells only administrators how to allow changes', () => {
+    const variable = '>STUDIO_CONSOLE_URL=https://studio.example.com</code>';
+    const changes = translate('en', 'aiApps.changes');
+    expect(render({ state: 'ready', url })).not.toContain(changes);
+    expect(render({ state: 'ready', url }, 'wrong')).not.toContain(changes);
+    state.isAdmin = true;
+    expect(render({ state: 'ready', url })).toContain(variable);
+    expect(render({ state: 'ready', url })).not.toContain('The console cannot use the value');
+    const wrong = render({ state: 'ready', url }, 'wrong');
+    expect(wrong).toContain(variable);
+    expect(wrong).toContain('The console cannot use the value');
+    // Without a server the other steps come first.
+    expect(render({ state: 'unset' }, 'on')).not.toContain(changes);
+    expect(render({ state: 'unset' }, 'on')).toContain(translate('en', 'aiApps.intro'));
   });
 
   it('links to the Korean documents in Korean', () => {

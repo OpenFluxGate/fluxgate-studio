@@ -75,6 +75,7 @@ final class ExchangeFixture implements AutoCloseable {
                 cacheMax),
             new StudioMcpProperties.AdminApi(
                 "http://localhost:8090", Duration.ofSeconds(2), Duration.ofSeconds(8), 8_388_608),
+            new StudioMcpProperties.Changes("", true),
             new StudioMcpProperties.Limits(30, 32_768, 262_144),
             List.of(),
             List.of(),

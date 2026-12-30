@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { copyTextOf } from './clipboard';
+import { copyText, copyTextOf } from './clipboard';
 
 const element = { textContent: 'claude mcp list' } as HTMLElement;
 
@@ -9,8 +9,10 @@ function browser({ clipboard, command }: { clipboard?: () => Promise<void>; comm
   const execCommand = vi.fn(() => command);
   vi.stubGlobal('navigator', clipboard ? { clipboard: { writeText: vi.fn(clipboard) } } : {});
   vi.stubGlobal('window', { getSelection: () => selection });
-  vi.stubGlobal('document', { execCommand });
-  return { selection, execCommand };
+  const added = { textContent: '', remove: vi.fn() };
+  const body = { append: vi.fn() };
+  vi.stubGlobal('document', { execCommand, body, createElement: () => added });
+  return { selection, execCommand, added, body };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -28,6 +30,15 @@ describe('copying a command', () => {
     expect(await copyTextOf(element)).toBe(true);
     expect(selection.selectAllChildren).toHaveBeenCalledWith(element);
     expect(selection.removeAllRanges).toHaveBeenCalledOnce();
+  });
+
+  it('copies a text that is not on the page and leaves nothing behind', async () => {
+    const { selection, added, body } = browser({ command: true });
+    expect(await copyText('https://studio.example.com/rules')).toBe(true);
+    expect(added.textContent).toBe('https://studio.example.com/rules');
+    expect(body.append).toHaveBeenCalledWith(added);
+    expect(selection.selectAllChildren).toHaveBeenCalledWith(added);
+    expect(added.remove).toHaveBeenCalledOnce();
   });
 
   it('leaves the text selected when nothing else works', async () => {

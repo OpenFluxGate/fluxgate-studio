@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import org.fluxgate.adapter.mongo.spi.RuleSetAccessControlSource;
 import org.fluxgate.control.aop.NotifyFullReload;
 import org.fluxgate.control.aop.NotifyRuleChange;
 import org.fluxgate.core.config.LimitScope;
@@ -157,6 +158,23 @@ public class RuleService {
   }
 
   /**
+   * Counts the keys on the deny list of a rule set, merged as the services merge them.
+   *
+   * @param ruleSetId the rule set ID
+   * @return the number of denied keys, 0 when the rule storage has no such lists
+   */
+  public int countDeniedKeys(String ruleSetId) {
+    if (!(ruleRepository instanceof RuleSetAccessControlSource lists)) {
+      return 0;
+    }
+    try {
+      return lists.findAccessControlByRuleSetId(ruleSetId).getDeniedKeys().size();
+    } catch (Exception e) {
+      throw new StorageOperationException("findAccessControl", e.getMessage(), e);
+    }
+  }
+
+  /**
    * Create a new rule.
    *
    * @param request the create request
@@ -244,7 +262,11 @@ public class RuleService {
           RuleVersions.versionOf(findRuleOrThrow(id, existing.getRuleSetIdOrNull(), true)));
     }
     log.info("Rule updated: {} (version {} -> {})", id, currentVersion, currentVersion + 1);
-    return toResponse(rule);
+    // The store keeps the attributes that a request leaves out, so the answer and the activity log
+    // show them too.
+    Map<String, Object> attributes = new HashMap<>(existing.getAttributes());
+    attributes.putAll(rule.getAttributes());
+    return toResponse(rule, attributes);
   }
 
   /**
@@ -639,6 +661,10 @@ public class RuleService {
   }
 
   private RuleResponse toResponse(RateLimitRule rule) {
+    return toResponse(rule, rule.getAttributes());
+  }
+
+  private RuleResponse toResponse(RateLimitRule rule, Map<String, Object> stored) {
     List<RateBandResponse> bands =
         rule.getBands().stream()
             .map(
@@ -651,10 +677,10 @@ public class RuleService {
                         band.getQuotaPeriod() == null ? null : band.getQuotaPeriod().name()))
             .toList();
 
-    List<String> tags = extractTags(rule.getAttributes());
+    List<String> tags = extractTags(stored);
 
     // The optimistic locking token is surfaced as a dedicated field, not as a free-form attribute.
-    Map<String, Object> attributes = new HashMap<>(rule.getAttributes());
+    Map<String, Object> attributes = new HashMap<>(stored);
     attributes.remove(RuleVersions.VERSION_ATTRIBUTE);
     SharedPlaceholder.removeFrom(attributes);
 

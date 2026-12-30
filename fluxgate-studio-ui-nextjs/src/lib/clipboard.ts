@@ -15,3 +15,15 @@ export async function copyTextOf(element: HTMLElement): Promise<boolean> {
     return copied;
   }
 }
+
+/** Copies a text that stands nowhere on the page. */
+export async function copyText(text: string): Promise<boolean> {
+  const element = document.createElement('span');
+  element.textContent = text;
+  document.body.append(element);
+  try {
+    return await copyTextOf(element);
+  } finally {
+    element.remove();
+  }
+}

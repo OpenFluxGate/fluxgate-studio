@@ -24,8 +24,10 @@ import { type FieldErrors, type RateAlgorithm, type RateBand, type Rule } from '
 
 interface RuleFormPanelProps {
   rule: Rule | null;
+  /** Values to start with instead of the stored ones. */
+  draft?: Rule;
   onClose: () => void;
-  onSave: (data: Partial<Rule> & { id: string }) => void;
+  onSave: (data: FormData) => void;
   /** Per field messages returned by the server, keyed the same way as client side errors. */
   serverErrors?: FieldErrors;
   /** Error of the last save that has no field to attach to. */
@@ -149,6 +151,7 @@ export function initialData(rule: Rule | null): FormData {
 
 export const RuleFormPanel = ({
   rule,
+  draft,
   onClose,
   onSave,
   serverErrors,
@@ -156,8 +159,8 @@ export const RuleFormPanel = ({
 }: RuleFormPanelProps) => {
   const { t, locale } = useI18n();
   const initial = useMemo(() => initialData(rule), [rule]);
-  const [formData, setFormData] = useState<FormData>(initial);
-  const [tagsText, setTagsText] = useState(initial.tags.join(', '));
+  const [formData, setFormData] = useState<FormData>(draft ? initialData(draft) : initial);
+  const [tagsText, setTagsText] = useState(formData.tags.join(', '));
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   // Server messages describe the submitted payload, so they are dropped once editing resumes.
   const [serverErrorsStale, setServerErrorsStale] = useState(false);

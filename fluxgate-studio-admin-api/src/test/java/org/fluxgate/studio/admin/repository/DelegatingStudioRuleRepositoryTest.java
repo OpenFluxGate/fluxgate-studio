@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.fluxgate.core.config.LimitScope;
 import org.fluxgate.core.config.OnLimitExceedPolicy;
@@ -18,6 +19,7 @@ import org.fluxgate.core.config.QuotaPeriod;
 import org.fluxgate.core.config.RateLimitAlgorithm;
 import org.fluxgate.core.config.RateLimitBand;
 import org.fluxgate.core.config.RateLimitRule;
+import org.fluxgate.core.config.RuleMatcher;
 import org.fluxgate.core.spi.RateLimitRuleRepository;
 import org.fluxgate.studio.admin.dto.request.CreateRuleRequest;
 import org.fluxgate.studio.admin.dto.request.RateBandRequest;
@@ -145,6 +147,38 @@ class DelegatingStudioRuleRepositoryTest {
     // then
     assertThat(replaced).isTrue();
     verify(ruleRepository).save(any(RateLimitRule.class));
+  }
+
+  @Test
+  @DisplayName("should keep what the new rule does not name")
+  void shouldKeepWhatTheNewRuleDoesNotName() {
+    RuleMatcher matcher = RuleMatcher.builder().methods(Set.of("POST")).build();
+    RateLimitRule stored =
+        RateLimitRule.builder("rule-1")
+            .name("Before")
+            .scope(LimitScope.PER_USER)
+            .keyStrategyId("userId")
+            .ruleSetId("set-a")
+            .attributes(Map.of("owner", "team", "tier", 1, RuleVersions.VERSION_ATTRIBUTE, 2L))
+            .priority(7)
+            .matcher(matcher)
+            .addBand(RateLimitBand.builder(Duration.ofSeconds(10), 1).build())
+            .build();
+    when(ruleRepository.findAll()).thenReturn(List.of(stored));
+    RateLimitRule wanted = rule("rule-1", false, "set-a", 3L);
+
+    assertThat(repository.replaceIfVersionMatches(wanted, 2L)).isTrue();
+
+    ArgumentCaptor<RateLimitRule> saved = ArgumentCaptor.forClass(RateLimitRule.class);
+    verify(ruleRepository).save(saved.capture());
+    assertThat(saved.getValue().getAttributes())
+        .isEqualTo(Map.of("owner", "team", "tier", 1, RuleVersions.VERSION_ATTRIBUTE, 3L));
+    assertThat(saved.getValue().getPriority()).isEqualTo(7);
+    assertThat(saved.getValue().getMatcher()).isEqualTo(matcher);
+    assertThat(saved.getValue())
+        .usingRecursiveComparison()
+        .ignoringFields("attributes", "priority", "matcher")
+        .isEqualTo(wanted);
   }
 
   @Test

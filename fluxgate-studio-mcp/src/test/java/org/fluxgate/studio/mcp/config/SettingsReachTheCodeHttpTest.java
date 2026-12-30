@@ -18,6 +18,7 @@ import org.fluxgate.studio.mcp.support.StubIssuer.Script;
 import org.fluxgate.studio.mcp.support.StudioMcpHttpTest;
 import org.fluxgate.studio.mcp.support.TestEnvironment;
 import org.fluxgate.studio.mcp.support.ToolAssertions;
+import org.fluxgate.studio.mcp.tools.ToolNames;
 import org.fluxgate.studio.mcp.upstream.AdminApiHttp;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,8 @@ import tools.jackson.databind.node.ObjectNode;
       "fluxgate.studio.mcp.exchange.connect-timeout=1700ms",
       "fluxgate.studio.mcp.exchange.read-timeout=2900ms",
       "fluxgate.studio.mcp.admin-api.connect-timeout=1300ms",
-      "fluxgate.studio.mcp.limits.max-request-bytes=4096"
+      "fluxgate.studio.mcp.limits.max-request-bytes=4096",
+      "fluxgate.studio.mcp.changes.check-redis-limits=false"
     })
 class SettingsReachTheCodeHttpTest {
 
@@ -174,5 +176,44 @@ class SettingsReachTheCodeHttpTest {
             .isEqualTo(bytes == 4_096 ? 200 : 413);
       }
     }
+  }
+
+  /** Both tools that prepare a change read this setting, each one by itself. */
+  @Test
+  void limitsThatRedisCannotCountArePreparedOnceTheCheckIsOff() {
+    String subject = "settings-large-limit";
+    issuer.script(subject, Script.user().withAudience("another-admin-api"));
+    TestEnvironment.adminApi()
+        .subject(subject)
+        .serve("rule.found-scoped.user", "active.published.user")
+        .answer(
+            "GET",
+            "/api/rules/large?ruleSetId=checkout-api",
+            404,
+            "{\"status\":404,\"message\":\"Rule not found\"}")
+        .answer(
+            "GET",
+            "/api/rules?page=0&size=1&ruleSetId=checkout-api",
+            200,
+            "{\"content\":[],\"page\":0,\"size\":1,\"totalElements\":1}");
+    String token = issuer.mint(token(subject));
+    Map<String, Object> arguments =
+        new LinkedHashMap<>(
+            Map.of(
+                "ruleId",
+                "checkout-api-per-user",
+                "ruleSetId",
+                "checkout-api",
+                "limits",
+                List.of(Map.of("windowSeconds", 86_400, "capacity", 1_000_000))));
+    Reply change = client.callTool(token, ToolNames.PREPARE_RULE_CHANGE, arguments);
+    arguments.putAll(Map.of("ruleId", "large", "name", "Large", "scope", "PER_IP"));
+    Reply rule = client.callTool(token, ToolNames.PREPARE_NEW_RULE, arguments);
+
+    assertThat(List.of(change, rule))
+        .allSatisfy(
+            reply ->
+                assertThat(reply.structured().path("reviewUrl").asString())
+                    .contains("limit.86400=1000000.TOKEN_BUCKET"));
   }
 }

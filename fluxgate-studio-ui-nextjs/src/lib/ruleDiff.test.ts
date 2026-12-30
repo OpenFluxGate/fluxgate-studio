@@ -36,7 +36,7 @@ const rows = (before: Rule | null, after: Partial<Rule>, locale?: Locale) =>
 describe('diffRules', () => {
   it('lists only what changes', () => {
     expect(rows(rule, { ...rule, bands: [{ ...minute, capacity: 20 }, hour] })).toEqual([
-      ['Limit per 1 min', '30', '20'],
+      ['Limit per 1 min', '30', '20 (×0.67)'],
     ]);
     expect(
       rows(rule, { ...rule, enabled: false, scope: 'PER_IP', bands: [hour, minute] }, 'ko')
@@ -55,12 +55,27 @@ describe('diffRules', () => {
       algorithm: 'FIXED_WINDOW',
     };
     expect(rows(rule, { ...rule, bands: [changed, hour] }, 'ko')).toEqual([
-      ['1분 한도', '30회', '2,000회'],
+      ['1분 한도', '30회', '2,000회 (66.7배)'],
       ['1분 한도 · 알고리즘', '토큰 버킷', '고정 윈도우'],
       ['1분 한도 · 이름', '', 'burst'],
     ]);
     expect(rows(rule, { ...rule, bands: [minute, { ...hour, label: '' }] })).toEqual([
       ['100,000 per 1 h · Name', 'hourly', ''],
+    ]);
+  });
+
+  it.each([
+    [100, 200, '200 (×2)'],
+    [100, 105, '105 (×1.05)'],
+    [100, 20, '20 (×0.2)'],
+    [1000000, 1, '1 (×0.000001)'],
+    [1, 1500, '1,500 (×1,500)'],
+    [1000, 1001, '1,001'],
+    [1000, 999, '999'],
+  ])('tells how many times as large a limit gets from %d to %d', (from, to, shown) => {
+    const limit = (capacity: number) => ({ ...rule, bands: [{ ...minute, capacity }] });
+    expect(rows(limit(from), limit(to))).toEqual([
+      ['Limit per 1 min', from.toLocaleString('en-US'), shown],
     ]);
   });
 

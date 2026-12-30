@@ -32,6 +32,7 @@ kept out of the session object so `/api/auth/session` cannot leak it to client-s
 The route handler is also the only place that decides *which* Admin API paths the browser can reach:
 
 - `ALLOWED_PREFIXES` is a prefix allow-list (`api/rules`, `api/dashboard`).
+- `READ_ONLY_PATHS` opens single paths, exactly as they stand there and only for `GET` and `HEAD`.
 - Every path segment is validated before the path is joined. Next.js URL-decodes `[...path]`, so
   `%2e%2e` arrives as `..`; a segment that is empty, `.`, `..`, or contains `/` or `\` is answered
   with `404`. Without that, `fetch`'s own `..` normalisation would walk out of the allow-list.
@@ -45,10 +46,12 @@ The route handler is also the only place that decides *which* Admin API paths th
 ## Security headers
 
 `next.config.ts` sets these on every response: `X-Frame-Options: DENY`,
-`Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` and
-`Referrer-Policy: strict-origin-when-cross-origin`. The console performs destructive admin actions
-with a session cookie, so framing is denied outright. Verify them with `curl -I` after a deployment - a
-reverse proxy in front of the UI can strip or override response headers.
+`Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin` and `Cross-Origin-Opener-Policy: same-origin`. The
+console performs destructive admin actions with a session cookie, so framing is denied outright, and a
+page that opens the console in another tab cannot lead that tab to another address. Browsers obey the last
+one only over HTTPS and on localhost. Verify them with `curl -I` after a deployment - a reverse proxy in
+front of the UI can strip or override response headers.
 
 ## Environment
 
@@ -65,6 +68,9 @@ NEXT_PUBLIC_EXTERNAL_DASHBOARD_URL=
 # Optional address of the MCP server, the same value as in the MCP server. The console page for AI apps
 # shows how to connect one with it. Read when the UI starts, so a built UI needs no new build.
 STUDIO_MCP_PUBLIC_URL=
+# Optional address at which people open this console, the same as in NEXTAUTH_URL and in the MCP server.
+# With it the console opens changes of rules that AI apps prepared. Read when the UI starts, too.
+STUDIO_CONSOLE_URL=
 ```
 
 Use Node 22. For the root Compose fixture, map `keycloak` to `127.0.0.1` on the host as

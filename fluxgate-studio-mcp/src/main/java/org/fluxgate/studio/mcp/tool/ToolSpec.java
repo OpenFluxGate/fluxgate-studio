@@ -43,23 +43,7 @@ public record ToolSpec(
       throw new IllegalArgumentException("Tool " + name + " needs a body");
     }
     arguments = List.copyOf(arguments == null ? List.of() : arguments);
-    Set<String> names = new HashSet<>();
-    for (ArgumentSpec argument : arguments) {
-      if (!names.add(argument.name())) {
-        throw new IllegalArgumentException("Tool " + name + " declares an argument twice");
-      }
-      if (argument.description() == null || argument.description().isBlank()) {
-        throw new IllegalArgumentException("Every argument of tool " + name + " needs a text");
-      }
-      boolean alwaysThere = argument.isRequired() || argument.defaultValue() != null;
-      boolean primitive =
-          argument.kind() == ArgumentSpec.Kind.INTEGER
-              || argument.kind() == ArgumentSpec.Kind.BOOLEAN;
-      if (primitive && !alwaysThere) {
-        throw new IllegalArgumentException(
-            "An integer or boolean argument of tool " + name + " needs a default or is required");
-      }
-    }
+    requireComplete(name, arguments);
     if (outputSchema == null
         || !"object".equals(outputSchema.get("type"))
         || !(outputSchema.get("properties") instanceof Map<?, ?> properties)
@@ -75,8 +59,34 @@ public record ToolSpec(
     }
   }
 
+  private static void requireComplete(String tool, List<ArgumentSpec> arguments) {
+    Set<String> names = new HashSet<>();
+    for (ArgumentSpec argument : arguments) {
+      if (!names.add(argument.name())) {
+        throw new IllegalArgumentException("Tool " + tool + " declares an argument twice");
+      }
+      if (argument.description() == null || argument.description().isBlank()) {
+        throw new IllegalArgumentException("Every argument of tool " + tool + " needs a text");
+      }
+      boolean alwaysThere = argument.isRequired() || argument.defaultValue() != null;
+      boolean primitive =
+          argument.kind() == ArgumentSpec.Kind.INTEGER
+              || argument.kind() == ArgumentSpec.Kind.BOOLEAN;
+      if (primitive && !alwaysThere) {
+        throw new IllegalArgumentException(
+            "An integer or boolean argument of tool " + tool + " needs a default or is required");
+      }
+      requireComplete(tool, argument.members());
+    }
+  }
+
   /** The schema for the arguments, derived from the declarations. Nothing else is accepted. */
   public Map<String, Object> inputSchema() {
+    return objectSchema(arguments);
+  }
+
+  /** The schema of an object whose members are declared like the arguments of a tool. */
+  static Map<String, Object> objectSchema(List<ArgumentSpec> arguments) {
     Map<String, Object> properties = new LinkedHashMap<>();
     List<String> required = new ArrayList<>();
     for (ArgumentSpec argument : arguments) {
