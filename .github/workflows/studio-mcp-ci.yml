@@ -73,5 +73,10 @@ jobs:
       - name: Run the Keycloak setup on a fresh realm
         run: docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --exit-code-from keycloak-mcp-setup keycloak-mcp-setup
 
+      - name: Check that Keycloak knows the address of Studio
+        run: >-
+          docker compose -f docker-compose.yml -f docker-compose.mcp.yml logs keycloak-mcp-setup
+          | grep -F 'updated   address http://studio.localhost:3000 on the UI client'
+
       - name: Build the image
         run: docker build fluxgate-studio-mcp

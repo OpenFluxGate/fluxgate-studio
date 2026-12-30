@@ -69,8 +69,8 @@ data or secrets there. Control characters and invisible characters are removed.
 ## Try it on your computer
 
 You need the same things as for the [Compose stack of Studio](../README.md#option-a--docker-compose), and port 8091
-must be free too. The line in your hosts file (`/etc/hosts`, on Windows `C:\Windows\System32\drivers\etc\hosts`) needs a
-second name here: `127.0.0.1 keycloak keycloak.localhost`. From the repository root:
+must be free too. The line in your hosts file (`/etc/hosts`, on Windows `C:\Windows\System32\drivers\etc\hosts`) needs
+two more names here: `127.0.0.1 keycloak keycloak.localhost studio.localhost`. From the repository root:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
@@ -78,21 +78,26 @@ docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
 
 This starts Studio as usual and adds the MCP server at `http://localhost:8091/mcp`. Studio waits until Keycloak is set
 up, so a start takes about a minute longer than with the stock file alone. This terminal keeps showing the logs. The
-stack is ready when `http://localhost:3000` opens. Run the next commands in a second terminal.
+stack is ready when `http://studio.localhost:3000` opens. Run the next commands in a second terminal.
 
-A new stack holds no rules and no traffic, so make something to ask about first. Sign in at `http://localhost:3000` with
-`admin/admin` and create a rule, for example `login-per-ip` in the rule set `login-api`. Then load the
-[sample decisions](../README.md#monitoring-and-audit-log), which belong to `login-api` and two other rule sets. There is
-no published policy, so a question about one gets the answer that none was published. After that
-[connect an AI app](#connect-an-ai-app). In the browser that you just used for Studio, the app gets the account `admin`
-as well.
+A new stack holds no rules and no traffic, so make something to ask about first. Sign in at
+`http://studio.localhost:3000` with `admin/admin` and create a rule, for example `login-per-ip` in the rule set
+`login-api`. Then load the [sample decisions](../README.md#monitoring-and-audit-log), which belong to `login-api` and two
+other rule sets. There is no published policy, so a question about one gets the answer that none was published. After
+that [connect an AI app](#connect-an-ai-app). In the browser that you just used for Studio, the app gets the account
+`admin` as well.
 
-The second file changes the stock stack in three places:
+The second file changes the stock stack in four places:
 
 - Keycloak runs in a newer version with a data volume of its own. So realm changes you made in the stock stack do not
   appear here and stay untouched.
 - The address of Keycloak is `http://keycloak.localhost:8080`. Claude Code signs in over plain `http` only to
   `localhost`, to names that end in `.localhost`, and to `127.0.0.1` and `::1`.
+- Studio opens at `http://studio.localhost:3000`. Browsers send the cookies of `localhost` to every program that waits
+  there, whatever its port, and an AI app waits there for the end of the sign in. Under a name of its own the session of
+  Studio does not reach the app. The old address `http://localhost:3000` leads to the new one. If you were signed in
+  there before an update to this version, open it once in the same browser before you connect an app. Only that removes
+  the old cookie.
 - The Admin API checks the audience of a token and accepts only tokens that are meant for it.
 
 Name both files as well when you stop the stack or start it again. With the stock file alone, `down` leaves the MCP server

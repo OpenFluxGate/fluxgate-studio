@@ -17,13 +17,16 @@ Keycloak 26.2 or newer is required. The setup was tested with 26.4.7 and 26.8.4.
 | Client `fluxgate-studio-admin-api` | Names the Admin API as the audience of a token. Nobody can sign in with it |
 | Client scope `studio.read` | What a person allows an AI app to do |
 
-It changes two things that exist already:
+It changes up to three things that exist already:
 
 - The client `fluxgate-studio` of the Studio UI gets the mapper `studio-admin-api-audience`. With it the Admin API can
   check the audience of a token.
 - The client scope `offline_access` no longer appears in the public metadata of the realm. An AI app that sees it there
   may ask for it, but the client `fluxgate-mcp-client` does not have it, so Keycloak would refuse the sign in with
   `invalid_scope`. `STUDIO_MCP_HIDE_OFFLINE_ACCESS=false` leaves the scope visible. Such apps then cannot sign in.
+- With `STUDIO_CONSOLE_URL` the client `fluxgate-studio` also accepts sign ins that come back to this address. The
+  addresses that it accepts already stay. The Compose stack needs this, because Studio has another address there than
+  in the stock stack. Without the variable the setup leaves the addresses alone.
 
 The tokens for the MCP server are always signed with RS256, because it accepts no other algorithm. When the realm has no
 active RSA key for RS256, Keycloak itself adds one named `fallback-RS256` at the first sign in from an AI app. All other
@@ -125,6 +128,7 @@ and refuses one that carries another role.
 | `KEYCLOAK_REALM` | `fluxgate` | Realm of Studio |
 | `KEYCLOAK_ADMIN_REALM` | `master` | Realm of the administrator |
 | `STUDIO_UI_CLIENT_ID` | `fluxgate-studio` | Client of the Studio UI |
+| `STUDIO_CONSOLE_URL` | none | Address of the Studio UI that its client should accept as well, for example `https://studio.example.com`, without a slash at the end |
 | `STUDIO_MCP_HIDE_OFFLINE_ACCESS` | `true` | `false` leaves the client scope `offline_access` untouched |
 | `KEYCLOAK_WAIT_SECONDS` | `120` | How long to wait for Keycloak |
 | `CHECK_CLIENT_ROLES` | `true` | `false` skips the search for client roles in the settings of `fluxgate-studio-mcp`, which takes long in a realm with many clients. The example tokens are still looked at |

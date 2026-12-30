@@ -25,6 +25,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 JSON_DIR="${SETUP_JSON_DIR:-$HERE/json}"
 MCP_PUBLIC_URL="${STUDIO_MCP_PUBLIC_URL:-http://localhost:8091/mcp}"
+CONSOLE_URL="${STUDIO_CONSOLE_URL:-}"
 HIDE_OFFLINE_ACCESS="${STUDIO_MCP_HIDE_OFFLINE_ACCESS:-true}"
 # Keycloak answers a longer secret with an unknown error, and at that point most objects are written.
 MAX_SECRET_LENGTH=255
@@ -44,6 +45,8 @@ check_inputs() {
   [[ "$MCP_PUBLIC_URL" =~ $pattern ]] || fail "STUDIO_MCP_PUBLIC_URL must be an absolute http or https address without query and fragment" 2
   json_escape "$MCP_PUBLIC_URL" || fail "the value of STUDIO_MCP_PUBLIC_URL contains a control character" 2
   MCP_PUBLIC_URL_JSON="$RESULT"
+  pattern='^https?://[A-Za-z0-9._-]+(:[0-9]+)?$'
+  [ -z "$CONSOLE_URL" ] || [[ "$CONSOLE_URL" =~ $pattern ]] || fail "STUDIO_CONSOLE_URL must be an http or https address with a host name and perhaps a port, without anything behind them" 2
   local name
   for name in admin-api-client ui-client-audience-mapper studio-read-scope studio-read-resource-audience-mapper \
     studio-read-client-audience-mapper mcp-client studio-mcp-client; do
@@ -314,7 +317,7 @@ step_admin_api_client() {
 
 # Step 2. Tokens of the Studio UI name the Admin API as audience. The client scope of the MCP flow
 # does not belong on the UI client, so it is taken off that client when someone put it there.
-# Nothing else of the UI client is touched.
+# This step touches nothing else of the UI client.
 step_ui_client() {
   local name="studio-admin-api-audience" ui="$UI_CLIENT_UUID" mid content kind created="no"
   content="$(cat "$JSON_DIR/ui-client-audience-mapper.json")"
@@ -344,7 +347,32 @@ step_ui_client() {
   report "audience mapper on the UI client $UI_CLIENT_ID, and the client scope $READ_SCOPE is not on that client" "$created"
 }
 
-# Step 3. The client scope that AI apps ask for. It carries the two audiences of the token for the MCP server.
+# Step 3. The Studio UI may bring people back to its address after the sign in. A realm that exists
+# already does not read its file again, so a new address has to be added here. Every address that
+# the client has stays.
+step_ui_address() {
+  local ui="$UI_CLIENT_UUID" back="\"$CONSOLE_URL/*\"" origin="\"$CONSOLE_URL\"" added=() value
+  if [ -z "$CONSOLE_URL" ]; then
+    log "skipped   address of the Studio UI, STUDIO_CONSOLE_URL is not set"
+    return 0
+  fi
+  kc "read the addresses of the UI client" get "clients/$ui" -r "$KEYCLOAK_REALM" --fields redirectUris,webOrigins
+  grep -q -F -e "$back" "$WORK/out" || added+=(-s "redirectUris+=$back")
+  grep -q -F -e "$origin" "$WORK/out" || added+=(-s "webOrigins+=$origin")
+  if [ "${#added[@]}" = "0" ]; then
+    log "unchanged address $CONSOLE_URL on the UI client $UI_CLIENT_ID"
+    return 0
+  fi
+  kc "add the address of the Studio UI to its client" update "clients/$ui" -r "$KEYCLOAK_REALM" "${added[@]}"
+  kc "read the addresses of the UI client back" get "clients/$ui" -r "$KEYCLOAK_REALM" --fields redirectUris,webOrigins
+  for value in "$back" "$origin"; do
+    grep -q -F -e "$value" "$WORK/out" || fail "the UI client $UI_CLIENT_ID does not keep the address $CONSOLE_URL. A client policy of the realm $KEYCLOAK_REALM may change it."
+  done
+  CHANGES=$((CHANGES + 1))
+  log "updated   address $CONSOLE_URL on the UI client $UI_CLIENT_ID"
+}
+
+# Step 4. The client scope that AI apps ask for. It carries the two audiences of the token for the MCP server.
 # No role may be mapped to its scope, because Keycloak then gives the scope only to people who hold such a role.
 step_read_scope() {
   local created="no" sid i template
@@ -376,7 +404,7 @@ step_read_scope() {
   report "client scope $READ_SCOPE with the audiences $MCP_PUBLIC_URL and $MCP_SERVER_CLIENT_ID" "$created"
 }
 
-# Step 4. The public client that AI apps use to sign a person in.
+# Step 5. The public client that AI apps use to sign a person in.
 step_ai_app_client() {
   client_uuid "$AI_APP_CLIENT_ID"
   if [ -n "$RESULT" ]; then save_state "$WORK/before" "clients/$RESULT" "clients/$RESULT/scope-mappings"; fi
@@ -387,7 +415,7 @@ step_ai_app_client() {
   report "client $AI_APP_CLIENT_ID, public client for AI apps" "$CLIENT_CREATED"
 }
 
-# Step 5. The confidential client of the MCP server. It may only exchange tokens and only pass on the role user.
+# Step 6. The confidential client of the MCP server. It may only exchange tokens and only pass on the role user.
 step_mcp_server_client() {
   local line cid
   client_uuid "$MCP_SERVER_CLIENT_ID"
@@ -414,7 +442,7 @@ step_mcp_server_client() {
   report "client $MCP_SERVER_CLIENT_ID, token exchange only, role $ALLOWED_ROLE only, secret from the environment" "$CLIENT_CREATED"
 }
 
-# Step 6. AI apps add every scope that the metadata lists. They must not see the offline scope there.
+# Step 7. AI apps add every scope that the metadata lists. They must not see the offline scope there.
 step_hide_offline_access() {
   local sid
   if [ "$HIDE_OFFLINE_ACCESS" != "true" ]; then
@@ -434,7 +462,7 @@ step_hide_offline_access() {
   report "client scope offline_access, hidden from the provider metadata" "no"
 }
 
-# Step 7. The role check. The setup only counts as done when the check finds no way for a role other
+# Step 8. The role check. The setup only counts as done when the check finds no way for a role other
 # than the role user into the exchanged token. The objects above are written before this check runs.
 step_role_check() {
   client_uuid "$MCP_SERVER_CLIENT_ID"
@@ -455,6 +483,7 @@ check_realm
 check_foreign_clients
 step_admin_api_client
 step_ui_client
+step_ui_address
 step_read_scope
 step_ai_app_client
 step_mcp_server_client

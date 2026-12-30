@@ -117,7 +117,8 @@ Envoy 게시 정책의 적용은 Mongo 활성 정책을 읽으므로 이 알림�
 #### AI 앱 연결 (선택)
 
 이 스택에 MCP 서버를 더하려면 Compose 파일을 하나 더 지정해 시작합니다. 8091 포트도 비어 있어야 하고, hosts 파일의 줄에는
-이름을 하나 더해 `127.0.0.1 keycloak keycloak.localhost`로 적습니다.
+이름을 두 개 더해 `127.0.0.1 keycloak keycloak.localhost studio.localhost`로 적습니다. 이때 Studio는
+`http://studio.localhost:3000`에서 엽니다.
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build

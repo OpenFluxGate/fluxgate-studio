@@ -67,29 +67,33 @@ MCP(Model Context Protocol)는 AI 앱이 다른 시스템의 도구를 불러 �
 ## 내 컴퓨터에서 실행
 
 준비할 것은 [Studio의 Compose 스택](../README.ko.md#옵션-a--docker-compose)과 같고, 8091 포트도 비어 있어야 합니다. hosts
-파일(`/etc/hosts`, Windows에서는 `C:\Windows\System32\drivers\etc\hosts`)의 줄에는 이름을 하나 더해
-`127.0.0.1 keycloak keycloak.localhost`로 적습니다. 저장소 루트에서 실행합니다.
+파일(`/etc/hosts`, Windows에서는 `C:\Windows\System32\drivers\etc\hosts`)의 줄에는 이름을 두 개 더해
+`127.0.0.1 keycloak keycloak.localhost studio.localhost`로 적습니다. 저장소 루트에서 실행합니다.
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
 ```
 
 Studio가 평소처럼 시작되고 `http://localhost:8091/mcp`에 MCP 서버가 추가됩니다. Studio는 Keycloak 설정이 끝난 뒤에
-시작되므로 기본 스택보다 1분쯤 더 걸립니다. 이 터미널에는 로그가 계속 나옵니다. `http://localhost:3000`이 열리면 준비된
-것이고, 다음 명령부터는 다른 터미널에서 실행합니다.
+시작되므로 기본 스택보다 1분쯤 더 걸립니다. 이 터미널에는 로그가 계속 나옵니다. `http://studio.localhost:3000`이 열리면
+준비된 것이고, 다음 명령부터는 다른 터미널에서 실행합니다.
 
-새로 만든 스택에는 규칙도 트래픽도 없으므로 물어볼 것부터 만듭니다. `http://localhost:3000`에 `admin/admin`으로 로그인해
-규칙을 만듭니다. 예를 들어 규칙 묶음 `login-api`에 `login-per-ip`를 만듭니다. 그다음
+새로 만든 스택에는 규칙도 트래픽도 없으므로 물어볼 것부터 만듭니다. `http://studio.localhost:3000`에 `admin/admin`으로
+로그인해 규칙을 만듭니다. 예를 들어 규칙 묶음 `login-api`에 `login-per-ip`를 만듭니다. 그다음
 [데모 데이터](../README.ko.md#모니터링-키-조회-변경-기록)를 넣습니다. 데모 데이터는 `login-api`를 비롯한 규칙 묶음 세 개의
 판정입니다. 게시된 정책은 없으므로, 물어보면 게시된 적이 없다는 답이 나옵니다. 이어서 [AI 앱을 연결](#ai-앱-연결)합니다.
 방금 Studio에 로그인한 브라우저에서는 앱도 `admin` 계정으로 연결됩니다.
 
-두 번째 파일은 기본 스택에서 세 가지를 바꿉니다.
+두 번째 파일은 기본 스택에서 네 가지를 바꿉니다.
 
 - Keycloak은 더 새로운 버전으로 실행되고 별도의 데이터 볼륨을 씁니다. 그래서 기본 스택에서 바꾼 realm 설정은 여기에 보이지
   않으며 그대로 보존됩니다.
 - Keycloak 주소는 `http://keycloak.localhost:8080`입니다. Claude Code는 주소가 `localhost`, `.localhost`로 끝나는 이름,
   `127.0.0.1`, `::1`일 때만 `http`로 로그인합니다.
+- Studio는 `http://studio.localhost:3000`에서 엽니다. 브라우저는 `localhost`의 쿠키를 포트와 관계없이 `localhost`에서 기다리는
+  모든 프로그램에 보내는데, AI 앱도 로그인이 끝나기를 거기서 기다립니다. 이름이 다르면 Studio의 로그인 쿠키가 앱에
+  전달되지 않습니다. 예전 주소 `http://localhost:3000`을 열면 새 주소로 이동합니다. 이 버전으로 바꾸기 전에 예전 주소에서
+  로그인했다면, 앱을 연결하기 전에 같은 브라우저에서 예전 주소를 한 번 엽니다. 그래야 예전 로그인 쿠키가 지워집니다.
 - Admin API는 토큰의 audience를 검사해 자신을 위해 발급된 토큰만 받습니다.
 
 스택을 멈추거나 다시 시작할 때도 두 파일을 모두 지정합니다. 기본 파일만 지정하면 `down`은 MCP 서버를 멈추지 않고, `up`은

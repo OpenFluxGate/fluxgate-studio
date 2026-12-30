@@ -24,6 +24,13 @@ class McpComposeContracts(unittest.TestCase):
         self.assertEqual(self.environment("ui")["KEYCLOAK_ISSUER"], issuer)
         self.assertEqual(self.environment("studio-mcp")["KEYCLOAK_ISSUER_URI"], issuer)
 
+    def test_the_console_shares_no_host_name_with_the_apps(self):
+        # Browsers send the cookies of localhost to every port of it, and the apps wait there for a sign in.
+        address = self.environment("ui")["NEXTAUTH_URL"]
+        self.assertEqual(address, "http://studio.localhost:3000")
+        self.assertEqual(self.environment("admin-api")["CORS_ALLOWED_ORIGINS"], address)
+        self.assertEqual(self.environment("keycloak-mcp-setup")["STUDIO_CONSOLE_URL"], address)
+
     def test_the_setup_and_the_server_get_the_same_values(self):
         for name in ("STUDIO_MCP_PUBLIC_URL", "STUDIO_MCP_CLIENT_SECRET"):
             with self.subTest(name=name):

@@ -118,7 +118,8 @@ Stop with `docker compose down`; stored data remains in the named volumes.
 #### Connect AI apps (optional)
 
 To add the MCP server to this stack, start it with the second compose file. Port 8091 must be available too, and the
-line in your hosts file needs a second name, `127.0.0.1 keycloak keycloak.localhost`:
+line in your hosts file needs two more names, `127.0.0.1 keycloak keycloak.localhost studio.localhost`. Studio opens at
+`http://studio.localhost:3000` then:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build

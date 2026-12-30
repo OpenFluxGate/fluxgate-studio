@@ -5,7 +5,9 @@
 # tokens and a data volume of its own, because it cannot open a volume that the stock version wrote. The
 # Admin API checks the audience of a token, so that it refuses the token an AI app holds. The Admin API and
 # the UI use another name for Keycloak, keycloak.localhost. Claude Code sends a sign in over plain http only to
-# localhost, to names that end in .localhost and to the loopback addresses.
+# localhost, to names that end in .localhost and to the loopback addresses. The UI opens at studio.localhost,
+# because browsers send the cookies of localhost to every program that waits there, whatever its port, and an
+# AI app waits there for the end of a sign in.
 #
 # Everything here is a development default. The secret is a placeholder that must never leave a laptop.
 
@@ -38,6 +40,8 @@ services:
       # The next two must have the same values as in the MCP server.
       STUDIO_MCP_PUBLIC_URL: ${STUDIO_MCP_PUBLIC_URL:-http://localhost:8091/mcp}
       STUDIO_MCP_CLIENT_SECRET: ${STUDIO_MCP_CLIENT_SECRET:-local-dev-studio-mcp-secret-change-me}
+      # The address of the UI. The realm file only names the one of the stock stack.
+      STUDIO_CONSOLE_URL: http://studio.localhost:3000
     volumes:
       - ./docker/keycloak-mcp-setup:/opt/fluxgate/keycloak-mcp-setup:ro
     entrypoint:
@@ -53,9 +57,11 @@ services:
     environment:
       KEYCLOAK_ISSUER_URI: http://keycloak.localhost:8080/realms/fluxgate
       STUDIO_JWT_VALIDATE_AUDIENCE: 'true'
+      CORS_ALLOWED_ORIGINS: http://studio.localhost:3000
 
   ui:
     environment:
+      NEXTAUTH_URL: http://studio.localhost:3000
       KEYCLOAK_ISSUER: http://keycloak.localhost:8080/realms/fluxgate
 
   studio-mcp:
