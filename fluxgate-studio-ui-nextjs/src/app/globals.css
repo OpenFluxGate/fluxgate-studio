@@ -178,9 +178,12 @@ select {
   outline-offset: 2px;
 }
 
-:lang(ko) {
-  word-break: keep-all;
-  overflow-wrap: break-word;
+@layer base {
+  /* The utility of a single element has to win over this rule, so it stands in the base layer. */
+  :lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
 }
 
 p {

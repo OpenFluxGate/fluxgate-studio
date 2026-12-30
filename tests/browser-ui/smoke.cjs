@@ -1,6 +1,6 @@
 /* Synthetic local browser QA only. Never connect this harness to a real service. */
 const assert = require('node:assert/strict');
-const { mkdir, writeFile } = require('node:fs/promises');
+const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const { spawn } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
 const { createRequire } = require('node:module');
@@ -341,6 +341,88 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       assert.deepEqual(f.unexpected, []);
     } finally { await f.context.close(); }
   });
+  await scenario('rules-confirm-every-change', async () => {
+    const texts = {
+      en: {edit:'Edit', review:'Review changes', back:'Cancel', key:'Shared', remove:'Remove limit 1', fixed:'Fixed window', none:'none',
+        menu:'Rule list Panel menu', csv:'Download CSV', file:'100 per 1 h (hourly, Token bucket)', add:'New rule', set:['Rule set', 'none', 'default'], discard:'Cancel',
+        name:[['30 per 1 min · Name', 'none', 'burst']],
+        many:[['Name', 'Limits', 'Login'], ['Limit per 1 min', '30', '1,200'], ['Limit per 1 min · Algorithm', 'Token bucket', 'Fixed window'], ['Limit per 1 min · Name', 'none', 'burst'], ['Limit per 10 min', 'none', '100 (Token bucket)'], ['Limit per 1 h', '100 (hourly, Token bucket)', 'none']],
+        log:['Limits', '30 per 1 min (Token bucket)', '30 per 1 min (burst, Token bucket)']},
+      ko: {edit:'수정', review:'변경 내용 확인', back:'취소', key:'공용', remove:'1번 한도 삭제', fixed:'고정 윈도우', none:'없음',
+        menu:'규칙 목록 패널 메뉴', csv:'CSV 내려받기', file:'1시간 100회 (hourly, 토큰 버킷)', add:'새 규칙', set:['규칙 묶음', '없음', 'default'], discard:'취소',
+        name:[['1분 30회 · 이름', '없음', 'burst']],
+        many:[['이름', 'Limits', 'Login'], ['1분 한도', '30회', '1,200회'], ['1분 한도 · 알고리즘', '토큰 버킷', '고정 윈도우'], ['1분 한도 · 이름', '없음', 'burst'], ['10분 한도', '없음', '100회 (토큰 버킷)'], ['1시간 한도', '100회 (hourly, 토큰 버킷)', '없음']],
+        log:['한도', '1분 30회 (토큰 버킷)', '1분 30회 (burst, 토큰 버킷)']},
+    };
+    const minute = {windowSeconds:60, capacity:30, label:'', algorithm:'TOKEN_BUCKET'};
+    const hour = {windowSeconds:3600, capacity:100, label:'hourly', algorithm:'TOKEN_BUCKET'};
+    const stored = {...rule, name:'Limits', scope:'GLOBAL', keyStrategyId:'global', bands:[hour, minute]};
+    const entry = {id:'synthetic-entry', at:'2026-12-30T00:00:00Z', action:'RULE_UPDATE', actor:{subject:null, username:'qa-fixture', name:'SYNTHETIC QA'}, detail:null, target:{ruleSetId:'qa-fixture', ruleId:'qa-rule'}, before:{bands:[minute]}, after:{bands:[{...minute, label:'burst'}]}};
+    for (const [locale, width, theme] of [['en', 1280, 'dark'], ['ko', 390, 'light']]) {
+      const text = texts[locale];
+      const f = await contextFor(width, locale, theme);
+      try {
+        await f.context.route(origin + '/api/proxy/api/rules**', route => route.request().method() === 'GET' ? route.fulfill({json:[stored]}) : route.fallback());
+        await f.context.route(origin + '/api/proxy/api/audit?**', route => route.fulfill({json:{...emptyPage, content:[entry], totalElements:1}}));
+        await f.context.route(origin + '/api/proxy/api/audit/synthetic-entry', route => route.fulfill({json:entry}));
+        const page = await f.context.newPage();
+        await page.goto(origin + '/rules', {waitUntil:'networkidle'});
+        const dialog = page.getByRole('dialog').last();
+        const rows = async () => {
+          const cells = await dialog.locator('tbody tr').evaluateAll(all => all.map(row => [...row.cells].map(cell => cell.innerText.trim())));
+          return cells.map(([field, before, , after]) => [field, before, after]);
+        };
+        // The Admin API puts a rule without a rule set into the one with the name default.
+        await page.getByRole('button', {name:text.add, exact:true}).click();
+        await page.locator('#rule-id').fill('loose');
+        await page.locator('#rule-name').fill('Loose');
+        await page.getByRole('button', {name:text.review}).click();
+        await dialog.locator('tbody').waitFor();
+        assert.deepEqual((await rows()).find(([field]) => field === text.set[0]), text.set);
+        await dialog.getByRole('button', {name:text.back}).click();
+        page.once('dialog', question => question.accept());
+        await page.getByRole('dialog').getByRole('button', {name:text.discard, exact:true}).click();
+        await page.locator('#rule-id').waitFor({state:'hidden'});
+
+        await page.getByRole('button', {name:text.menu, exact:true}).click();
+        const saved = page.waitForEvent('download');
+        await page.getByRole('menuitem', {name:text.csv}).click();
+        const file = await readFile(await (await saved).path(), 'utf8');
+        assert.ok(file.includes(text.file), file);
+
+        await page.getByRole('button', {name:text.edit, exact:true}).click();
+        assert.equal((await page.locator('#rule-key-strategy').innerText()).trim(), text.key);
+        assert.equal(await page.locator('#rule-set').count(), 0);
+        await page.locator('#band-label-1').fill('burst');
+        await page.getByRole('button', {name:text.review}).click();
+        await dialog.locator('tbody').waitFor();
+        assert.deepEqual(await rows(), text.name);
+        await dialog.getByRole('button', {name:text.back}).click();
+
+        await page.locator('#rule-name').fill('Login');
+        await page.locator('#band-capacity-1').fill('1200');
+        await page.locator('#band-algorithm-1').click();
+        await page.getByRole('option', {name:text.fixed}).click();
+        await page.getByRole('button', {name:text.remove}).click();
+        await page.locator('#band-add').click();
+        await page.getByRole('button', {name:text.review}).click();
+        await dialog.locator('tbody').waitFor();
+        assert.deepEqual(await rows(), text.many);
+        await capture(page, 'rules-confirm-every-change-' + locale + '-' + width);
+        await dialog.getByRole('button', {name:text.back}).click();
+        await page.locator('#rule-name').fill('가'.repeat(200));
+        await page.getByRole('button', {name:text.review}).click();
+        await dialog.locator('tbody').waitFor();
+        assert.ok(await dialog.locator('table').evaluate(table => table.offsetWidth <= table.parentElement.clientWidth), 'a long name makes the table wider than the dialog');
+
+        await page.goto(origin + '/audit', {waitUntil:'networkidle'});
+        await page.locator('button[aria-controls="audit-detail-synthetic-entry"]').click();
+        const logged = await page.locator('#audit-detail-synthetic-entry tbody tr').evaluate(row => [...row.cells].map(cell => cell.innerText.trim()));
+        assert.deepEqual([logged[0], logged[1], logged[3]], text.log);
+        assert.deepEqual(f.unexpected, []);
+      } finally { await f.context.close(); }
+    }
+  });
   await scenario('rules-switch-delete-import-confirmation', async () => {
     for (const [locale, text] of Object.entries({
       en: {on:'Turn qa-rule on or off', off:'Turn rule off', remove:'Delete', confirmRemove:'Delete rule', cancel:'Cancel', set:/counts in progress of (this|the) rule set are reset|resets the counts in progress of the rule set/, all:/counts in progress of every rule set are reset/, imported:/^Imported 1 rules/},
@@ -426,12 +508,14 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       const bands = [{windowSeconds:60, capacity:10, label:''}, {windowSeconds:3600, capacity:100, label:''}];
       let stored = {...rule, id:'two-limits', bands, version:3, problems:['UNNAMED_LIMITS']};
       let answer = 409;
+      let held = Promise.resolve();
       const writes = [];
       try {
         await f.context.route(origin + '/api/proxy/api/rules**', async route => {
           const request = route.request();
           if (request.method() === 'GET') return route.fulfill({json:[stored]});
           writes.push({method:request.method(), version:request.headers()['if-match'], bands:request.postDataJSON().bands});
+          await held;
           if (answer !== 200) return route.fulfill({status:answer, json:{message:'Conflict'}});
           stored = {...stored, version:4, problems:undefined};
           return route.fulfill({json:stored});
@@ -454,8 +538,16 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
         await dialog.getByRole('button', {name:text.save}).click();
         await page.getByRole('alert').filter({hasText:text.conflict}).waitFor();
         answer = 200;
+        let release;
+        held = new Promise(resolve => {release = resolve;});
         await again.click();
         await dialog.getByRole('button', {name:text.save}).click();
+        // The dialog stays while the request runs, because the change can no longer be stopped.
+        while (writes.length < 2) await delay(20);
+        await page.keyboard.press('Escape');
+        assert.ok(await dialog.isVisible());
+        release();
+        await dialog.waitFor({state:'hidden'});
         await problem.waitFor({state:'hidden'});
         assert.equal(writes.length, 2);
         assert.equal(writes[1].method, 'PUT');

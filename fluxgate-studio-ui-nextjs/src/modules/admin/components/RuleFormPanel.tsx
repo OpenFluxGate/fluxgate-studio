@@ -46,7 +46,7 @@ type FormData = {
 };
 
 const SCOPES: Rule['scope'][] = ['PER_USER', 'PER_IP', 'PER_API_KEY', 'GLOBAL', 'CUSTOM'];
-const KEY_STRATEGIES = ['userId', 'ip', 'apiKey', 'custom'];
+const KEY_STRATEGIES = ['userId', 'ip', 'apiKey', 'global', 'custom'];
 const POLICIES: Rule['onLimitExceedPolicy'][] = ['REJECT_REQUEST', 'WAIT_FOR_REFILL'];
 const ALGORITHMS: RateAlgorithm[] = ['TOKEN_BUCKET', 'SLIDING_WINDOW', 'FIXED_WINDOW'];
 
@@ -103,6 +103,9 @@ export function validateRule(formData: FormData): FieldErrors {
 
   return errors;
 }
+
+/** The API accepts any name, so the one of the stored rule is offered too. */
+export const keyStrategies = (stored: string) => [...new Set([...KEY_STRATEGIES, stored])];
 
 const FIELD_ORDER = (bands: number) => [
   ['id', 'rule-id'],
@@ -303,25 +306,43 @@ export const RuleFormPanel = ({
                 className={`${INPUT} w-full`}
               />
             </Field>
-            <Field
-              id="rule-set"
-              label={t('field.ruleSetId')}
-              hint={t('form.ruleSetHint')}
-              error={message('ruleSetId')}
-            >
-              <input
+            {rule ? (
+              <div>
+                <span className="text-fg2 mb-1 block text-xs font-medium">
+                  {t('field.ruleSetId')}
+                </span>
+                <div className="flex h-8 items-center">
+                  {rule.ruleSetId ? (
+                    <span translate="no" className="mono text-fg truncate text-[13px]">
+                      {rule.ruleSetId}
+                    </span>
+                  ) : (
+                    <span className="text-muted text-[13px]">{t('rules.unassigned')}</span>
+                  )}
+                </div>
+                <p className="text-muted mt-1 text-xs">{t('form.ruleSetReadOnly')}</p>
+              </div>
+            ) : (
+              <Field
                 id="rule-set"
-                name="ruleSetId"
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                translate="no"
-                value={formData.ruleSetId}
-                onChange={(event) => updateForm({ ...formData, ruleSetId: event.target.value })}
-                placeholder={t('form.ruleSetPlaceholder')}
-                className={`${INPUT} mono w-full`}
-              />
-            </Field>
+                label={t('field.ruleSetId')}
+                hint={t('form.ruleSetHint')}
+                error={message('ruleSetId')}
+              >
+                <input
+                  id="rule-set"
+                  name="ruleSetId"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  translate="no"
+                  value={formData.ruleSetId}
+                  onChange={(event) => updateForm({ ...formData, ruleSetId: event.target.value })}
+                  placeholder={t('form.ruleSetPlaceholder')}
+                  className={`${INPUT} mono w-full`}
+                />
+              </Field>
+            )}
             <Field id="rule-tags" label={t('field.tags')} hint={t('form.tagsHint')}>
               <input
                 id="rule-tags"
@@ -358,7 +379,7 @@ export const RuleFormPanel = ({
               <Select
                 id="rule-key-strategy"
                 value={formData.keyStrategyId}
-                options={KEY_STRATEGIES.map((strategy) => ({
+                options={keyStrategies(initial.keyStrategyId).map((strategy) => ({
                   value: strategy,
                   label: keyStrategyLabel(strategy, locale),
                 }))}

@@ -4,7 +4,6 @@ import React from 'react';
 
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 
-import { fieldLabel } from '@/lib/labels';
 import { type FieldChange } from '@/lib/ruleDiff';
 
 import { BUTTON, BUTTON_DANGER } from './controls';
@@ -31,12 +30,13 @@ export function ConfirmChangeDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   return (
     <Modal
       title={t('rules.confirmTitle')}
       description={title}
-      onClose={onCancel}
+      // A request on its way cannot be taken back, so the dialog stays until its answer.
+      onClose={busy ? () => {} : onCancel}
       size="md"
       footer={
         <>
@@ -74,18 +74,20 @@ export function ConfirmChangeDialog({
             </tr>
           </thead>
           <tbody>
-            {changes.map((change) => (
-              <tr key={change.field}>
-                <td className={`${TD} text-fg2`}>{fieldLabel(change.field, locale)}</td>
+            {changes.map((change, index) => (
+              <tr key={index}>
+                <td className={`${TD} text-fg2`}>{change.label}</td>
                 <td
-                  className={`${TD} text-muted ${change.before ? 'decoration-bad/60 line-through' : ''}`}
+                  className={`${TD} text-muted wrap-anywhere ${change.before ? 'decoration-bad/60 line-through' : ''}`}
                 >
                   {change.before || t('value.empty')}
                 </td>
                 <td className={TD}>
                   <ArrowRight size={14} aria-hidden className="text-muted" />
                 </td>
-                <td className={`${TD} text-fg font-medium`}>{change.after || t('value.empty')}</td>
+                <td className={`${TD} text-fg font-medium wrap-anywhere`}>
+                  {change.after || t('value.empty')}
+                </td>
               </tr>
             ))}
           </tbody>

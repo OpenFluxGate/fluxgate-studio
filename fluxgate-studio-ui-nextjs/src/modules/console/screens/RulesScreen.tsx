@@ -177,8 +177,10 @@ export function RulesScreen() {
     setEditing(rule);
   };
 
-  const onSave = (data: Partial<Rule> & { id: string }) => {
+  const onSave = (form: Partial<Rule> & { id: string }) => {
     const before = editing ?? null;
+    // The Admin API puts a new rule without a rule set into this one.
+    const data = before || form.ruleSetId ? form : { ...form, ruleSetId: 'default' };
     setFormErrors({});
     setFormError(null);
     setPending({ kind: 'save', rule: before, data, changes: diffRules(before, data, locale) });

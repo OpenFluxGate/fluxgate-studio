@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Rule } from '@/modules/admin/types';
+import { type RateBand, type Rule } from '@/modules/admin/types';
 
+import { type Locale } from './i18n';
 import { diffRules } from './ruleDiff';
 
+const minute: RateBand = {
+  windowSeconds: 60,
+  capacity: 30,
+  label: '',
+  algorithm: 'TOKEN_BUCKET',
+};
+const hour: RateBand = {
+  windowSeconds: 3600,
+  capacity: 100000,
+  label: 'hourly',
+  algorithm: 'SLIDING_WINDOW',
+};
 const rule: Rule = {
   id: 'r1',
   name: 'Rule',
@@ -11,51 +24,108 @@ const rule: Rule = {
   scope: 'PER_USER',
   keyStrategyId: 'userId',
   onLimitExceedPolicy: 'REJECT_REQUEST',
-  bands: [{ windowSeconds: 60, capacity: 30, label: '', algorithm: 'TOKEN_BUCKET' }],
+  bands: [minute, hour],
   ruleSetId: 'set',
   tags: ['a'],
   attributes: {},
   version: 1,
 };
+const rows = (before: Rule | null, after: Partial<Rule>, locale?: Locale) =>
+  diffRules(before, after, locale).map((change) => [change.label, change.before, change.after]);
 
 describe('diffRules', () => {
-  it('lists only the fields that change', () => {
-    expect(diffRules(rule, { ...rule, bands: [{ ...rule.bands[0], capacity: 20 }] })).toEqual([
-      {
-        field: 'bands',
-        before: '30 per 1 min (Token bucket)',
-        after: '20 per 1 min (Token bucket)',
-      },
+  it('lists only what changes', () => {
+    expect(rows(rule, { ...rule, bands: [{ ...minute, capacity: 20 }, hour] })).toEqual([
+      ['Limit per 1 min', '30', '20'],
     ]);
-  });
-
-  it('lists a change of only the band algorithm', () => {
     expect(
-      diffRules(rule, { ...rule, bands: [{ ...rule.bands[0], algorithm: 'SLIDING_WINDOW' }] }, 'ko')
+      rows(rule, { ...rule, enabled: false, scope: 'PER_IP', bands: [hour, minute] }, 'ko')
     ).toEqual([
-      { field: 'bands', before: '1분 30회 (토큰 버킷)', after: '1분 30회 (슬라이딩 윈도우)' },
+      ['상태', '켜짐', '꺼짐'],
+      ['대상', '사용자별', 'IP별'],
+    ]);
+    expect(rows(rule, { ...rule })).toEqual([]);
+  });
+
+  it('gives every changed part of a limit its own row', () => {
+    const changed: RateBand = {
+      windowSeconds: 60,
+      capacity: 2000,
+      label: 'burst',
+      algorithm: 'FIXED_WINDOW',
+    };
+    expect(rows(rule, { ...rule, bands: [changed, hour] }, 'ko')).toEqual([
+      ['1분 한도', '30회', '2,000회'],
+      ['1분 한도 · 알고리즘', '토큰 버킷', '고정 윈도우'],
+      ['1분 한도 · 이름', '', 'burst'],
+    ]);
+    expect(rows(rule, { ...rule, bands: [minute, { ...hour, label: '' }] })).toEqual([
+      ['100000 per 1 h · Name', 'hourly', ''],
     ]);
   });
 
-  it('treats a new rule as a change from nothing', () => {
-    const changes = diffRules(null, rule);
-    expect(changes.find((change) => change.field === 'name')).toEqual({
-      field: 'name',
-      before: '',
-      after: 'Rule',
-    });
+  it('shows a limit that comes or goes as a whole', () => {
+    const daily: RateBand = {
+      windowSeconds: 86400,
+      capacity: 1000000,
+      label: '',
+      algorithm: 'FIXED_WINDOW',
+      quotaPeriod: 'DAILY',
+    };
+    expect(rows(rule, { ...rule, bands: [daily, minute] })).toEqual([
+      ['Limit per 1 h', '100,000 (hourly, Sliding window)', ''],
+      ['Limit per 24 h', '', '1,000,000 (Fixed window, calendar day)'],
+    ]);
+    // Another window is another limit, also when the name stays.
+    expect(
+      rows(rule, { ...rule, bands: [minute, { ...hour, windowSeconds: 7200 }] }, 'ko')
+    ).toEqual([
+      ['1시간 한도', '100,000회 (hourly, 슬라이딩 윈도우)', ''],
+      ['2시간 한도', '', '100,000회 (hourly, 슬라이딩 윈도우)'],
+    ]);
   });
 
-  it('returns nothing when the edit is a no op', () => {
-    expect(diffRules(rule, { ...rule })).toEqual([]);
+  it('keeps two limits with the same window apart by their names', () => {
+    const twice = {
+      ...rule,
+      bands: [
+        { ...minute, label: 'a' },
+        { ...minute, label: 'b' },
+      ],
+    };
+    expect(rows(twice, { ...twice, bands: [twice.bands[1]] })).toEqual([
+      ['Limit per 1 min', '30 (a, Token bucket)', ''],
+    ]);
+    expect(rows(twice, { ...twice, bands: [{ ...minute, label: 'c' }, twice.bands[0]] })).toEqual([
+      ['30 per 1 min · Name', 'b', 'c'],
+    ]);
   });
-});
 
-describe('readable values', () => {
-  it('shows enums and booleans in the chosen language', () => {
-    expect(diffRules(rule, { ...rule, enabled: false, scope: 'PER_IP' }, 'ko')).toEqual([
-      { field: 'enabled', before: '켜짐', after: '꺼짐' },
-      { field: 'scope', before: '사용자별', after: 'IP별' },
+  it('shows a new rule without the fields that stay empty', () => {
+    expect(rows(null, { ...rule, bands: [minute], ruleSetId: '', tags: [] })).toEqual([
+      ['Name', '', 'Rule'],
+      ['Status', '', 'on'],
+      ['Target', '', 'Per user'],
+      ['Key', '', 'User ID'],
+      ['When exceeded', '', 'Reject (429)'],
+      ['Limit per 1 min', '', '30 (Token bucket)'],
+    ]);
+    expect(rows({ ...rule, ruleSetId: null }, { ...rule, ruleSetId: '' })).toEqual([]);
+  });
+
+  it('writes out lists that read the same', () => {
+    expect(rows({ ...rule, tags: ['a, b'] }, { ...rule, tags: ['a', 'b'] })).toEqual([
+      ['Tags', '["a, b"]', '["a","b"]'],
+    ]);
+  });
+
+  it('writes out texts that differ only in spaces', () => {
+    expect(rows(rule, { ...rule, name: 'Rule ' })).toEqual([['Name', '"Rule"', '"Rule "']]);
+    expect(rows({ ...rule, name: 'a b' }, { ...rule, name: 'a  b' })).toEqual([
+      ['Name', '"a b"', '"a  b"'],
+    ]);
+    expect(rows(rule, { ...rule, bands: [{ ...minute, label: ' ' }, hour] })).toEqual([
+      ['30 per 1 min · Name', '""', '" "'],
     ]);
   });
 });
