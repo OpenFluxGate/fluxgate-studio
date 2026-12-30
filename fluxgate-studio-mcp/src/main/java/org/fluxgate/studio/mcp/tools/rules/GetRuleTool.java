@@ -32,6 +32,8 @@ public class GetRuleTool {
   static final String DESCRIPTION =
       "Returns one rate limit rule as it is stored in FluxGate Studio. "
           + RuleNotes.ENFORCED_BY
+          + " "
+          + RuleNotes.PROBLEMS
           + " A rule id is unique only inside a rule set. "
           + RuleNotes.AMBIGUOUS
           + " "

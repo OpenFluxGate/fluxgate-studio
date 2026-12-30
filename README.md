@@ -342,7 +342,9 @@ keeps such rules out and shows the ones that are already stored:
   to the API without a `label`. Every save corrects such a rule.
 
 A stored rule that has one of these problems carries `problems` in the answers of the API, with `UNNAMED_LIMITS` or
-`TOKEN_BUCKET_TOO_LARGE`. The console names it above the rule list and offers the way to correct it.
+`TOKEN_BUCKET_TOO_LARGE`. The console names it above the rule list and offers the way to correct it. The activity log
+says when an edit or the switch corrected it. For an import it only counts the rules. The MCP server tells AI apps why
+services refuse the rule.
 
 ### API Documentation
 - Swagger UI: `http://localhost:8090/swagger-ui.html` (disabled in the `prod` profile)

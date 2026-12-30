@@ -687,6 +687,27 @@ class GetRuleToolHttpTest {
   }
 
   @Test
+  void aRuleThatServicesRefuseSaysWhyAndWhatCorrectsIt() {
+    String subject = "get-rule-problems";
+    String token = issuer.mint(subject);
+    ObjectNode rule = RuleToolTesting.rule("made-up-rule", "made-up-set");
+    rule.putArray("problems")
+        .add("UNNAMED_LIMITS")
+        .add("TOKEN_BUCKET_TOO_LARGE")
+        .add("SOMETHING\u0007_NEW");
+    answer(subject, rule);
+
+    JsonNode shown =
+        ToolAssertions.assertSuccess(client, token, TOOL, call(token, MADE_UP)).path("rule");
+
+    List<String> problems = RuleToolTesting.texts(shown.path("problems"));
+    assertThat(problems).hasSize(3);
+    assertThat(problems.get(0)).contains("cannot load this rule", "saving the rule again");
+    assertThat(problems.get(1)).contains("cannot count this rule", "above 9007199254");
+    assertThat(problems.get(2)).isEqualTo("SOMETHING _NEW");
+  }
+
+  @Test
   void operatorTextIsCleanedAndAChangedIdentifierIsMarked() {
     String subject = "get-rule-odd-text-made-up";
     String token = issuer.mint(subject);

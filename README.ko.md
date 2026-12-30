@@ -272,7 +272,7 @@ docker exec fluxgate-mongo mongosh --quiet -u fluxgate -p fluxgate123 --authenti
 - **Redis로 셀 수 없을 만큼 큰 토큰 버킷.** 토큰 버킷은 기본 알고리즘입니다. Redis를 쓰는 서비스에서는 허용 횟수와 기간(초)을 곱한 값이 9,007,199,254 이하여야 합니다. 하루 104,249회, 30일 3,474회까지입니다. 더 큰 한도를 만들거나, 고치거나, 가져오거나, 켜면 Admin API가 `TOKEN_BUCKET_TOO_LARGE` 코드와 함께 `400`을 반환합니다. 이런 한도에는 슬라이딩 윈도우나 고정 윈도우를 쓰고, 7일보다 긴 기간에는 고정 윈도우를 씁니다. Redis는 7일 동안 요청이 없으면 토큰 버킷과 슬라이딩 윈도우의 횟수를 잊기 때문입니다. 꺼진 규칙은 큰 한도를 그대로 둘 수 있으므로 규칙을 끄는 것은 언제나 됩니다. Redis 없이 쓰는 서비스에는 이 제한이 없습니다. Redis를 쓰는 서비스가 하나도 없으면 `STUDIO_CHECK_REDIS_LIMITS=false`로 검사를 끕니다.
 - **`default`라는 이름으로 저장된 한도가 둘 이상인 규칙.** 이전 버전은 `label` 없이 API로 보낸 한도마다 이 이름을 저장했습니다. 규칙을 다시 저장하면 고쳐집니다.
 
-이런 문제가 있는 규칙은 API 응답의 `problems`에 `UNNAMED_LIMITS`나 `TOKEN_BUCKET_TOO_LARGE`가 들어 있습니다. 콘솔은 규칙 목록 위에 그 규칙과 고치는 방법을 보여 줍니다.
+이런 문제가 있는 규칙은 API 응답의 `problems`에 `UNNAMED_LIMITS`나 `TOKEN_BUCKET_TOO_LARGE`가 들어 있습니다. 콘솔은 규칙 목록 위에 그 규칙과 고치는 방법을 보여 줍니다. 수정하거나 켜고 끄면서 고쳐졌다면 활동 기록에 남습니다. 가져오기는 규칙의 수만 남깁니다. MCP 서버는 서비스가 규칙을 거부하는 이유를 AI 앱에 알려 줍니다.
 
 ### API 문서
 - Swagger UI: `http://localhost:8090/swagger-ui.html` (`prod` 프로필에서는 비활성화)

@@ -39,9 +39,10 @@ public final class RulesClient {
 
   /**
    * One stored rule. The rule set id is null when the Admin API sent none. The flag tells that the
-   * rule has more tags than the list holds. The attributes are the raw tree of the answer and null
-   * when they were not asked for. They must leave this server only through the treatment for
-   * attributes.
+   * rule has more tags than the list holds. The problems are the short words with which the Admin
+   * API says why services refuse the rule. An older Admin API never sends any. The attributes are
+   * the raw tree of the answer and null when they were not asked for. They must leave this server
+   * only through the treatment for attributes.
    */
   public record Rule(
       String id,
@@ -54,11 +55,13 @@ public final class RulesClient {
       List<Band> bands,
       List<String> tags,
       boolean tagsTruncated,
+      List<String> problems,
       JsonNode attributes) {
 
     public Rule {
       bands = List.copyOf(bands);
       tags = List.copyOf(tags);
+      problems = List.copyOf(problems);
     }
   }
 
@@ -180,6 +183,7 @@ public final class RulesClient {
         bands,
         TextSanitizer.tags(tags),
         tags.size() > TextSanitizer.MAX_TAGS,
+        TextSanitizer.tags(UpstreamJson.optionalTexts(rule, "problems")),
         withAttributes ? UpstreamJson.object(rule, "attributes") : null);
   }
 

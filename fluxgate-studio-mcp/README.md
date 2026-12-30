@@ -52,6 +52,9 @@ pages of Studio.
 
 The server cannot see which kind a service is. The app is told to ask you when it matters.
 
+When services [refuse a stored rule](../README.md#limits-that-services-refuse), they refuse every request of its rule
+set. The app gets such a rule together with the reason and with what an administrator can do about it.
+
 ### What it never returns
 
 - Names, user ids, keys or IP addresses of the people who call your services. The ranking shows a fingerprint
