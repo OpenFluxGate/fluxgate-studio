@@ -79,6 +79,13 @@ export const en = {
   'overview.topRejected': 'Most rejected keys',
   'overview.noEvents':
     'No decision history yet. Check that your services write to the event collection.',
+  'sample.offer': 'Sample data shows what this page looks like with traffic.',
+  'sample.show': 'Show sample data',
+  'sample.hide': 'Turn sample off',
+  'sample.badge': 'Sample data',
+  'sample.on':
+    'This is sample data, not real traffic. It appears on this page only and turns off by itself once a real decision is recorded.',
+  'sample.ended': 'A real decision was recorded, so the sample data was turned off.',
   'overview.external': 'External dashboard',
   'overview.never': 'none in 24h',
   'col.ruleSet': 'Rule set',
@@ -747,6 +754,13 @@ export const ko: Record<MessageKey, string> = {
   'overview.trend': '허용·차단 추이',
   'overview.topRejected': '많이 차단된 키',
   'overview.noEvents': '판정 이력이 없습니다. 서비스가 이벤트 컬렉션에 기록하는지 확인하세요.',
+  'sample.offer': '트래픽이 있을 때의 화면은 샘플 데이터로 볼 수 있습니다.',
+  'sample.show': '샘플 보기',
+  'sample.hide': '샘플 끄기',
+  'sample.badge': '샘플 데이터',
+  'sample.on':
+    '실제 트래픽이 아닌 샘플 데이터입니다. 이 화면에만 나오고, 실제 판정이 기록되면 자동으로 꺼집니다.',
+  'sample.ended': '실제 판정이 기록되어 샘플 데이터를 껐습니다.',
   'overview.external': '외부 대시보드',
   'overview.never': '24시간 내 없음',
   'col.ruleSet': '규칙 묶음',

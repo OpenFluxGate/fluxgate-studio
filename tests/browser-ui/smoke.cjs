@@ -179,6 +179,81 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       assert.deepEqual(f.unexpected,[]);
     }finally{await f.context.close();}
   });
+  for (const [width, locale, theme] of [[1280, 'en', 'dark'], [1280, 'ko', 'light'], [360, 'ko', 'dark'], [360, 'en', 'light']]) {
+    const name = 'sample-' + width + '-' + locale + '-' + theme;
+    await scenario(name, async () => {
+      const f = await contextFor(width, locale, theme, false);
+      const text = locale === 'en'
+        ? {show: 'Show sample data', hide: 'Turn sample off', on: 'This is sample data, not real traffic.', ended: 'A real decision was recorded, so the sample data was turned off.', refresh: 'Refresh', marked: 'Decisions · Sample data', menu: 'Panel menu', view: 'View', csv: 'Download CSV'}
+        : {show: '샘플 보기', hide: '샘플 끄기', on: '실제 트래픽이 아닌 샘플 데이터입니다.', ended: '실제 판정이 기록되어 샘플 데이터를 껐습니다.', refresh: '새로고침', marked: '판정 · 샘플 데이터', menu: '패널 메뉴', view: '크게 보기', csv: 'CSV 내려받기'};
+      try {
+        const page = await f.context.newPage();
+        const show = page.getByRole('button', {name: text.show, exact: true}), hide = page.getByRole('button', {name: text.hide, exact: true});
+        f.setMode('empty');
+        await page.goto(origin + '/overview?refresh=off', {waitUntil: 'networkidle'});
+        await show.waitFor();
+        assert.equal(await page.getByText(text.on).count(), 0, 'The sample must wait for the button');
+        await show.click();
+        await hide.waitFor();
+        await page.getByText(text.on).waitFor();
+        await page.waitForFunction(() => /[1-9][\d,]{3,}/.test(document.querySelector('#main').innerText));
+        await capture(page, name + '-on');
+        // An enlarged panel hides the notice, and a file leaves the page. Both carry the mark themselves.
+        const menu = page.getByRole('button', {name: text.marked + ' ' + text.menu, exact: true});
+        await menu.click();
+        await page.getByRole('menuitem', {name: text.view, exact: true}).click();
+        await page.getByRole('dialog', {name: text.marked}).waitFor();
+        await page.keyboard.press('Escape');
+        await menu.click();
+        const file = page.waitForEvent('download');
+        await page.getByRole('menuitem', {name: text.csv, exact: true}).click();
+        assert.equal((await file).suggestedFilename(), text.marked + '.csv');
+        // The choice outlives a reload, but only as long as there is nothing real to show.
+        await page.reload({waitUntil: 'networkidle'});
+        await hide.click();
+        await show.waitFor();
+        assert.equal(await page.getByText(text.on).count(), 0, 'The sample must be gone after the button');
+        await show.click();
+        await hide.waitFor();
+        if (name === 'sample-1280-en-dark') {
+          // Nobody asks for a fixed range again, so only the question about the last day ends the sample.
+          const end = Math.floor(Date.now() / 60000) * 60000 - 7200000;
+          await page.goto(origin + '/overview?refresh=off&ruleSet=login-api&from=' + (end - 3600000) + '&to=' + end, {waitUntil: 'networkidle'});
+          await hide.waitFor();
+          f.setMode('normal');
+          await page.getByText(text.ended).waitFor({timeout: 20000});
+          await page.waitForURL(url => !/^[0-9]+$/.test(url.searchParams.get('from') ?? ''));
+        } else if (name === 'sample-1280-ko-light') {
+          // A range that reaches up to now stays, and it is read again although the refresh is off.
+          await page.goto(origin + '/overview?refresh=off&ruleSet=login-api&from=now-6h&to=now', {waitUntil: 'networkidle'});
+          await hide.waitFor();
+          const again = page.waitForRequest(request => /\/monitoring\/overview\?window=6h/.test(request.url()), {timeout: 25000});
+          f.setMode('normal');
+          await page.getByText(text.ended).waitFor({timeout: 20000});
+          await again;
+          await page.waitForURL(url => !url.searchParams.has('ruleSet'));
+          assert.equal(new URL(page.url()).searchParams.get('from'), 'now-6h');
+        } else {
+          await page.locator('#variable-rule-set').click();
+          await page.getByRole('option', {name: 'login-api', exact: true}).click();
+          await page.waitForURL(/ruleSet=login-api/);
+          f.setMode('normal');
+          await page.getByRole('button', {name: text.refresh, exact: true}).click();
+          await page.getByText(text.ended).waitFor();
+        }
+        assert.equal(await hide.count() + await show.count(), 0, 'A real decision must end the sample');
+        // No panel stays empty because of a rule set that only the sample has.
+        await page.waitForURL(url => !url.searchParams.has('ruleSet'));
+        await page.locator('section[aria-labelledby="row-ruleSets"]').getByText('qa-fixture', {exact: true}).first().waitFor();
+        await capture(page, name + '-ended');
+        f.setMode('empty');
+        await page.reload({waitUntil: 'networkidle'});
+        await show.waitFor();
+        assert.equal(await hide.count(), 0, 'The sample must not come back by itself');
+        assert.deepEqual(f.unexpected, []);
+      } finally {await f.context.close();}
+    });
+  }
   for (const path of privatePaths) for (const outcome of [404, 503, 'network']) for (const admin of [true, false]) for (const theme of ['light', 'dark']) {
     const name = 'private-' + path.split('/').pop() + '-' + outcome + '-' + (admin ? 'admin' : 'viewer') + '-' + theme;
     await scenario(name, async () => {

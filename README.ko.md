@@ -264,7 +264,7 @@ Keycloak에서 기존 realm 역할인 `admin`과 `user`를 부여하고, Studio�
 
 설정은 `fluxgate.studio.monitoring.*`(이벤트 DB와 컬렉션, 인덱스 자동 생성, 캐시 10초, 쿼리 제한 5초, 키 변환)과 `fluxgate.studio.audit.*`(컬렉션, 보관 기간 기본 730일)입니다. 기동할 때 이벤트 컬렉션에 인덱스 세 개(`{timestamp: 1}`, `{ruleSetId: 1, timestamp: 1}`, `{userId: 1, timestamp: -1}`)를 만들고, 공용 DB에서는 `FLUXGATE_EVENT_CREATE_INDEXES=false`로 끄고 DBA에 요청합니다. UI 환경변수는 `NEXT_PUBLIC_DEFAULT_LOCALE`(기본 `en`)과 `NEXT_PUBLIC_EXTERNAL_DASHBOARD_URL`입니다.
 
-로컬에서 데모 데이터(최근 2시간 판정)를 넣으려면:
+판정이 하나도 없으면 개요 화면에서 **샘플 보기**로 샘플 데이터를 볼 수 있습니다. 샘플은 브라우저 안에서만 만들고 저장하지 않습니다. 모든 화면을 데이터와 함께 보려면 로컬 MongoDB에 데모 데이터(최근 2시간 판정)를 넣으세요:
 
 ```bash
 docker cp docker/demo-events.js fluxgate-mongo:/tmp/demo-events.js

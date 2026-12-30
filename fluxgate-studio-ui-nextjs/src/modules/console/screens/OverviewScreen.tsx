@@ -1,15 +1,17 @@
 'use client';
 
-import React, { useCallback, useLayoutEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
-import { ArrowDownRight, ArrowUpRight, ExternalLink } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ExternalLink, FlaskConical } from 'lucide-react';
 import { useSWRConfig } from 'swr';
 
 import {
   type ApiBucket,
   ApiError,
+  type ApiOverview,
   fetchAudit,
   fetchDashboardStats,
+  fetchLiveTraffic,
   fetchOverview,
   fetchPrivateTopRejected,
   fetchTimeseries,
@@ -17,6 +19,12 @@ import {
 import { formatAgo, formatBucket, formatCount, formatPercent, formatTimestamp } from '@/lib/format';
 import { type MessageKey } from '@/lib/i18n';
 import { relativeChange } from '@/lib/relativeChange';
+import {
+  sampleLiveTraffic,
+  sampleOverview,
+  sampleTimeseries,
+  sampleTopRejected,
+} from '@/lib/sampleTraffic';
 import { BAD_RATE, bucketRates, rateSeverity, summarize, WARN_RATE } from '@/lib/stats';
 import {
   apiRangeParams,
@@ -35,7 +43,7 @@ import {
   Sparkline,
   TimeSeries,
 } from '../charts';
-import { Select } from '../controls';
+import { Badge, BUTTON, Select } from '../controls';
 import { useI18n } from '../I18nProvider';
 import { useKiosk } from '../kiosk';
 import { LiveTraffic } from '../live/LiveTraffic';
@@ -48,6 +56,7 @@ import {
   useThresholdPulse,
 } from '../live/motion';
 import { useMe } from '../MeProvider';
+import { usePersistentFlag } from '../persistentFlag';
 import { TimeRangePicker } from '../TimeRangePicker';
 import {
   LiveStatus,
@@ -62,11 +71,38 @@ import {
   TH,
 } from '../ui';
 import { useDashboardState } from '../useDashboardState';
-import { useLive, useNow } from '../useLive';
+import { REFRESH_MS, useLive, useNow } from '../useLive';
 
 import liveStyles from '../live/live.module.css';
 
 const RATE_SCALE = 0.2;
+
+/** Where the panels get their numbers. Real and invented numbers never share a cache entry. */
+const REAL = {
+  cache: '',
+  file: '',
+  overview: fetchOverview,
+  timeseries: fetchTimeseries,
+  topRejected: fetchPrivateTopRejected,
+  live: fetchLiveTraffic,
+};
+const SAMPLE: typeof REAL = {
+  cache: 'sample:',
+  file: 'sample-',
+  overview: async (range) => sampleOverview(range, Date.now()),
+  timeseries: async (range, ruleSet) => sampleTimeseries(range, ruleSet, Date.now()),
+  topRejected: async (range, limit = 20, ruleSet) =>
+    sampleTopRejected(range, limit, ruleSet, Date.now()),
+  live: async () => sampleLiveTraffic(Date.now()),
+};
+
+/** True when a rule set decided something in the range or in the day before its end. */
+const hasDecisions = (overview?: ApiOverview) =>
+  !!overview &&
+  (overview.total > 0 || overview.ruleSets.some((set) => set.lastDecisionAt !== null));
+
+const isEmpty = ({ data, error }: { data?: ApiOverview; error?: unknown }) =>
+  !!data && !error && !hasDecisions(data);
 
 /** Points of the bucket still being counted are left out so the line does not fall to zero. */
 /** A bucket is drawn only when it lies wholly inside the range, so partial edges never dip. */
@@ -135,33 +171,93 @@ export function OverviewScreen() {
   const refresh = refreshMillis(state);
   const ruleSet = state.ruleSet ?? undefined;
 
+  // The sample shows only after the Admin API has said that there is no decision to show, neither
+  // in the range nor in the last day. An answer with a decision, a failed request or no answer yet
+  // always leads to the real panels.
+  const [wanted, setWanted] = usePersistentFlag('studio-sample-traffic', false);
+  const [ended, setEnded] = usePersistentFlag('studio-sample-traffic-ended', false);
+  const recorded = useLive(`overview:${key}`, () => fetchOverview(params), refresh);
+  // A fixed range or a page without refresh never hears of new traffic, but the sample has to.
+  const today = useLive(
+    isEmpty(recorded) ? 'overview:24h' : null,
+    () => fetchOverview({ window: '24h' }),
+    wanted ? REFRESH_MS : refresh
+  );
+  const nothingRecorded = isEmpty(recorded) && isEmpty(today);
+  const sample = wanted && nothingRecorded;
+  const source = sample ? SAMPLE : REAL;
+  const inRange = hasDecisions(recorded.data);
+  const { mutate: readRange } = recorded;
+  const recordedSets = [recorded.data, today.data].flatMap((overview) => overview?.ruleSets ?? []);
+  const sampleOnly =
+    !!state.ruleSet && !recordedSets.some((set) => set.ruleSetId === state.ruleSet);
+  const wasShown = useRef(false);
+  useEffect(() => {
+    if (sample) wasShown.current = true;
+    if (!wanted || !(inRange || hasDecisions(today.data))) return;
+    setWanted(false);
+    setEnded(true);
+    // A fixed range from the sample would leave every panel of the real traffic empty. Any other
+    // range reaches up to now, so it only has to be read again.
+    const passed = wasShown.current && !inRange && state.range.kind === 'absolute';
+    if (!inRange && !passed) void readRange();
+    if (sampleOnly || passed) {
+      update({
+        range: passed ? DEFAULT_RANGE : state.range,
+        ruleSet: sampleOnly ? null : state.ruleSet,
+      });
+    }
+  }, [
+    sample,
+    wanted,
+    inRange,
+    today.data,
+    sampleOnly,
+    state,
+    readRange,
+    setWanted,
+    setEnded,
+    update,
+  ]);
+  const showSample = (on: boolean) => {
+    setWanted(on);
+    setEnded(false);
+    // A rule set of the other kind would leave every panel empty.
+    if (state.ruleSet) update({ ruleSet: null });
+  };
+
   const series = useLive(
-    `series:${key}:${ruleSet ?? ''}`,
-    () => fetchTimeseries(params, ruleSet),
+    `${source.cache}series:${key}:${ruleSet ?? ''}`,
+    () => source.timeseries(params, ruleSet),
     refresh
   );
-  const overview = useLive(`overview:${key}`, () => fetchOverview(params), refresh);
+  const sampled = useLive(
+    sample ? `${SAMPLE.cache}overview:${key}` : null,
+    () => SAMPLE.overview(params),
+    refresh
+  );
+  const overview = sample ? sampled : recorded;
   const top = useLive(
-    `top:private:${key}:${ruleSet ?? ''}`,
-    () => fetchPrivateTopRejected(params, 10, ruleSet),
+    `${source.cache}top:private:${key}:${ruleSet ?? ''}`,
+    () => source.topRejected(params, 10, ruleSet),
     refresh
   );
   const stats = useLive('stats', fetchDashboardStats, refresh);
 
   const span = series.data ? series.data.to - series.data.from : 0;
   const previousKey = series.data
-    ? `previous:${series.data.from - span}:${series.data.from}:${ruleSet ?? ''}`
+    ? `${source.cache}previous:${series.data.from - span}:${series.data.from}:${ruleSet ?? ''}`
     : null;
   const previous = useLive(
     previousKey,
     () =>
-      fetchTimeseries(
+      source.timeseries(
         { from: String(series.data!.from - span), to: String(series.data!.from) },
         ruleSet
       ),
     0
   );
-  const notesKey = showAudit && series.data ? `notes:${key}:${series.data.from}` : null;
+  const notesKey = showAudit && !sample && series.data ? `notes:${key}:${series.data.from}` : null;
   const notesSource = useLive(
     notesKey,
     () => fetchAudit({ from: series.data!.from, to: series.data!.to, page: 0, size: 100 }),
@@ -197,7 +293,7 @@ export function OverviewScreen() {
   );
   const annotations: Annotation[] = useMemo(
     () =>
-      ((showAudit && notesSource.data?.content) || [])
+      ((showAudit && !sample && notesSource.data?.content) || [])
         .filter((entry) => entry.action !== 'KEY_LOOKUP')
         .map((entry) => ({
           time: Date.parse(entry.at),
@@ -211,7 +307,7 @@ export function OverviewScreen() {
             .filter(Boolean)
             .join(' · '),
         })),
-    [notesSource.data, showAudit, t]
+    [notesSource.data, sample, showAudit, t]
   );
   const onZoom = useCallback(
     (from: number, to: number) => update({ range: zoomTo(from, to, Date.now()) }),
@@ -267,6 +363,15 @@ export function OverviewScreen() {
     empty: !!series.data && summary.total === 0,
     onRetry: () => void series.mutate(),
   };
+  // The title goes along into the enlarged view and into the name of an exported file.
+  const named = (title: string) => (sample ? `${title} · ${t('sample.badge')}` : title);
+  const status = sample ? (
+    <Badge tone="warn" icon={FlaskConical}>
+      {t('sample.badge')}
+    </Badge>
+  ) : (
+    <LiveStatus updatedAt={series.updatedAt} error={series.error} pulse={animate} />
+  );
   const chartHelp = showAudit
     ? `${t('overview.trendHelp')} ${t('overview.annotationHelp')}`
     : t('overview.trendHelp');
@@ -285,7 +390,7 @@ export function OverviewScreen() {
             <ExternalLink size={12} aria-hidden />
           </a>
         )}
-        <LiveStatus updatedAt={series.updatedAt} error={series.error} pulse={animate} />
+        {status}
         <TimeRangePicker state={state} onChange={update} onRefresh={() => mutate(() => true)} />
       </PageHeader>
 
@@ -294,7 +399,7 @@ export function OverviewScreen() {
           <h1 className="text-lg font-semibold">{t('overview.title')}</h1>
           <span className="num text-fg2 text-[13px]">{rangeLabel(state.range, locale)}</span>
           {state.ruleSet && <span className="mono text-fg2 text-[13px]">{state.ruleSet}</span>}
-          <LiveStatus updatedAt={series.updatedAt} error={series.error} pulse={animate} />
+          {status}
         </div>
       ) : (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -323,7 +428,25 @@ export function OverviewScreen() {
         </div>
       )}
 
-      <p className="text-muted mb-4 text-xs">{t('overview.scopeHelp')}</p>
+      {sample ? (
+        <Notice
+          tone="warn"
+          action={
+            <button type="button" className={BUTTON} onClick={() => showSample(false)}>
+              {t('sample.hide')}
+            </button>
+          }
+        >
+          {t('sample.on')}
+        </Notice>
+      ) : (
+        <p className="text-muted mb-4 text-xs">{t('overview.scopeHelp')}</p>
+      )}
+      {ended && !sample && (
+        <Notice tone="ok" onClose={() => setEnded(false)}>
+          {t('sample.ended')}
+        </Notice>
+      )}
 
       {invalidRange && (
         <Notice tone="warn">
@@ -337,16 +460,23 @@ export function OverviewScreen() {
           </button>
         </Notice>
       )}
-      {overview.data &&
-        overview.data.total === 0 &&
-        overview.data.ruleSets.every((set) => set.lastDecisionAt === null) && (
-          <Notice>{t('overview.noEvents')}</Notice>
-        )}
+      {nothingRecorded && !sample && (
+        <Notice
+          action={
+            <button type="button" className={BUTTON} onClick={() => showSample(true)}>
+              <FlaskConical size={14} aria-hidden />
+              {t('sample.show')}
+            </button>
+          }
+        >
+          {t('overview.noEvents')} {t('sample.offer')}
+        </Notice>
+      )}
 
       <Row id="summary" title={t('row.summary')}>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatPanel
-            title={t('overview.decisions')}
+            title={named(t('overview.decisions'))}
             value={series.data ? formatCount(Math.round(totalShown)) : '–'}
             spark={settledBuckets.map((bucket) => bucket.allowed + bucket.rejected)}
             color="--c-s1"
@@ -358,7 +488,7 @@ export function OverviewScreen() {
             }
           />
           <StatPanel
-            title={t('overview.rejected')}
+            title={named(t('overview.rejected'))}
             value={series.data ? formatCount(Math.round(rejectedShown)) : '–'}
             spark={settledBuckets.map((bucket) => bucket.rejected)}
             color="--c-s2"
@@ -374,7 +504,7 @@ export function OverviewScreen() {
             }
           />
           <StatPanel
-            title={t('overview.rejectRate')}
+            title={named(t('overview.rejectRate'))}
             className={ring}
             description={t('overview.thresholds')}
             value={series.data && summary.total > 0 ? (rateShown * 100).toFixed(1) : '–'}
@@ -431,13 +561,21 @@ export function OverviewScreen() {
         </p>
       </Row>
 
-      <LiveTraffic motion={motion} onMotion={setMotion} />
+      <LiveTraffic
+        key={sample ? 'sample' : 'real'}
+        motion={motion}
+        onMotion={setMotion}
+        sample={sample}
+        fetchLive={source.live}
+      />
 
       <Row id="trend" title={t('row.trend')}>
         <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
           <div className="flex min-w-0 flex-col gap-3 xl:col-span-2">
             <Panel
-              title={`${t('overview.allowedSeries')} · ${formatBucket(bucketMillis, locale)}`}
+              title={named(
+                `${t('overview.allowedSeries')} · ${formatBucket(bucketMillis, locale)}`
+              )}
               description={chartHelp}
               state={seriesState}
               bodyClassName={`flex min-h-[232px] flex-col ${seriesSettled ? '' : 'justify-center'}`}
@@ -449,7 +587,7 @@ export function OverviewScreen() {
                   bucket.rejected,
                 ]),
               }}
-              csvName="decisions.csv"
+              csvName={`${source.file}decisions.csv`}
             >
               {(large) => (
                 <>
@@ -477,7 +615,9 @@ export function OverviewScreen() {
               )}
             </Panel>
             <Panel
-              title={`${t('overview.rejectedSeries')} · ${formatBucket(bucketMillis, locale)}`}
+              title={named(
+                `${t('overview.rejectedSeries')} · ${formatBucket(bucketMillis, locale)}`
+              )}
               description={chartHelp}
               state={seriesState}
               bodyClassName={`flex min-h-[232px] flex-col ${seriesSettled ? '' : 'justify-center'}`}
@@ -512,7 +652,7 @@ export function OverviewScreen() {
             <Panel
               className="lg:absolute lg:inset-0 lg:flex lg:flex-col"
               bodyClassName="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[mask-image:linear-gradient(to_bottom,black_calc(100%-32px),transparent)]"
-              title={t('overview.topRejected')}
+              title={named(t('overview.topRejected'))}
               description={`${t('overview.topHelp')} ${t('live.maskedKeys')}`}
               state={{
                 loading: !top.data && !top.error,
@@ -537,7 +677,7 @@ export function OverviewScreen() {
                   formatTimestamp(row.lastRejectedAt),
                 ]),
               }}
-              csvName="top-rejected.csv"
+              csvName={`${source.file}top-rejected.csv`}
             >
               <div className="overflow-x-auto">
                 <table className="w-full text-[13px]">
@@ -592,7 +732,7 @@ export function OverviewScreen() {
 
       <Row id="ruleSets" title={t('row.ruleSets')}>
         <Panel
-          title={t('overview.ruleSetPanel')}
+          title={named(t('overview.ruleSetPanel'))}
           description={`${t('overview.ruleSetHelp')} ${t('overview.thresholds')}`}
           state={{
             loading: !overview.data && !overview.error,
@@ -617,7 +757,7 @@ export function OverviewScreen() {
               set.lastDecisionAt ? formatTimestamp(set.lastDecisionAt) : null,
             ]),
           }}
-          csvName="rule-sets.csv"
+          csvName={`${source.file}rule-sets.csv`}
         >
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">

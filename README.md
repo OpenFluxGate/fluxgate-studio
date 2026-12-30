@@ -247,7 +247,8 @@ At startup the Admin API creates three indexes on the event collection: `{timest
 not create indexes, set `FLUXGATE_EVENT_CREATE_INDEXES=false` and ask your DBA to create them. A failed index
 creation only logs a warning.
 
-To see the console with data on a laptop, load two hours of sample decisions into the Compose MongoDB:
+An overview without any decision offers sample data, made in the browser and never stored. To see every page of the
+console with data on a laptop, load two hours of sample decisions into the Compose MongoDB:
 
 ```bash
 docker cp docker/demo-events.js fluxgate-mongo:/tmp/demo-events.js
