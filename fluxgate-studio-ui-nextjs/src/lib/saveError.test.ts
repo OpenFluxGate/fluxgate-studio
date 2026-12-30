@@ -19,6 +19,16 @@ it('tells a rule that changed apart from an id that is taken', () => {
   expect(saveError(conflict, [], 'en', true)).toContain('already has a rule with this ID');
 });
 
+it('says in the language of the console why the server took nothing', () => {
+  const reason = (status: number) => saveError(new ApiError(status, 'in English'), [], 'ko');
+  expect(reason(401)).toBe('로그인이 만료되었습니다. 다시 로그인하세요.');
+  expect(reason(403)).toBe('규칙을 바꿀 권한이 없습니다. 저장하지 않았습니다.');
+  expect(reason(503)).toContain('서버가 응답하지 못했습니다');
+  expect(saveError(new TypeError('Failed to fetch'), [], 'ko')).toContain(
+    '서버에 연결하지 못했습니다'
+  );
+});
+
 it('names the rule and the limit that the Admin API refused', () => {
   const rule = { id: 'daily', ruleSetId: 'login', bands: [small, large] };
   expect(saveError(tooLarge('bands[1].capacity'), [rule], 'en')).toMatch(

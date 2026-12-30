@@ -129,6 +129,7 @@ export const en = {
   'rules.confirmSave': 'Reset counts and save',
   'rules.conflict': 'Someone else changed this rule first. Reload and edit again.',
   'rules.idTaken': 'This rule set already has a rule with this ID. Nothing was saved.',
+  'rules.notAllowed': 'You have no permission to change rules. Nothing was saved.',
   'rules.problem.UNNAMED_LIMITS':
     'Services cannot load this rule, so they refuse every request of its rule set. The rule has more than one limit without a name. Save it again to correct it.',
   'rules.problem.TOKEN_BUCKET_TOO_LARGE':
@@ -666,6 +667,7 @@ export const ko: Record<MessageKey, string> = {
   'rules.confirmSave': '횟수 초기화하고 저장',
   'rules.conflict': '다른 사람이 먼저 바꿨습니다. 새로 불러온 뒤 다시 수정하세요.',
   'rules.idTaken': '이 규칙 묶음에 같은 ID의 규칙이 이미 있습니다. 저장하지 않았습니다.',
+  'rules.notAllowed': '규칙을 바꿀 권한이 없습니다. 저장하지 않았습니다.',
   'rules.problem.UNNAMED_LIMITS':
     '서비스가 이 규칙을 읽지 못해, 이 규칙 묶음의 요청을 모두 거부합니다. 이름 없는 한도가 둘 이상이기 때문입니다. 다시 저장하면 고쳐집니다.',
   'rules.problem.TOKEN_BUCKET_TOO_LARGE':
