@@ -490,6 +490,8 @@ class RuleServiceTest {
     @DisplayName("should reject duplicate band windows")
     void shouldRejectDuplicateBandWindows() {
       // given
+      when(studioRuleRepository.findById("test-rule"))
+          .thenReturn(Optional.of(createTestRule("test-rule", "Test Rule", true, 1L)));
       UpdateRuleRequest request =
           new UpdateRuleRequest(
               "Updated Rule",

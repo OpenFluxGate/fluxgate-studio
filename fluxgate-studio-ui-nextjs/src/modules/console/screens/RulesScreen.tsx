@@ -32,6 +32,7 @@ import { ConfirmChangeDialog } from '../ConfirmChangeDialog';
 import { Field } from '../controls';
 import { useI18n } from '../I18nProvider';
 import { useMe } from '../MeProvider';
+import { RuleProblems } from '../RuleProblems';
 import { RangeMenu } from '../TimeRangePicker';
 import {
   Badge,
@@ -150,7 +151,7 @@ export function RulesScreen() {
       await rules.mutate();
     } catch (err) {
       setPending(null);
-      if (pending.kind === 'save') {
+      if (pending.kind === 'save' && editing !== undefined) {
         if (err instanceof ApiError && err.details.length > 0) {
           setFormErrors(toFieldErrors(err.details));
         }
@@ -303,6 +304,14 @@ export function RulesScreen() {
         </Notice>
       )}
       {notice && <Notice onClose={() => setNotice(null)}>{notice}</Notice>}
+      <RuleProblems
+        rules={rules.data ?? []}
+        onSaveAgain={
+          isAdmin
+            ? (rule) => setPending({ kind: 'save', rule, data: rule, changes: [] })
+            : undefined
+        }
+      />
 
       <Panel
         title={t('rules.listTitle')}
@@ -523,6 +532,11 @@ export function RulesScreen() {
               : pending.kind === 'toggle'
                 ? t(pending.rule.enabled ? 'rules.turnOff' : 'rules.turnOn')
                 : undefined
+          }
+          note={
+            pending.kind === 'save' && pending.changes.length === 0
+              ? t('rules.saveUnchanged')
+              : undefined
           }
           warning={
             pending.kind === 'delete'

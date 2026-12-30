@@ -34,6 +34,8 @@ export interface ApiRule {
   attributes: Record<string, unknown>;
   /** Optimistic locking token, echoed back on update. */
   version: number;
+  /** Why services refuse the rule as it is stored. Missing when they can load it. */
+  problems?: string[];
 }
 
 export interface ApiPage<T> {

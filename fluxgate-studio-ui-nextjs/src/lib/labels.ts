@@ -47,6 +47,9 @@ export function valueLabel(field: string, value: unknown, locale: Locale): strin
       )
       .join(', ');
   }
+  if (field === 'problems' && Array.isArray(value) && value.length) {
+    return value.map((problem) => lookup(locale, 'value', String(problem))).join(', ');
+  }
   if (Array.isArray(value)) {
     return value.length ? value.join(', ') : translate(locale, 'value.empty');
   }

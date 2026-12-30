@@ -8,13 +8,16 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.fluxgate.adapter.mongo.converter.RateLimitRuleConverter;
 import org.fluxgate.adapter.mongo.converter.RateLimitRuleMongoConverter;
 import org.fluxgate.adapter.mongo.repository.MongoRateLimitRuleRepository;
+import org.fluxgate.core.config.RateLimitBand;
 import org.fluxgate.core.config.RateLimitRule;
 import org.fluxgate.core.exception.InvalidRuleConfigException;
 import org.fluxgate.studio.admin.exception.AmbiguousRuleException;
@@ -102,7 +105,8 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
   }
 
   private RateLimitRule domain(Document document) {
-    return RateLimitRuleConverter.toDomain(RateLimitRuleMongoConverter.fromBson(document));
+    return RateLimitRuleConverter.toDomain(
+        RateLimitRuleMongoConverter.fromBson(SharedPlaceholder.readable(document)));
   }
 
   @Override
@@ -188,7 +192,9 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
     replacement.put(
         "bands",
         mergeBands(
-            current.getList("bands", Document.class), editable.getList("bands", Document.class)));
+            current.getList("bands", Document.class),
+            editable.getList("bands", Document.class),
+            rule.getBands()));
 
     // Never store a policy the engine cannot load, because the engine would then skip the whole
     // rule set.
@@ -200,21 +206,18 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
     return replacement;
   }
 
-  private List<Document> mergeBands(List<Document> stored, List<Document> edited) {
+  private List<Document> mergeBands(
+      List<Document> stored, List<Document> edited, List<RateLimitBand> bands) {
     List<Document> result = new ArrayList<>();
     Set<Integer> used = new HashSet<>();
+    boolean unchanged = holdsSameLimits(stored, edited);
     for (Document band : edited) {
+      int position = result.size();
       List<Integer> matches = new ArrayList<>();
-      String label = band.getString("label");
       for (int i = 0; i < stored.size(); i++) {
-        Document candidate = stored.get(i);
-        boolean match =
-            BandIdentity.sameBand(
-                label,
-                band.get("windowSeconds"),
-                candidate.getString("label"),
-                candidate.get("windowSeconds"));
-        if (match) matches.add(i);
+        // The switch changes no limit. Then the position tells two limits apart that have no name
+        // and the same window, which only another writer can have stored.
+        if (unchanged ? i == position : sameBand(band, stored.get(i))) matches.add(i);
       }
       if (matches.size() > 1 || (matches.size() == 1 && !used.add(matches.getFirst()))) {
         throw new InvalidRuleException(
@@ -230,10 +233,7 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
       for (String field : List.of("windowSeconds", "capacity", "label")) {
         // The converter supplies "default" when a persisted label is absent. Keep that absence
         // rather than changing the storage key of an otherwise untouched band during a toggle.
-        if ("label".equals(field)
-            && !matches.isEmpty()
-            && "default".equals(label)
-            && (merged.getString("label") == null || merged.getString("label").isBlank())) {
+        if ("label".equals(field) && !matches.isEmpty() && bands.get(position).getLabel() == null) {
           continue;
         }
         if (band.containsKey(field)) merged.put(field, band.get(field));
@@ -251,6 +251,28 @@ public class MongoStudioRuleRepository implements StudioRuleRepository {
       }
     }
     return result;
+  }
+
+  private static boolean sameBand(Document edited, Document stored) {
+    return BandIdentity.sameBand(
+        edited.getString("label"),
+        edited.get("windowSeconds"),
+        stored.getString("label"),
+        stored.get("windowSeconds"));
+  }
+
+  private static boolean holdsSameLimits(List<Document> stored, List<Document> edited) {
+    return stored.size() == edited.size()
+        && IntStream.range(0, stored.size())
+            .allMatch(
+                i -> {
+                  Document before = stored.get(i);
+                  Document after = edited.get(i);
+                  return sameBand(after, before)
+                      && BandIdentity.sameWindow(after.get("capacity"), before.get("capacity"))
+                      && Objects.equals(
+                          after.get("algorithm"), before.get("algorithm", "TOKEN_BUCKET"));
+                });
   }
 
   // The rule service fills an omitted algorithm from the stored band and refuses a calendar quota

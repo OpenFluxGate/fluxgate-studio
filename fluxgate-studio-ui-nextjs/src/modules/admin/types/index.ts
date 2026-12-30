@@ -29,6 +29,8 @@ export interface Rule {
   attributes: Record<string, unknown>;
   /** Optimistic locking token; 0 for a rule that has not been saved yet. */
   version: number;
+  /** Why services refuse the rule as it is stored. */
+  problems?: string[];
 }
 
 /**

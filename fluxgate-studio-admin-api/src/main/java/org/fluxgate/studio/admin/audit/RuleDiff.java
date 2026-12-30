@@ -48,6 +48,10 @@ public final class RuleDiff {
     snapshot.put("ruleSetId", rule.ruleSetId());
     snapshot.put("tags", rule.tags());
     snapshot.put("attributes", rule.attributes());
+    // Saving a rule again can correct how it is stored without a change of any value.
+    if (!rule.problems().isEmpty()) {
+      snapshot.put("problems", rule.problems().stream().map(Enum::name).toList());
+    }
     return snapshot;
   }
 

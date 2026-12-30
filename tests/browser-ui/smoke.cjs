@@ -415,6 +415,56 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       } finally { await f.context.close(); }
     }
   });
+  await scenario('rules-refused-by-services', async () => {
+    const texts = {
+      en: {problem:/refuse every request of its rule set/, again:'Save again', same:/No value changes/, save:'Reset counts and save', conflict:/Someone else changed this rule first/},
+      ko: {problem:/이 규칙 묶음의 요청을 모두 거부합니다/, again:'다시 저장', same:/바뀌는 값이 없습니다/, save:'횟수 초기화하고 저장', conflict:/다른 사람이 먼저 바꿨습니다/},
+    };
+    for (const [locale, width, theme, admin] of [['en', 1280, 'dark', true], ['ko', 390, 'light', true], ['ko', 1280, 'light', false]]) {
+      const text = texts[locale];
+      const f = await contextFor(width, locale, theme, admin);
+      const bands = [{windowSeconds:60, capacity:10, label:''}, {windowSeconds:3600, capacity:100, label:''}];
+      let stored = {...rule, id:'two-limits', bands, version:3, problems:['UNNAMED_LIMITS']};
+      let answer = 409;
+      const writes = [];
+      try {
+        await f.context.route(origin + '/api/proxy/api/rules**', async route => {
+          const request = route.request();
+          if (request.method() === 'GET') return route.fulfill({json:[stored]});
+          writes.push({method:request.method(), version:request.headers()['if-match'], bands:request.postDataJSON().bands});
+          if (answer !== 200) return route.fulfill({status:answer, json:{message:'Conflict'}});
+          stored = {...stored, version:4, problems:undefined};
+          return route.fulfill({json:stored});
+        });
+        const page = await f.context.newPage();
+        await page.goto(origin + '/rules', {waitUntil:'networkidle'});
+        const problem = page.getByRole('alert').filter({hasText:text.problem});
+        await problem.getByText('qa-fixture / two-limits').waitFor();
+        await capture(page, 'rules-refused-by-services-' + locale + '-' + width);
+        const again = problem.getByRole('button', {name:text.again});
+        if (!admin) {
+          assert.equal(await again.count(), 0);
+          continue;
+        }
+        const dialog = page.getByRole('dialog');
+        await again.click();
+        await dialog.getByText(text.same).waitFor();
+        assert.deepEqual(writes, []);
+        // A refusal has to show although no form is open.
+        await dialog.getByRole('button', {name:text.save}).click();
+        await page.getByRole('alert').filter({hasText:text.conflict}).waitFor();
+        answer = 200;
+        await again.click();
+        await dialog.getByRole('button', {name:text.save}).click();
+        await problem.waitFor({state:'hidden'});
+        assert.equal(writes.length, 2);
+        assert.equal(writes[1].method, 'PUT');
+        assert.equal(writes[1].version, '3');
+        assert.deepEqual(writes[1].bands.map(band => [band.windowSeconds, band.capacity, band.label]), [[60, 10, ''], [3600, 100, '']]);
+        assert.deepEqual(f.unexpected, []);
+      } finally { await f.context.close(); }
+    }
+  });
   await scenario('events-filters-pagination-recovery',async()=>{
     const f=await contextFor(1280,'en','dark');
     const page=await f.context.newPage();const errors=[];

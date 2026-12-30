@@ -22,6 +22,7 @@ export function mapApiRuleToRule(apiRule: ApiRule): Rule {
     tags: apiRule.tags || [],
     attributes: apiRule.attributes || {},
     version: apiRule.version ?? 0,
+    problems: apiRule.problems ?? [],
   };
 }
 

@@ -33,6 +33,13 @@ describe('labels', () => {
     expect(valueLabel('attributes', { tier: 'gold' }, 'ko')).toBe('tier: gold');
     expect(valueLabel('name', null, 'en')).toBe('none');
   });
+  it('names what a save corrected in the activity log', () => {
+    expect(fieldLabel('problems', 'ko')).toBe('서비스가 거부하는 이유');
+    expect(valueLabel('problems', ['UNNAMED_LIMITS', 'SOMETHING_NEW'], 'en')).toBe(
+      'several limits without a name, SOMETHING_NEW'
+    );
+    expect(valueLabel('problems', null, 'en')).toBe('none');
+  });
   it('describes stored images and nested values for people', () => {
     expect(valueLabel('logo', 'image/svg+xml, 0.2 KB, 19df83b0', 'ko')).toBe('SVG 이미지, 0.2 KB');
     expect(valueLabel('favicon', 'image/x-icon, 1.1 KB, aa', 'en')).toBe('ICO image, 1.1 KB');

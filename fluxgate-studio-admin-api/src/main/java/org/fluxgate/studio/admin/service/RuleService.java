@@ -28,6 +28,7 @@ import org.fluxgate.studio.admin.dto.response.BandSimulationResponse;
 import org.fluxgate.studio.admin.dto.response.ImportResultResponse;
 import org.fluxgate.studio.admin.dto.response.PageResponse;
 import org.fluxgate.studio.admin.dto.response.RateBandResponse;
+import org.fluxgate.studio.admin.dto.response.RuleProblem;
 import org.fluxgate.studio.admin.dto.response.RuleResponse;
 import org.fluxgate.studio.admin.dto.response.SimulationResponse;
 import org.fluxgate.studio.admin.exception.AmbiguousRuleException;
@@ -38,6 +39,7 @@ import org.fluxgate.studio.admin.exception.RuleVersionMismatchException;
 import org.fluxgate.studio.admin.exception.StorageOperationException;
 import org.fluxgate.studio.admin.repository.BandIdentity;
 import org.fluxgate.studio.admin.repository.RuleVersions;
+import org.fluxgate.studio.admin.repository.SharedPlaceholder;
 import org.fluxgate.studio.admin.repository.StudioRuleRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -204,10 +206,12 @@ public class RuleService {
   private RuleResponse updateRuleInternal(
       String id, UpdateRuleRequest request, Long ifMatchVersion, String ruleSetId, boolean scoped) {
     log.debug("Updating rule: {}", id);
-    validateBands(request.bands());
-
     long expectedVersion = resolveExpectedVersion(request.version(), ifMatchVersion);
     RateLimitRule existing = findRuleOrThrow(id, ruleSetId, scoped);
+    // Another writer can store two limits with one window. Such a rule can still be saved again.
+    if (!holdsWindowsOf(existing, request.bands())) {
+      validateBands(request.bands());
+    }
     long currentVersion = RuleVersions.versionOf(existing);
     if (currentVersion != expectedVersion) {
       throw new RuleVersionMismatchException(id, expectedVersion, currentVersion);
@@ -290,6 +294,7 @@ public class RuleService {
     long currentVersion = RuleVersions.versionOf(rule);
 
     Map<String, Object> attributes = new HashMap<>(rule.getAttributes());
+    SharedPlaceholder.removeFrom(attributes);
     attributes.put(RuleVersions.VERSION_ATTRIBUTE, currentVersion + 1);
 
     RateLimitRule.Builder builder =
@@ -575,6 +580,13 @@ public class RuleService {
     }
   }
 
+  private static boolean holdsWindowsOf(RateLimitRule rule, List<RateBandRequest> requested) {
+    return rule.getBands().stream()
+        .map(band -> band.getWindow().toSeconds())
+        .toList()
+        .equals(requested.stream().map(RateBandRequest::windowSeconds).toList());
+  }
+
   private RuleResponse toResponse(RateLimitRule rule) {
     List<RateBandResponse> bands =
         rule.getBands().stream()
@@ -593,6 +605,7 @@ public class RuleService {
     // The optimistic locking token is surfaced as a dedicated field, not as a free-form attribute.
     Map<String, Object> attributes = new HashMap<>(rule.getAttributes());
     attributes.remove(RuleVersions.VERSION_ATTRIBUTE);
+    SharedPlaceholder.removeFrom(attributes);
 
     return new RuleResponse(
         rule.getId(),
@@ -605,7 +618,12 @@ public class RuleService {
         rule.getRuleSetIdOrNull(),
         tags,
         attributes,
-        RuleVersions.versionOf(rule));
+        RuleVersions.versionOf(rule),
+        problemsOf(rule));
+  }
+
+  private static List<RuleProblem> problemsOf(RateLimitRule rule) {
+    return SharedPlaceholder.marks(rule) ? List.of(RuleProblem.UNNAMED_LIMITS) : List.of();
   }
 
   private RateLimitRule toEntity(CreateRuleRequest request, long version, RateLimitRule existing) {
@@ -758,7 +776,7 @@ public class RuleService {
     }
     RateLimitBand.Builder builder =
         RateLimitBand.builder(Duration.ofSeconds(request.windowSeconds()), request.capacity())
-            .label(request.label());
+            .label(labelOf(request, stored));
     if (algorithm != null) {
       builder.algorithm(algorithm);
     }
@@ -769,6 +787,18 @@ public class RuleService {
           .slidingWindowBuckets(stored.getSlidingWindowBuckets());
     }
     return builder.build();
+  }
+
+  /**
+   * A band sent without a label keeps the label of the stored band it updates. A new one gets the
+   * empty label, because core would store the same placeholder for each of them and refuse to load
+   * a rule with two.
+   */
+  private static String labelOf(RateBandRequest request, RateLimitBand stored) {
+    if (request.label() != null) {
+      return request.label();
+    }
+    return stored == null ? "" : stored.getLabel();
   }
 
   private static RateLimitAlgorithm algorithmOf(String name) {

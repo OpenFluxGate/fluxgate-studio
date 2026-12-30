@@ -17,6 +17,7 @@ export function ConfirmChangeDialog({
   changes,
   busy,
   confirmLabel,
+  note,
   warning,
   onCancel,
   onConfirm,
@@ -25,6 +26,7 @@ export function ConfirmChangeDialog({
   changes: FieldChange[];
   busy: boolean;
   confirmLabel?: string;
+  note?: string;
   warning?: string;
   onCancel: () => void;
   onConfirm: () => void;
@@ -89,6 +91,7 @@ export function ConfirmChangeDialog({
           </tbody>
         </table>
       )}
+      {note && <p className="text-fg2 mb-3 text-[13px]">{note}</p>}
       <div
         role="note"
         className="border-warn-line bg-warn-soft text-warn flex items-start gap-2 rounded-md border px-3 py-2 text-[13px]"

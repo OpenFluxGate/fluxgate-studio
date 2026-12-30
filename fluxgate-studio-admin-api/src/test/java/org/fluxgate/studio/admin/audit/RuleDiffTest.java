@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 import org.fluxgate.studio.admin.dto.response.RateBandResponse;
+import org.fluxgate.studio.admin.dto.response.RuleProblem;
 import org.fluxgate.studio.admin.dto.response.RuleResponse;
 import org.junit.jupiter.api.Test;
 
@@ -69,6 +70,30 @@ class RuleDiffTest {
                     "minute",
                     "algorithm",
                     "SLIDING_WINDOW")));
+  }
+
+  @Test
+  void recordsThatASaveCorrectedAProblem() {
+    RuleResponse rule = rule(true, 30);
+    RuleResponse refused =
+        new RuleResponse(
+            rule.id(),
+            rule.name(),
+            rule.enabled(),
+            rule.scope(),
+            rule.keyStrategyId(),
+            rule.onLimitExceedPolicy(),
+            rule.bands(),
+            rule.ruleSetId(),
+            rule.tags(),
+            rule.attributes(),
+            rule.version(),
+            List.of(RuleProblem.UNNAMED_LIMITS));
+
+    RuleDiff.Change change = RuleDiff.diff(refused, rule);
+
+    assertThat(change.before()).isEqualTo(Map.of("problems", List.of("UNNAMED_LIMITS")));
+    assertThat(change.after()).containsOnlyKeys("problems").containsEntry("problems", null);
   }
 
   @Test

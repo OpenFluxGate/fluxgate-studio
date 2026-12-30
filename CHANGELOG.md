@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Keep rules with several unnamed limits working. When a rule was sent to the API with two or more limits without a `label`, the Admin API stored the name `default` for each of them. Services could not load that rule and answered every request of its rule set with 503, and the console could not list any rule. New limits without a label now get an empty name, as the console always sent it. The console names each rule that is still stored in the old form and offers to save it again, which corrects it. Every other save corrects it too: an edit, an import or the switch. The activity log says when an edit or the switch corrected it. For an import it only counts the rules.
+
 ## 0.7.0
 
 Studio 0.7.0 is built on FluxGate core 0.7.0. From this release on, Studio and core share the first two numbers: use Studio 0.7.x with core 0.7.x. There is no core 0.6.0, because Studio had already used 0.6.0 and 0.6.1. Install the Admin API and UI as a matching pair.
