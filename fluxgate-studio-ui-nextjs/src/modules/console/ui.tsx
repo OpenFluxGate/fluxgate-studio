@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import {
   AlertTriangle,
@@ -539,12 +539,19 @@ export function Notice({
   tone = 'info',
   children,
   onClose,
+  reveal = false,
 }: {
   tone?: 'info' | 'ok' | 'bad' | 'warn';
   children: React.ReactNode;
   onClose?: () => void;
+  /** Scrolls to the notice, for an answer to an action that began further down on the page. */
+  reveal?: boolean;
 }) {
   const { t } = useI18n();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (reveal) ref.current?.scrollIntoView({ block: 'center' });
+  }, [reveal, children]);
   const style = {
     bad: 'border-bad/50 bg-bad-soft text-bad',
     warn: 'border-warn-line bg-warn-soft text-warn',
@@ -554,6 +561,7 @@ export function Notice({
   const Icon = { bad: XOctagon, warn: AlertTriangle, ok: CheckCircle2, info: Info }[tone];
   return (
     <div
+      ref={ref}
       role={tone === 'bad' ? 'alert' : 'status'}
       aria-live={tone === 'bad' ? 'assertive' : 'polite'}
       className={`mb-3 flex items-start gap-2 rounded-md border px-3 py-2 text-[13px] ${style}`}

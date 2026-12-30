@@ -112,7 +112,9 @@ class ApiError extends Error {
     public status: number,
     message: string,
     /** Per-field messages from `ErrorResponse.details`, e.g. `["name: name is required"]`. */
-    public details: string[] = []
+    public details: string[] = [],
+    /** Names a refusal that this console explains in its own words. */
+    public code?: string
   ) {
     super(message);
     this.name = 'ApiError';
@@ -415,7 +417,8 @@ async function handleResponse<T>(response: Response): Promise<T> {
     throw new ApiError(
       response.status,
       errorData.message || `HTTP ${response.status}`,
-      Array.isArray(errorData.details) ? errorData.details : []
+      Array.isArray(errorData.details) ? errorData.details : [],
+      typeof errorData.code === 'string' ? errorData.code : undefined
     );
   }
 

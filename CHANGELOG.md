@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Keep rules with several unnamed limits working. When a rule was sent to the API with two or more limits without a `label`, the Admin API stored the name `default` for each of them. Services could not load that rule and answered every request of its rule set with 503, and the console could not list any rule. New limits without a label now get an empty name, as the console always sent it. The console names each rule that is still stored in the old form and offers to save it again, which corrects it. Every other save corrects it too: an edit, an import or the switch. The activity log says when an edit or the switch corrected it. For an import it only counts the rules.
+- Refuse token buckets that services with Redis cannot count. The console offers the token bucket first, and a large limit over a long window, such as 10,000 requests in 30 days, was saved although services with Redis then refused every request of the rule set with 503. Creating, editing, importing or switching on such a rule now fails with 400 and the code `TOKEN_BUCKET_TOO_LARGE`, and the console says how large the limit may be and which algorithm fits. The bound is 104,249 requests a day or 3,474 in 30 days. For more than seven days the console names the fixed window only, because Redis forgets a token bucket or a sliding window after seven days without a request. Switching a rule off always works.
+  - The check is on in every installation. An enabled rule that is already too large cannot be edited, not even its name, until its limit or algorithm changes. An export that holds such an enabled rule cannot be imported.
+  - Services that count without Redis have no such bound. When no service uses Redis, set `STUDIO_CHECK_REDIS_LIMITS=false` for the Admin API.
 
 ## 0.7.0
 

@@ -7,6 +7,7 @@ import { Copy, Plus, Trash2 } from 'lucide-react';
 import { type MessageKey } from '@/lib/i18n';
 import { algorithmLabel, keyStrategyLabel, policyLabel, scopeLabel } from '@/lib/labels';
 import { describeBand } from '@/lib/ruleMeaning';
+import { exceedsTokenBucket, tokenBucketAdvice } from '@/lib/tokenBucket';
 import {
   BUTTON,
   BUTTON_PRIMARY,
@@ -242,7 +243,11 @@ export const RuleFormPanel = ({
     >
       <div className="grid min-h-full lg:grid-cols-[minmax(0,1fr)_20rem]">
         <form id="rule-form" noValidate onSubmit={submit} className="space-y-4 p-4">
-          {formError && <Notice tone="bad">{formError}</Notice>}
+          {formError && (
+            <Notice tone="bad" reveal>
+              {formError}
+            </Notice>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             {rule ? (
@@ -516,6 +521,11 @@ export const RuleFormPanel = ({
                     )}
                   </div>
                   <p className="text-fg2 mt-2 text-xs">{describeBand(band, locale)}</p>
+                  {exceedsTokenBucket(band) && !message(`bands[${index}].capacity`) && (
+                    <p role="status" className="text-warn mt-1 text-xs">
+                      {tokenBucketAdvice(band, locale)}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>

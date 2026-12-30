@@ -61,6 +61,10 @@ fluxgate:
       retention: ${STUDIO_AUDIT_RETENTION:730d}
     settings:
       collection: ${STUDIO_SETTINGS_COLLECTION:studio_settings}
+    rules:
+      # Refuses to switch on a token bucket that services with Redis cannot count. Set it to false
+      # only when no service of this Studio counts in Redis.
+      check-redis-limits: ${STUDIO_CHECK_REDIS_LIMITS:true}
 
   # MongoDB rule storage
   mongo:

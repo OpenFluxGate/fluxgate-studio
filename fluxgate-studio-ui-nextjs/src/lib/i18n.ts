@@ -128,8 +128,12 @@ export const en = {
     'Saving resets the counts in progress in every service that uses this rule set.',
   'rules.confirmSave': 'Reset counts and save',
   'rules.conflict': 'Someone else changed this rule first. Reload and edit again.',
+  'rules.idTaken': 'This rule set already has a rule with this ID. Nothing was saved.',
   'rules.problem.UNNAMED_LIMITS':
     'Services cannot load this rule, so they refuse every request of its rule set. The rule has more than one limit without a name. Save it again to correct it.',
+  'rules.problem.TOKEN_BUCKET_TOO_LARGE':
+    'Services that use Redis cannot count this rule, so they refuse every request of its rule set.',
+  'rules.notSaved': 'Nothing was saved.',
   'rules.saveAgain': 'Save again',
   'rules.saveUnchanged': 'No value changes. The rule is stored again with the values it has now.',
   'rules.empty': 'No rules match.',
@@ -240,6 +244,10 @@ export const en = {
   'rules.toggleLabel': 'Turn {id} on or off',
   'rules.actions': 'Actions',
   'limit.compact': '{capacity} per {window}',
+  'limit.tooLarge':
+    'In services that use Redis, a token bucket holds at most {max} requests per {window}. Choose the sliding or fixed window for a larger limit.',
+  'limit.tooLargeLong':
+    'In services that use Redis, a token bucket holds at most {max} requests per {window}. Choose the fixed window for a larger limit.',
   'scope.PER_USER': 'Per user',
   'scope.PER_IP': 'Per IP',
   'scope.PER_API_KEY': 'Per API key',
@@ -652,8 +660,12 @@ export const ko: Record<MessageKey, string> = {
     '저장하면 이 규칙 묶음을 쓰는 서비스에서 진행 중인 횟수가 모두 초기화됩니다.',
   'rules.confirmSave': '횟수 초기화하고 저장',
   'rules.conflict': '다른 사람이 먼저 바꿨습니다. 새로 불러온 뒤 다시 수정하세요.',
+  'rules.idTaken': '이 규칙 묶음에 같은 ID의 규칙이 이미 있습니다. 저장하지 않았습니다.',
   'rules.problem.UNNAMED_LIMITS':
     '서비스가 이 규칙을 읽지 못해, 이 규칙 묶음의 요청을 모두 거부합니다. 이름 없는 한도가 둘 이상이기 때문입니다. 다시 저장하면 고쳐집니다.',
+  'rules.problem.TOKEN_BUCKET_TOO_LARGE':
+    'Redis를 쓰는 서비스가 이 규칙의 한도를 세지 못해, 이 규칙 묶음의 요청을 모두 거부합니다.',
+  'rules.notSaved': '저장하지 않았습니다.',
   'rules.saveAgain': '다시 저장',
   'rules.saveUnchanged': '바뀌는 값이 없습니다. 지금 값 그대로 다시 저장합니다.',
   'rules.empty': '조건에 맞는 규칙이 없습니다.',
@@ -764,6 +776,10 @@ export const ko: Record<MessageKey, string> = {
   'rules.toggleLabel': '{id} 사용 여부 바꾸기',
   'rules.actions': '작업',
   'limit.compact': '{window} {capacity}회',
+  'limit.tooLarge':
+    'Redis를 쓰는 서비스에서 토큰 버킷은 {window}에 최대 {max}회까지 됩니다. 더 큰 한도에는 슬라이딩 윈도우나 고정 윈도우를 고르세요.',
+  'limit.tooLargeLong':
+    'Redis를 쓰는 서비스에서 토큰 버킷은 {window}에 최대 {max}회까지 됩니다. 더 큰 한도에는 고정 윈도우를 고르세요.',
   'scope.PER_USER': '사용자별',
   'scope.PER_IP': 'IP별',
   'scope.PER_API_KEY': 'API 키별',

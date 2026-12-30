@@ -43,6 +43,8 @@ import org.fluxgate.studio.admin.repository.SharedPlaceholder;
 import org.fluxgate.studio.admin.repository.StudioRuleRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /** Service for managing rate limit rules. */
@@ -59,11 +61,21 @@ public class RuleService {
 
   private final RateLimitRuleRepository ruleRepository;
   private final StudioRuleRepository studioRuleRepository;
+  private final boolean checkRedisLimits;
 
   public RuleService(
       RateLimitRuleRepository ruleRepository, StudioRuleRepository studioRuleRepository) {
+    this(ruleRepository, studioRuleRepository, true);
+  }
+
+  @Autowired
+  public RuleService(
+      RateLimitRuleRepository ruleRepository,
+      StudioRuleRepository studioRuleRepository,
+      @Value("${fluxgate.studio.rules.check-redis-limits:true}") boolean checkRedisLimits) {
     this.ruleRepository = ruleRepository;
     this.studioRuleRepository = studioRuleRepository;
+    this.checkRedisLimits = checkRedisLimits;
   }
 
   /**
@@ -165,6 +177,7 @@ public class RuleService {
       }
 
       RateLimitRule rule = checked(() -> toEntity(request, RuleVersions.INITIAL_VERSION + 1, null));
+      requireCountable(rule);
       if (!studioRuleRepository.insertIfAbsent(rule)) {
         throw new RuleAlreadyExistsException(request.id());
       }
@@ -222,6 +235,7 @@ public class RuleService {
       throw new InvalidRuleException("ruleSetId", "cannot move a rule to another rule set");
     }
     RateLimitRule rule = checked(() -> toEntity(id, request, currentVersion + 1, existing));
+    requireCountable(rule);
     if (!replaceOrThrow(rule, expectedVersion)) {
       // Lost the compare-and-set race: report the version that is stored now.
       throw new RuleVersionMismatchException(
@@ -308,6 +322,7 @@ public class RuleService {
             .attributes(attributes);
     rule.getBands().forEach(builder::addBand);
     RateLimitRule toggled = builder.build();
+    requireCountable(toggled);
 
     if (!replaceOrThrow(toggled, currentVersion)) {
       // Lost the compare-and-set race: report the version that is stored now.
@@ -374,14 +389,15 @@ public class RuleService {
             expectedVersion == null ? RuleVersions.INITIAL_VERSION + 1 : expectedVersion + 1;
         try {
           RateLimitRule rule = toEntity(request, nextVersion, existing.orElse(null));
+          requireCountable(rule);
           if (expectedVersion != null) {
             studioRuleRepository.validateReplace(rule, expectedVersion);
           }
           prepared.add(new PreparedImport(rule, expectedVersion));
         } catch (IllegalArgumentException | InvalidRuleConfigException invalid) {
-          throw importRefusal(index, request, null, invalid.getMessage());
+          throw importRefusal(index, request, null, invalid.getMessage(), null);
         } catch (InvalidRuleException invalid) {
-          throw importRefusal(index, request, invalid.getField(), invalid.getReason());
+          throw importRefusal(index, request, invalid);
         }
       }
       for (PreparedImport item : prepared) {
@@ -546,7 +562,7 @@ public class RuleService {
       try {
         validateCreationSet(request.ruleSetId());
       } catch (InvalidRuleException invalid) {
-        throw importRefusal(index, request, invalid.getField(), invalid.getReason());
+        throw importRefusal(index, request, invalid);
       }
       if (!ids.add(
           new RuleIdentity(
@@ -557,17 +573,45 @@ public class RuleService {
       try {
         validateBands(request.bands());
       } catch (InvalidRuleException invalid) {
-        throw importRefusal(index, request, invalid.getField(), invalid.getReason());
+        throw importRefusal(index, request, invalid);
       }
     }
   }
 
   // One import can hold many rules, so a refusal names the rule and its position in the batch.
   private static InvalidRuleException importRefusal(
-      int index, CreateRuleRequest request, String field, String reason) {
+      int index, CreateRuleRequest request, String field, String reason, String code) {
     return new InvalidRuleException(
         "rules[" + index + "]" + (field == null ? "" : "." + field),
-        "rule " + request.id() + ": " + reason);
+        "rule " + request.id() + ": " + reason,
+        code);
+  }
+
+  private static InvalidRuleException importRefusal(
+      int index, CreateRuleRequest request, InvalidRuleException invalid) {
+    return importRefusal(
+        index, request, invalid.getField(), invalid.getReason(), invalid.getCode());
+  }
+
+  /**
+   * Refuses to store a rule that is on and that services with Redis cannot count. A rule that is
+   * off may keep such a limit, because switching it off is the quickest way out when it already
+   * stops the requests of its rule set.
+   */
+  private void requireCountable(RateLimitRule rule) {
+    List<RateLimitBand> bands = rule.getBands();
+    for (int index = 0; index < bands.size(); index++) {
+      if (stopsServices(rule, bands.get(index))) {
+        throw new InvalidRuleException(
+            "bands[" + index + "].capacity",
+            TokenBucketBound.describe(bands.get(index)),
+            RuleProblem.TOKEN_BUCKET_TOO_LARGE.name());
+      }
+    }
+  }
+
+  private boolean stopsServices(RateLimitRule rule, RateLimitBand band) {
+    return checkRedisLimits && rule.isEnabled() && TokenBucketBound.exceededBy(band);
   }
 
   private void validateBands(List<RateBandRequest> bands) {
@@ -622,8 +666,15 @@ public class RuleService {
         problemsOf(rule));
   }
 
-  private static List<RuleProblem> problemsOf(RateLimitRule rule) {
-    return SharedPlaceholder.marks(rule) ? List.of(RuleProblem.UNNAMED_LIMITS) : List.of();
+  private List<RuleProblem> problemsOf(RateLimitRule rule) {
+    List<RuleProblem> problems = new ArrayList<>();
+    if (SharedPlaceholder.marks(rule)) {
+      problems.add(RuleProblem.UNNAMED_LIMITS);
+    }
+    if (rule.getBands().stream().anyMatch(band -> stopsServices(rule, band))) {
+      problems.add(RuleProblem.TOKEN_BUCKET_TOO_LARGE);
+    }
+    return problems;
   }
 
   private RateLimitRule toEntity(CreateRuleRequest request, long version, RateLimitRule existing) {

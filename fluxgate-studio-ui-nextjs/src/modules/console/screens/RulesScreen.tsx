@@ -19,14 +19,16 @@ import {
   updateRule,
 } from '@/lib/api';
 import { formatCount } from '@/lib/format';
-import { type MessageKey } from '@/lib/i18n';
+import { type Locale, type MessageKey } from '@/lib/i18n';
 import { algorithmLabel, scopeLabel, valueLabel } from '@/lib/labels';
 import { mapApiRuleToRule, mapRuleToCreateRequest, mapRuleToUpdateRequest } from '@/lib/mappers';
 import { diffRules, type FieldChange } from '@/lib/ruleDiff';
 import { describeBand, formatLimit } from '@/lib/ruleMeaning';
+import { saveError } from '@/lib/saveError';
 import { windowLabel } from '@/lib/timeRange';
+import { exceedsTokenBucket, TOKEN_BUCKET_TOO_LARGE, tokenBucketAdvice } from '@/lib/tokenBucket';
 import { RuleFormPanel, SimulationPanel } from '@/modules/admin';
-import { type FieldErrors, type Rule, ruleIdentity } from '@/modules/admin/types';
+import { type FieldErrors, type RateBand, type Rule, ruleIdentity } from '@/modules/admin/types';
 
 import { ConfirmChangeDialog } from '../ConfirmChangeDialog';
 import { Field } from '../controls';
@@ -68,6 +70,16 @@ function toFieldErrors(details: string[]): FieldErrors {
     }
   }
   return errors;
+}
+
+function tooLargeErrors(bands: RateBand[], locale: Locale): FieldErrors {
+  return Object.fromEntries(
+    bands.flatMap((band, index) =>
+      exceedsTokenBucket(band)
+        ? [[`bands[${index}].capacity`, tokenBucketAdvice(band, locale)]]
+        : []
+    )
+  );
 }
 
 const COUNT_WINDOWS = ['1h', '6h', '24h'] as const;
@@ -118,13 +130,6 @@ export function RulesScreen() {
     );
   }, [matches]);
 
-  const message = (err: unknown) =>
-    err instanceof ApiError && err.status === 409
-      ? t('rules.conflict')
-      : err instanceof Error
-        ? err.message
-        : String(err);
-
   const confirmPending = async () => {
     if (!pending) return;
     setBusy(true);
@@ -152,20 +157,30 @@ export function RulesScreen() {
     } catch (err) {
       setPending(null);
       if (pending.kind === 'save' && editing !== undefined) {
-        if (err instanceof ApiError && err.details.length > 0) {
+        if (err instanceof ApiError && err.code === TOKEN_BUCKET_TOO_LARGE) {
+          setFormErrors(tooLargeErrors(pending.data.bands ?? [], locale));
+        } else if (err instanceof ApiError && err.details.length > 0) {
           setFormErrors(toFieldErrors(err.details));
         }
-        setFormError(message(err));
+        setFormError(saveError(err, [pending.data], locale, !pending.rule));
       } else {
-        setError(message(err));
+        setError(saveError(err, [pending.kind === 'save' ? pending.data : pending.rule], locale));
       }
     } finally {
       setBusy(false);
     }
   };
 
+  const openEditor = (rule: Rule | null) => {
+    setFormErrors({});
+    setFormError(null);
+    setEditing(rule);
+  };
+
   const onSave = (data: Partial<Rule> & { id: string }) => {
     const before = editing ?? null;
+    setFormErrors({});
+    setFormError(null);
     setPending({ kind: 'save', rule: before, data, changes: diffRules(before, data, locale) });
   };
 
@@ -181,7 +196,7 @@ export function RulesScreen() {
       link.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(message(err));
+      setError(saveError(err, [], locale));
     }
   };
 
@@ -189,9 +204,12 @@ export function RulesScreen() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    setError(null);
+    setNotice(null);
+    let payload: CreateRuleRequest[] = [];
     try {
       const parsed = JSON.parse(await file.text());
-      const payload: CreateRuleRequest[] = Array.isArray(parsed) ? parsed : parsed.rules;
+      payload = Array.isArray(parsed) ? parsed : parsed?.rules;
       if (!Array.isArray(payload) || payload.length === 0) {
         setError(t('rules.importInvalid'));
         return;
@@ -204,7 +222,9 @@ export function RulesScreen() {
       setNotice(t('rules.imported', { ...result }));
       await rules.mutate();
     } catch (err) {
-      setError(err instanceof SyntaxError ? t('rules.importNotJson') : message(err));
+      setError(
+        err instanceof SyntaxError ? t('rules.importNotJson') : saveError(err, payload, locale)
+      );
     }
   };
 
@@ -242,15 +262,7 @@ export function RulesScreen() {
               tabIndex={-1}
               onChange={onImport}
             />
-            <button
-              type="button"
-              className={BUTTON_PRIMARY}
-              onClick={() => {
-                setFormErrors({});
-                setFormError(null);
-                setEditing(null);
-              }}
-            >
+            <button type="button" className={BUTTON_PRIMARY} onClick={() => openEditor(null)}>
               <Plus size={14} aria-hidden />
               {t('rules.new')}
             </button>
@@ -291,7 +303,7 @@ export function RulesScreen() {
       </form>
 
       {error && (
-        <Notice tone="bad" onClose={() => setError(null)}>
+        <Notice tone="bad" onClose={() => setError(null)} reveal>
           {error}
         </Notice>
       )}
@@ -306,9 +318,12 @@ export function RulesScreen() {
       {notice && <Notice onClose={() => setNotice(null)}>{notice}</Notice>}
       <RuleProblems
         rules={rules.data ?? []}
-        onSaveAgain={
+        actions={
           isAdmin
-            ? (rule) => setPending({ kind: 'save', rule, data: rule, changes: [] })
+            ? {
+                saveAgain: (rule) => setPending({ kind: 'save', rule, data: rule, changes: [] }),
+                edit: openEditor,
+              }
             : undefined
         }
       />
@@ -472,11 +487,7 @@ export function RulesScreen() {
                               <IconButton
                                 label={t('rules.edit')}
                                 icon={Pencil}
-                                onClick={() => {
-                                  setFormErrors({});
-                                  setFormError(null);
-                                  setEditing(rule);
-                                }}
+                                onClick={() => openEditor(rule)}
                                 quiet
                               />
                               <IconButton

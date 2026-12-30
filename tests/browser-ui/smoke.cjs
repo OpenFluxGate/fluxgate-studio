@@ -465,6 +465,92 @@ async function scenario(name, run) {console.log('Scenario:',name);try {await run
       } finally { await f.context.close(); }
     }
   });
+  await scenario('rules-too-large-for-redis', async () => {
+    const texts = {
+      en: {add:'New rule', review:'Review changes', save:'Reset counts and save', advice:/a token bucket holds at most 104,249 requests per 24 h\. Choose the sliding or fixed window/, refused:/Nothing was saved\. qa-fixture \/ big-day: /, close:'Cancel', toggle:'Turn big-day on or off', on:'Turn rule on', stops:/cannot count this rule/, edit:'Edit', algorithm:'Algorithm', fixed:'Fixed window'},
+      ko: {add:'새 규칙', review:'변경 내용 확인', save:'횟수 초기화하고 저장', advice:/토큰 버킷은 24시간에 최대 104,249회까지 됩니다\. 더 큰 한도에는 슬라이딩 윈도우나 고정 윈도우를/, refused:/저장하지 않았습니다\. qa-fixture \/ big-day: /, close:'취소', toggle:'big-day 사용 여부 바꾸기', on:'규칙 켜기', stops:/한도를 세지 못해/, edit:'수정', algorithm:'알고리즘', fixed:'고정 윈도우'},
+    };
+    for (const [locale, width, theme] of [['en', 1280, 'dark'], ['ko', 390, 'light']]) {
+      const text = texts[locale];
+      const f = await contextFor(width, locale, theme);
+      const big = {...rule, id:'big-day', bands:[{windowSeconds:86400, capacity:200000, label:'', algorithm:'TOKEN_BUCKET'}], enabled:false};
+      let stored = [];
+      const written = [];
+      const refusal = {status:400, json:{status:400, code:'TOKEN_BUCKET_TOO_LARGE', message:'SERVER TEXT', details:['bands[0].capacity: SERVER TEXT']}};
+      try {
+        await f.context.route(origin + '/api/proxy/api/rules**', async route => {
+          const request = route.request();
+          if (request.method() === 'GET') return route.fulfill({json:stored});
+          const body = request.method() === 'PATCH' ? big : request.postDataJSON();
+          if (body.bands[0].algorithm === 'TOKEN_BUCKET') return route.fulfill(refusal);
+          written.push(body.bands[0].algorithm);
+          stored = [{...big, ...body, version:1}];
+          return route.fulfill({status:request.method() === 'POST' ? 201 : 200, json:stored[0]});
+        });
+        await f.context.route(origin + '/api/proxy/api/rules/import', route => route.fulfill({...refusal, json:{...refusal.json, details:['rules[2].bands[0].capacity: SERVER TEXT']}}));
+        const page = await f.context.newPage();
+        await page.goto(origin + '/rules', {waitUntil:'networkidle'});
+        const dialog = page.getByRole('dialog').last();
+
+        // The form warns while the limit is typed, and explains the refusal in its own words.
+        await page.getByRole('button', {name:text.add}).click();
+        await page.locator('#rule-id').fill('big-day');
+        await page.locator('#rule-name').fill('Big day');
+        await page.locator('#rule-set').fill('qa-fixture');
+        await page.locator('#band-window-0').fill('86400');
+        await page.locator('#band-capacity-0').fill('104249');
+        assert.equal(await page.getByText(text.advice).count(), 0);
+        await page.locator('#band-capacity-0').fill('200000');
+        await page.getByRole('status').filter({hasText:text.advice}).waitFor();
+        await page.getByRole('button', {name:text.review}).click();
+        await dialog.getByRole('button', {name:text.save}).click();
+        await page.getByRole('alert').filter({hasText:text.refused}).filter({hasText:text.advice}).waitFor();
+        assert.equal(await page.locator('#band-capacity-0').getAttribute('aria-invalid'), 'true');
+        assert.equal(await page.getByText('SERVER TEXT').count(), 0);
+        await capture(page, 'rules-too-large-form-' + locale + '-' + width);
+        // Once corrected, the refusal does not come back with the way out of the review.
+        await page.locator('#band-capacity-0').fill('104249');
+        await page.getByRole('button', {name:text.review}).click();
+        await dialog.getByRole('button', {name:text.close, exact:true}).click();
+        assert.equal(await page.getByText(text.refused).count(), 0);
+        assert.equal(await page.locator('#band-capacity-0').getAttribute('aria-invalid'), 'false');
+        await page.locator('#band-capacity-0').fill('200000');
+        await page.locator('#band-algorithm-0').click();
+        await page.getByRole('option', {name:text.fixed}).click();
+        assert.equal(await page.getByRole('status').filter({hasText:text.advice}).count(), 0);
+        assert.equal(await page.locator('#band-capacity-0').getAttribute('aria-invalid'), 'false');
+        await page.getByRole('button', {name:text.review}).click();
+        await dialog.getByRole('button', {name:text.save}).click();
+        await page.locator('#rule-id').waitFor({state:'hidden'});
+        assert.deepEqual(written, ['FIXED_WINDOW']);
+
+        // Switching on and importing are refused with the same words, without a form.
+        stored = [...Array.from({length:30}, (_, index) => ({...rule, id:'a-rule-' + index})), big];
+        await page.reload({waitUntil:'networkidle'});
+        await page.getByRole('switch', {name:text.toggle}).click();
+        await dialog.getByRole('button', {name:text.on, exact:true}).click();
+        const refused = page.getByRole('alert').filter({hasText:text.refused}).filter({hasText:text.advice});
+        await refused.waitFor();
+        const seen = await refused.evaluate(element => {const {top, bottom} = element.getBoundingClientRect(); return top >= 0 && bottom <= innerHeight;});
+        assert.ok(seen, 'the refusal stands outside of the window');
+        await refused.getByRole('button').click();
+        await refused.waitFor({state:'hidden'});
+        page.on('dialog', question => question.accept());
+        await page.locator('input[type="file"]').setInputFiles({name:'rules.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify([{...rule, id:'fits'}, {...big, id:'stays-off'}, {...big, enabled:true}]))});
+        await refused.waitFor();
+
+        // A stored rule that stops the services is named above the list and leads to the form.
+        stored = [{...big, enabled:true, problems:['TOKEN_BUCKET_TOO_LARGE']}];
+        await page.reload({waitUntil:'networkidle'});
+        const problem = page.getByRole('alert').filter({hasText:text.stops}).filter({hasText:text.advice});
+        await problem.getByText('qa-fixture / big-day').waitFor();
+        await capture(page, 'rules-too-large-stored-' + locale + '-' + width);
+        await problem.getByRole('button', {name:text.edit}).click();
+        assert.equal(await page.locator('#band-capacity-0').inputValue(), '200000');
+        assert.deepEqual(f.unexpected, []);
+      } finally { await f.context.close(); }
+    }
+  });
   await scenario('events-filters-pagination-recovery',async()=>{
     const f=await contextFor(1280,'en','dark');
     const page=await f.context.newPage();const errors=[];

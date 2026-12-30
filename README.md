@@ -227,6 +227,8 @@ fluxgate:
       retention: ${STUDIO_AUDIT_RETENTION:730d}      # 0 keeps entries forever
     settings:
       collection: ${STUDIO_SETTINGS_COLLECTION:studio_settings}  # console logo and favicon
+    rules:
+      check-redis-limits: ${STUDIO_CHECK_REDIS_LIMITS:true}      # see "Limits that services refuse"
 ```
 
 The console reads only these fields of each decision: `timestamp` (epoch ms), `allowed`, `ruleSetId`, `ruleId`,
@@ -322,6 +324,24 @@ overwritten.
 `PATCH /api/rules/{id}/toggle` takes no version from the client - it reads the rule and writes it back
 through the same compare-and-set - but it fails the same way with `409 Conflict` when another writer
 changed the rule in between, instead of losing that change.
+
+### Limits that services refuse
+
+A service that cannot load or count one rule refuses every request of the rule set, by default with 503. Studio
+keeps such rules out and shows the ones that are already stored:
+
+- **Token buckets that are too large for Redis.** The token bucket is the default algorithm. In services that use
+  Redis, its number of requests times its window in seconds may be at most 9,007,199,254. That is 104,249 requests a
+  day or 3,474 in 30 days. The Admin API answers `400` with the code `TOKEN_BUCKET_TOO_LARGE` when a larger one is
+  created, edited, imported or switched on. Use the sliding or fixed window for such a limit, and the fixed window
+  for more than seven days, because Redis forgets a token bucket or a sliding window after seven days without a
+  request. A rule that is off may keep such a limit, so switching a rule off always works. Services without Redis have
+  no such bound: when none of your services uses Redis, set `STUDIO_CHECK_REDIS_LIMITS=false`.
+- **Several limits stored under the name `default`.** Earlier releases stored that name for each limit that was sent
+  to the API without a `label`. Every save corrects such a rule.
+
+A stored rule that has one of these problems carries `problems` in the answers of the API, with `UNNAMED_LIMITS` or
+`TOKEN_BUCKET_TOO_LARGE`. The console names it above the rule list and offers the way to correct it.
 
 ### API Documentation
 - Swagger UI: `http://localhost:8090/swagger-ui.html` (disabled in the `prod` profile)

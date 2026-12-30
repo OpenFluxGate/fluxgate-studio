@@ -1,6 +1,7 @@
 package org.fluxgate.studio.admin.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.Map;
 
@@ -22,7 +23,14 @@ public record RuleResponse(
     List<String> tags,
     Map<String, Object> attributes,
     long version,
-    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<RuleProblem> problems) {
+    @Schema(
+            description =
+                "Why services refuse every request of the rule set as long as the rule is stored as"
+                    + " it is. Left out when they do not. UNNAMED_LIMITS: several limits share one"
+                    + " placeholder name. TOKEN_BUCKET_TOO_LARGE: services with Redis cannot count a"
+                    + " token bucket of the rule.")
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        List<RuleProblem> problems) {
 
   /** Rule that services can load. */
   public RuleResponse(

@@ -59,6 +59,9 @@ public class RuleController {
 
   private static final String ROLE_READER = "hasAnyRole('USER', 'ADMIN')";
   private static final String ROLE_WRITER = "hasRole('ADMIN')";
+  private static final String TOO_LARGE =
+      ". The code TOKEN_BUCKET_TOO_LARGE says that services with Redis cannot count a token bucket"
+          + " of the rule";
 
   private final RuleService ruleService;
   private final AuditService auditService;
@@ -142,7 +145,7 @@ public class RuleController {
               + "At most 500 rules per request.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Rules imported successfully"),
-    @ApiResponse(responseCode = "400", description = "Invalid request"),
+    @ApiResponse(responseCode = "400", description = "Invalid request" + TOO_LARGE),
     @ApiResponse(responseCode = "403", description = "Admin role required")
   })
   public ResponseEntity<ImportResultResponse> importRules(
@@ -207,7 +210,7 @@ public class RuleController {
   @Operation(summary = "Create rule", description = "Create a new rate limit rule")
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Rule created successfully"),
-    @ApiResponse(responseCode = "400", description = "Invalid request"),
+    @ApiResponse(responseCode = "400", description = "Invalid request" + TOO_LARGE),
     @ApiResponse(responseCode = "403", description = "Admin role required"),
     @ApiResponse(responseCode = "409", description = "Rule already exists")
   })
@@ -244,7 +247,9 @@ public class RuleController {
               + " 409.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Rule updated successfully"),
-    @ApiResponse(responseCode = "400", description = "Invalid request or missing version"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Invalid request or missing version" + TOO_LARGE),
     @ApiResponse(responseCode = "403", description = "Admin role required"),
     @ApiResponse(responseCode = "404", description = "Rule not found"),
     @ApiResponse(responseCode = "409", description = "Rule was modified concurrently")
@@ -345,6 +350,7 @@ public class RuleController {
               + " concurrent edit is answered with 409 instead of overwriting it.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Rule toggled successfully"),
+    @ApiResponse(responseCode = "400", description = "Rule cannot be switched on" + TOO_LARGE),
     @ApiResponse(responseCode = "403", description = "Admin role required"),
     @ApiResponse(responseCode = "404", description = "Rule not found"),
     @ApiResponse(responseCode = "409", description = "Rule was modified concurrently")
