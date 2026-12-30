@@ -162,7 +162,7 @@ After that, `docker compose up` with the stock file alone brings the stock stack
 
 ## Connect an AI app
 
-When the Studio UI has `STUDIO_MCP_PUBLIC_URL`, a console newer than 0.7.0 shows these steps too, on the page
+When the Studio UI has `STUDIO_MCP_PUBLIC_URL`, a console from 0.7.1 on shows these steps too, on the page
 **AI apps (MCP)**. The commands there already hold the address of your installation.
 
 Run the commands for your app. It opens Keycloak in your browser. Sign in with your Studio account. If you are signed in
@@ -284,10 +284,10 @@ You need Keycloak 26.2 or newer, Studio 0.6.1 or newer and a reverse proxy that 
 6. **Ask a question.** The answers so far come from this server alone. [Connect an app](#connect-an-ai-app) with your
    public address and ask "Which rule sets rejected the most requests in the last hour?". This needs Keycloak and the
    Admin API as well. When it fails, see [Operate the MCP server](../docs/operations/studio-mcp.md).
-7. **Give the console the address.** This needs a Studio UI newer than 0.7.0. Set `STUDIO_MCP_PUBLIC_URL` to the same
+7. **Give the console the address.** This needs Studio UI 0.7.1 or newer. Set `STUDIO_MCP_PUBLIC_URL` to the same
    address for the Studio UI and start it again. A container has to be created anew for that, for example with
    `docker compose up -d`. The page **AI apps (MCP)** then shows everybody the commands that connect an app.
-8. **Allow changes, if you want them.** This needs an Admin API, a Studio UI and an MCP server newer than 0.7.0. Update
+8. **Allow changes, if you want them.** This needs Admin API, Studio UI and MCP server 0.7.1 or newer. Update
    them in this order. Then set `STUDIO_CONSOLE_URL` to the address at which people open the console, for example
    `https://studio.example.com`, without a path. Start the Studio UI with it first and this server second. In the other
    order the app gives out addresses that the console does not open yet. An app that is open finds the

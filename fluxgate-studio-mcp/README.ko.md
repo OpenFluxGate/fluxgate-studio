@@ -157,7 +157,7 @@ docker compose -f docker-compose.yml -f docker-compose.mcp.yml down
 
 ## AI 앱 연결
 
-Studio UI에 `STUDIO_MCP_PUBLIC_URL`을 지정하면, 0.7.0보다 새로운 콘솔의 **AI 앱 연결 (MCP)** 화면에도 이 순서가
+Studio UI에 `STUDIO_MCP_PUBLIC_URL`을 지정하면, 0.7.1부터 콘솔의 **AI 앱 연결 (MCP)** 화면에도 이 순서가
 나옵니다. 그 화면의 명령에는 실제 주소가 들어 있습니다.
 
 앱에 맞는 명령을 실행하면 브라우저에 Keycloak이 열립니다. Studio 계정으로 로그인합니다. 그 브라우저에서 이미 Studio에
@@ -271,10 +271,10 @@ Keycloak 26.2 이상, Studio 0.6.1 이상, HTTPS를 제공하는 리버스 프�
 6. **질문해 보기.** 여기까지는 이 서버만 동작해도 나오는 응답입니다. 공개 주소로 [앱을 연결](#ai-앱-연결)하고 "지난 1시간
    동안 요청을 가장 많이 막은 규칙 묶음은?"이라고 물어봅니다. 이때는 Keycloak과 Admin API도 동작해야 합니다. 실패하면
    [MCP 서버 운영](../docs/operations/studio-mcp.ko.md)을 봅니다.
-7. **콘솔에 주소 지정.** 0.7.0보다 새로운 Studio UI가 필요합니다. Studio UI에도 `STUDIO_MCP_PUBLIC_URL`로 같은 주소를
+7. **콘솔에 주소 지정.** 0.7.1 이상의 Studio UI가 필요합니다. Studio UI에도 `STUDIO_MCP_PUBLIC_URL`로 같은 주소를
    지정하고 UI를 다시 시작합니다. 컨테이너라면 `docker compose up -d`처럼 새로 만들어야 새 값을 받습니다. 그러면 모든
    사용자가 콘솔의 **AI 앱 연결 (MCP)** 화면에서 연결 명령을 볼 수 있습니다.
-8. **규칙 변경 허용(선택).** 0.7.0보다 새로운 Admin API, Studio UI, MCP 서버가 필요합니다. 이 순서대로 업데이트합니다.
+8. **규칙 변경 허용(선택).** 0.7.1 이상의 Admin API, Studio UI, MCP 서버가 필요합니다. 이 순서대로 업데이트합니다.
    그다음 콘솔을 여는 주소를 경로 없이 `STUDIO_CONSOLE_URL`에 지정합니다. 예를 들면 `https://studio.example.com`입니다.
    Studio UI를 먼저, 이 서버를 나중에 다시 시작합니다. 순서가 바뀌면 콘솔이 아직 열지 못하는 주소를 앱이 주게 됩니다.
    열려 있는 앱은 다시 시작해야 [새 도구 두 개](#규칙-바꾸기)를 찾습니다. 끌 때는 반대 순서로 변수를 뺍니다.

@@ -663,7 +663,7 @@ export const en = {
   'aiApps.changes.saveHelp':
     'Studio shows the stored values beside the new ones. An administrator checks them and chooses `Reset counts and save`. If you are not an administrator, copy the address there and send it to one.',
   'aiApps.changes.off':
-    'An AI app can also prepare a change of a rule. It saves nothing. An administrator checks the change in this console and saves it here. To switch this on, give the Studio UI and the MCP server the variable below with the address of this console, first the UI and then the server. A container has to be created again for it. The MCP server has to be newer than 0.7.0.',
+    'An AI app can also prepare a change of a rule. It saves nothing. An administrator checks the change in this console and saves it here. To switch this on, give the Studio UI and the MCP server the variable below with the address of this console, first the UI and then the server. A container has to be created again for it. The MCP server has to be 0.7.1 or newer.',
   'aiApps.changes.wrong':
     'The console cannot use the value of `STUDIO_CONSOLE_URL`. It has to be the address at which people open this console, without a path. `http` or `https`, the host and the port have to be the same as in `NEXTAUTH_URL` of the Studio UI.',
   'aiApps.changes.more': 'More about changes by AI apps',
@@ -1413,7 +1413,7 @@ export const ko: Record<MessageKey, string> = {
   'aiApps.changes.saveHelp':
     '지금 값과 바뀔 값이 나란히 나옵니다. 관리자가 확인하고 `횟수 초기화하고 저장`을 누르면 저장됩니다. 관리자가 아니라면 그 화면에서 주소를 복사해 관리자에게 보내세요.',
   'aiApps.changes.off':
-    'AI 앱에 규칙 변경을 준비하게 할 수도 있습니다. 앱은 저장하지 않습니다. 관리자가 이 콘솔에서 확인하고 저장합니다. 이 기능을 켜려면 Studio UI와 MCP 서버에 모두 아래 변수로 이 콘솔의 주소를 지정하세요. UI를 먼저, MCP 서버를 나중에 바꿉니다. 컨테이너는 새로 만들어야 합니다. MCP 서버는 0.7.0보다 새로운 버전이어야 합니다.',
+    'AI 앱에 규칙 변경을 준비하게 할 수도 있습니다. 앱은 저장하지 않습니다. 관리자가 이 콘솔에서 확인하고 저장합니다. 이 기능을 켜려면 Studio UI와 MCP 서버에 모두 아래 변수로 이 콘솔의 주소를 지정하세요. UI를 먼저, MCP 서버를 나중에 바꿉니다. 컨테이너는 새로 만들어야 합니다. MCP 서버는 0.7.1 이상이어야 합니다.',
   'aiApps.changes.wrong':
     '콘솔이 `STUDIO_CONSOLE_URL`에 지정한 값을 쓸 수 없습니다. 이 콘솔을 여는 주소를 경로 없이 지정해야 합니다. `http`와 `https`의 구분, 호스트, 포트가 Studio UI의 `NEXTAUTH_URL`과 같아야 합니다.',
   'aiApps.changes.more': 'AI 앱으로 규칙을 바꾸는 방법 더 보기',

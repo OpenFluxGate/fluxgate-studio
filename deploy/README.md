@@ -4,8 +4,8 @@ Studio manages mutable rule drafts and publishes authoritative policy generation
 
 ## Studio release version
 
-The Admin API artifact, the UI package and the MCP server are version `0.7.0`. Studio 0.7.0 is built on FluxGate core `0.7.0`; from this version on both projects share the first two numbers. The API build produces
-`fluxgate-studio-admin-api-0.7.0.jar`; the Docker runtime still uses `/app/app.jar`.
+The Admin API artifact, the UI package and the MCP server are version `0.7.1`. Studio 0.7.1 is built on FluxGate core `0.7.0`; from Studio 0.7.0 on both projects share the first two numbers. The API build produces
+`fluxgate-studio-admin-api-0.7.1.jar`; the Docker runtime still uses `/app/app.jar`.
 This version alignment does not change API schemas, ports, or server service configuration.
 Before production deployment, verify the server unit uses the intended artifact filename and
 that a tested backup/rollback path exists; changing the package version does not validate either.
@@ -22,7 +22,7 @@ includes the reviewed policy and validation fixes. For later local development, 
 core worktree with `FLUXGATE_CORE_SOURCE`; publish and repin Compose, CI, deployment, and this guide together
 before distributing another paired build.
 
-This pair builds core 0.7.0 from source for Studio 0.7.0. Its Boot 3 server remains a legacy compatibility build;
+This pair builds core 0.7.0 from source for Studio 0.7.1. Its Boot 3 server remains a legacy compatibility build;
 the maintained server baseline and LTS support scope are pending. The paired core's
 [security policy](https://github.com/OpenFluxGate/fluxgate/blob/ef47cface7ffe690ccaba6138b61323f8853f247/SECURITY.md#support-scope-of-07x)
 records the residual Spring advisories. Native or Docker build success does not close that boundary.
@@ -63,7 +63,7 @@ cd fluxgate-studio-admin-api
 ```
 
 Keep `FLUXGATE_M2_DIR` in the terminal for later Maven commands. The wrapper provides Maven; Docker
-is needed for the integration-test tier. This builds `target/fluxgate-studio-admin-api-0.7.0.jar`.
+is needed for the integration-test tier. This builds `target/fluxgate-studio-admin-api-0.7.1.jar`.
 It does not publish SNAPSHOT artifacts; release distribution still requires a paired public release.
 
 Studio obtains policy collections from the qualified `fluxgateMongoDatabase` bean supplied by

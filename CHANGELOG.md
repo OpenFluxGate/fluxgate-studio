@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.1
+
+Studio 0.7.1 is built on FluxGate core 0.7.0, like 0.7.0. Install the Admin API and UI as a matching pair. When you use the MCP server, update the Admin API first, then the UI, then the MCP server.
 
 - Keep rules with several unnamed limits working. When a rule was sent to the API with two or more limits without a `label`, the Admin API stored the name `default` for each of them. Services could not load that rule and answered every request of its rule set with 503, and the console could not list any rule. New limits without a label now get an empty name, as the console always sent it. The console names each rule that is still stored in the old form and offers to save it again, which corrects it. Every other save corrects it too: an edit, an import or the switch. The activity log says when an edit or the switch corrected it. For an import it only counts the rules.
 - Refuse token buckets that services with Redis cannot count. The console offers the token bucket first, and a large limit over a long window, such as 10,000 requests in 30 days, was saved although services with Redis then refused every request of the rule set with 503. Creating, editing, importing or switching on such a rule now fails with 400 and the code `TOKEN_BUCKET_TOO_LARGE`, and the console says how large the limit may be and which algorithm fits. The bound is 104,249 requests a day or 3,474 in 30 days. For more than seven days the console names the fixed window only, because Redis forgets a token bucket or a sliding window after seven days without a request. Switching a rule off always works.
@@ -24,6 +26,8 @@
 - Offer sample data on an empty overview. While the Admin API has no decision to show, the notice has a button **Show sample data**, and **Turn sample off** ends it. The sample is made in the browser. It is never stored, it is marked on the page, in enlarged panels and in the names of exported files, and it turns off by itself once a real decision is recorded.
 - Keep the account menu inside the window on phones. It opened partly past the left edge, so some of its entries could not be read. A control that gets the focus while you tab backwards no longer stays hidden under the page header.
 - Update libraries with published vulnerabilities. The UI runs on Next.js 16.5.3 instead of 16.4.6. The Admin API bundles Netty 4.1.142, Jackson 2.21.10, MongoDB driver 5.17.0, Reactor 3.8.10, Hibernate Validator 8.0.6 and springdoc-openapi 2.10.3, and the MCP server Jackson 3.1.10. Most of the problems are in parts that Studio does not use. Three can reach it. With a `mongodb+srv://` address, a forged DNS answer could lead the Admin API to another server. A crafted request of a signed-in user who can reach the Admin API directly could keep it busy. A crafted image that an administrator uploaded as the icon could stop the UI. Lettuce stays at 6.6.0, because its newer version finds the Redis host in another way, and the problem that it fixes needs a server that already ran out of memory. The lint tooling of the UI uses `minimatch` 11.0.25 (GHSA-p9q2-3w37-w9wr).
+
+See the [Korean release notes](docs/releases/0.7.1.ko.md) for installation and verification boundaries.
 
 ## 0.7.0
 
