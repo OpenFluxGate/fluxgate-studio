@@ -1,0 +1,31 @@
+{
+  "applied": false,
+  "after": {
+    "name": "Pay per IP",
+    "state": "on",
+    "scope": "PER_IP",
+    "limits": [
+      {
+        "windowSeconds": 60,
+        "capacity": 10,
+        "algorithm": "TOKEN_BUCKET"
+      },
+      {
+        "windowSeconds": 3600,
+        "capacity": 100,
+        "algorithm": "TOKEN_BUCKET"
+      }
+    ]
+  },
+  "effects": [
+    "The rule set has a published policy. Services that enforce published policies do not read stored rules. They get this change only when it is put into the policy and that policy is published.",
+    "The rule applies to every request that uses the rule set, whatever its path, method or headers.",
+    "Saving resets the counts in progress of the whole rule set in every service that enforces the stored rules."
+  ],
+  "reviewUrl": "https://studio.fluxgate.test/rules/new?rule=pay-per-ip&set=checkout-api&name=Pay%20per%20IP&scope=PER_IP&state=on&limit.60=10.TOKEN_BUCKET&limit.3600=100.TOKEN_BUCKET&check=fff83429",
+  "meta": {
+    "source": "GET /api/rules",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

@@ -1,6 +1,6 @@
-# Staging and recovering the Studio 0.7.0 API and UI
+# Staging and recovering the Studio 0.7.1 API and UI
 
-Studio 0.7.0 is built on FluxGate core 0.7.0. Install the API and UI from the same release.
+Studio 0.7.1 is built on FluxGate core 0.7.0. Install the API and UI from the same release.
 
 Validate both components at the same Studio commit. The new UI fails to load the dashboard against the previous API. The old UI submits rule edits without the version required by the candidate API. Independent production activation is disabled in both workflows. Both build jobs publish their artifacts before activation.
 
@@ -17,7 +17,7 @@ python3 deploy/candidate/stage-bundles.py --commit "$SHA" --api-bundle "$downloa
   --ui-bundle "$downloads/ui" --destination "$downloads/verified"
 ```
 
-The tool publishes `verified/SOURCE_COMMIT` after checking the file lists, SHA-256 hashes of the copied files, shared recovery code and the standalone UI archive. The payloads are `verified/api/api.jar` and `verified/ui/ui.tar.gz`. Use the independently verified SSH host key of the actual target for transfer. Set `ADMIN_API_URL` to the intended API at UI runtime. Exercise a signed-in browser request through the proxy since a working login page can hide an incorrect API URL.
+The tool publishes `verified/SOURCE_COMMIT` after checking the file lists, SHA-256 hashes of the copied files, shared recovery code and the standalone UI archive. The payloads are `verified/api/api.jar` and `verified/ui/ui.tar.gz`. Use the independently verified SSH host key of the actual target for transfer. Set `ADMIN_API_URL` to the intended API at UI runtime. `STUDIO_MCP_PUBLIC_URL` and `STUDIO_CONSOLE_URL` are optional and only for the [MCP server](../../fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation). Put all of them into the environment of the UI unit, because the activation refuses a release that has a `.env` file beside `server.js`. Exercise a signed-in browser request through the proxy since a working login page can hide an incorrect API URL.
 
 ## Install same-host systemd recovery
 

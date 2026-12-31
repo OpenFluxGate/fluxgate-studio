@@ -48,6 +48,19 @@ public final class ToolFailure extends RuntimeException {
     return new ToolFailure(ToolErrorCode.INVALID_ARGUMENT, message, argument, null, null);
   }
 
+  /**
+   * The address of a prepared change got longer than browsers, messengers and the sign in of Studio
+   * carry safely.
+   */
+  public static ToolFailure changeTooLong(int maxCharacters) {
+    return of(
+        ToolErrorCode.INVALID_ARGUMENT,
+        "The address of this change would be longer than "
+            + maxCharacters
+            + " characters. Use a shorter name, or prepare a part of the changes and the rest after"
+            + " that part was saved. An administrator can also make the change in Studio itself.");
+  }
+
   /** The Admin API answered 400 with a message. What is left of it after cleaning is added. */
   public static ToolFailure rejectedByAdminApi(String cleanedMessage) {
     String message =
@@ -166,6 +179,16 @@ public final class ToolFailure extends RuntimeException {
   /** Anything that this server did not expect. The cause is in the server log only. */
   public static ToolFailure unexpected() {
     return of(ToolErrorCode.BACKEND_ERROR, "The server could not complete the request.");
+  }
+
+  /** The same failure for a member of a list. The sentence still starts with the name. */
+  ToolFailure inside(String place) {
+    return new ToolFailure(
+        code,
+        place + "." + getMessage(),
+        place + "." + argument,
+        retryAfterSeconds,
+        upstreamStatus);
   }
 
   /** The same failure with the HTTP status of the Admin API answer that caused it. */

@@ -3,10 +3,11 @@
 [한국어](studio-mcp.ko.md)
 
 For people who run the server. The [README](../../fluxgate-studio-mcp/README.md) says how to install it and how to
-connect an app.
+connect an app. The page **AI apps (MCP)** of the console has a short guide for the people who use an app.
 
 - [When an app cannot connect](#when-an-app-cannot-connect)
 - [When a tool answers with an error](#when-a-tool-answers-with-an-error)
+- [Changes that apps prepare](#changes-that-apps-prepare)
 - [Log](#log)
 - [When a change takes effect](#when-a-change-takes-effect)
 - [Limits and memory](#limits-and-memory)
@@ -53,10 +54,13 @@ The message of the app, or what the browser shows, tells you the cause.
 | What you see | What happened | What to do |
 |--------------|---------------|------------|
 | `Refusing to send credentials to non-https token endpoint` in the app | The address of Keycloak begins with `http`. Claude Code accepts that only for `localhost`, for names that end in `.localhost`, and for `127.0.0.1` and `::1` | Give Keycloak an address with `https`. The steps are below the table |
-| `Protected resource ... does not match expected ...` in the app | The app has another address than the one in `STUDIO_MCP_PUBLIC_URL`. `localhost` and `127.0.0.1` are different addresses here | Remove the server from the app and add it again with the address in `STUDIO_MCP_PUBLIC_URL` |
+| `Protected resource ... does not match expected ...` in Claude Code. Codex adds the server without a sign in, and `codex mcp list` says `Unsupported` | The app has another address than the one in `STUDIO_MCP_PUBLIC_URL`. `localhost` and `127.0.0.1` are different addresses here | Remove the server from the app and add it again with the address in `STUDIO_MCP_PUBLIC_URL`. When the command came from the console, first correct `STUDIO_MCP_PUBLIC_URL` of the Studio UI |
+| `JSON Parse error: Unrecognized token '<'` in Claude Code, or `Unsupported` in `codex mcp list` | A web page answers where the app looks for the document that tells it where to sign in. This happens when this server and the Studio console share a host name and the proxy passes on `/mcp` only | Pass `/.well-known/oauth-protected-resource` on to this server as well |
+| `Failed to connect` with `ECONNREFUSED` or `ENOTFOUND` in Claude Code, or `Unknown` in `codex mcp list` | The computer of the person cannot reach this server | Check the address, the VPN and the firewall |
+| `access_denied` during the sign in | The person answered `No` when Keycloak asked for access | Sign in again and answer `Yes` |
 | `Dynamic Client Registration rejected` or `Dynamic registration failed` in the app | The server was added without a client id | Remove the server from the app and add it again with the client id. The [README](../../fluxgate-studio-mcp/README.md#connect-an-ai-app) has the commands |
 | `Client not found` on a page of Keycloak | The realm has no client `fluxgate-mcp-client` | Run the [Keycloak setup](../../docker/keycloak-mcp-setup/README.md). Start the local Compose stack again with both files |
-| The browser opens `/authorize` on this server | The app could not read the document that tells it where to sign in, or it has another address than the one in `STUDIO_MCP_PUBLIC_URL` | Open the address that `resource_metadata` names in the 401 answer. When it does not open, correct the rule for it in the proxy. When it opens, correct the address in the app |
+| The browser opens `/authorize` on this server | The app could not read the document that tells it where to sign in, or it has another address than the one in `STUDIO_MCP_PUBLIC_URL` | Open the address that `resource_metadata` names in the 401 answer. When it does not open, correct the rule for it in the proxy. When it opens, correct the address in the app, and in the Studio UI when the command came from the console |
 | The browser opens `/authorize` on Keycloak, or the app says `none published usable metadata` | The realm in `KEYCLOAK_ISSUER_URI` is wrong or missing | Correct the value |
 | The browser opens an address that does not exist, or the app says that it cannot reach one | The computer of the person cannot reach the address of Keycloak. It comes from `KEYCLOAK_ISSUER_URI`, or from `KC_HOSTNAME` when that is set at Keycloak | Set an address that opens on that computer |
 
@@ -84,6 +88,37 @@ The app gets a code and a sentence, with the HTTP status 200.
 When the Admin API refused by itself, its own log usually says why. With `fluxgate_list_rule_sets` and
 `fluxgate_get_traffic` it is mostly still preparing the traffic counts. It does that after its start, and when somebody
 asks for an older range for the first time. A whole day takes about one to four minutes, so ask again a few minutes later.
+The two tools that prepare changes ask for the published policy. When MongoDB access is granted per collection, the
+account of the Admin API needs `find` on `<rule-collection>_policies` and `<rule-collection>_revisions` for that.
+
+## Changes that apps prepare
+
+With `STUDIO_CONSOLE_URL` the server has [two more tools](../../fluxgate-studio-mcp/README.md#change-a-rule). They read a
+rule and write an address of the console that holds the change. The server saves nothing and keeps no copy. Step 8 of
+[Add it to an existing installation](../../fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation) says how to
+switch it on and off.
+
+The console checks an address before it shows the change. Sometimes it shows a notice instead:
+
+| What the console says | What happened | What to do |
+|-----------------------|---------------|------------|
+| It does not open prepared changes | The Studio UI has no `STUDIO_CONSOLE_URL` | Give the UI the same value as this server and start it again |
+| It cannot open them, because the value is not the address of this console | The value holds a path, is no address, names `http` instead of `https`, or names another host or port than `NEXTAUTH_URL` of the UI | Correct it for the UI and for this server |
+| It cannot read the change in the address | The address lost a part when it was copied or sent, or somebody edited it | Copy the whole address once more, or ask the app for a new one |
+| The rule changed after the address was made | Somebody saved the rule in between | Ask the app for a new address |
+| Something below changed while the page was open | After the page was opened, somebody saved another rule or published a policy. It also comes when Studio could not find out this time whether there is a policy | Read the new lines, then save |
+| The rule holds a number that is too large for the console | A limit of the rule allows more than 9007199254740991 requests, and a browser rounds such a number | Change the rule through the Admin API. The rule list can still switch it on or off |
+| The page does not exist | The Studio UI is older than this server | Update the UI |
+
+The Admin API can also refuse to save a change that the console shows. `cannot remove or rename an extended band` means
+that the limit was written through the SDK with settings that Studio does not know. Its number can change and the rule
+can be switched off, but the limit can only be removed where it was written.
+
+The log of this server names the account that asked and the rule, and for the limits only `limits=array`. The activity log
+of Studio names the administrator who saved the change and what changed.
+
+Do not give an AI app the token of an administrator, or a tool that calls the Admin API with one. With it the app can save
+rules and nobody is asked.
 
 ## Log
 
@@ -169,6 +204,7 @@ probably a bug. Please report it with the lines below it.
 | A person takes the access back in the account pages of Keycloak (`Applications`, `Remove access`), or an administrator does it in the Keycloak console (`Users`, the person, `Consents`, `Revoke`) | After at most 30 seconds. The next sign in asks for the permission again |
 | An account gets or loses the role `user` | After at most 30 seconds |
 | A menu is switched on or off in Studio | With the next call |
+| `STUDIO_CONSOLE_URL` is set or taken away | After a restart of this server. An app that is open notices it after its own restart |
 | Keycloak signs with a new key | At once, or after 5 seconds at most |
 | A key is taken out of Keycloak | Tokens signed with it are refused after at most 30 seconds, because Keycloak no longer exchanges them |
 

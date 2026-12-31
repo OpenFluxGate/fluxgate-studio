@@ -7,6 +7,7 @@ import useSWR from 'swr';
 
 import { ApiError, type ApiMe, fetchMe } from '@/lib/api';
 import { type MenuId, sessionMenus } from '@/lib/menuPolicy';
+import { openedPage } from '@/lib/returnPath';
 
 interface MeValue {
   me?: ApiMe;
@@ -55,7 +56,8 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
   const me = error ? undefined : data;
 
   useEffect(() => {
-    if (unauthorized) router.replace('/login');
+    if (!unauthorized) return;
+    router.replace(`/login?callbackUrl=${encodeURIComponent(openedPage(window.location))}`);
   }, [unauthorized, router]);
 
   useEffect(() => {

@@ -4,7 +4,7 @@
 
 [English](README.md)
 
-Studio **0.7.0**은 **FluxGate core 0.7.0**으로 빌드합니다. 0.7.0부터 Studio와 core는 앞의 두 자리가 같은 번호를 쓰므로, Studio 0.7.x에는 core 0.7.x를 쓰면 됩니다. API와 UI를 같은 릴리스의 한 쌍으로 설치합니다. [변경 이력](CHANGELOG.md)과 [릴리스 노트](docs/releases/0.7.0.ko.md)를 확인합니다.
+Studio **0.7.1**은 **FluxGate core 0.7.0**으로 빌드합니다. 0.7.0부터 Studio와 core는 앞의 두 자리가 같은 번호를 쓰므로, Studio 0.7.x에는 core 0.7.x를 쓰면 됩니다. API와 UI를 같은 릴리스의 한 쌍으로 설치합니다. [변경 이력](CHANGELOG.md)과 [릴리스 노트](docs/releases/0.7.1.ko.md)를 확인합니다.
 
 이 저장소는 `fluxgate-studio-admin-api`, `fluxgate-studio-ui-nextjs`와 선택 구성요소인 `fluxgate-studio-mcp`를 담당합니다. 별도 FluxGate core 저장소가 제공하는 엔진·MongoDB repository를 사용하며 Envoy 판정 서비스는 core 저장소에 있습니다. draft 규칙 편집과 immutable policy의 게시는 별도 작업입니다. LTS / Envoy와 함께 사용하는 빌드 계약 및 게시 API는 [deploy/README.md](deploy/README.md)를 참고하세요. 로컬 Git worktree 이름은 개발용 checkout 이름이며 제품 구성요소가 아닙니다.
 
@@ -42,7 +42,7 @@ Studio **0.7.0**은 **FluxGate core 0.7.0**으로 빌드합니다. 0.7.0부터 S
 - **Grafana 스타일 대시보드**: 시간 범위 프리셋(5분~24시간), 시계열 드래그 확대와 축소, 자동 갱신(끄기·10s·30s·1m), 모든 패널을 거르는 규칙 묶음 변수, 접히는 행, 패널 메뉴(크게 보기·데이터 보기·CSV), TV 모드(`?kiosk`, Esc로 끝내기). 대시보드 상태는 주소(`?from=now-1h&to=now&refresh=10s&ruleSet=...`)에 남아 링크로 같은 화면을 열 수 있습니다.
 - **다크 기본**, 라이트·시스템 테마, 한국어·영어
 - **규칙 시뮬레이션**: 규칙 구간에 몰아치는 요청을 미리 계산
-- **AI 앱 연결**(선택): Claude Code, Codex 같은 앱이 읽기 전용 [MCP 서버](fluxgate-studio-mcp/README.ko.md)로 규칙, 게시된 정책, 트래픽 집계를 읽습니다. 사용자는 Studio 계정으로 로그인합니다.
+- **AI 앱 연결**(선택): Claude Code, Codex 같은 앱이 읽기 전용 [MCP 서버](fluxgate-studio-mcp/README.ko.md)로 규칙, 게시된 정책, 트래픽 집계를 읽습니다. 사용자는 Studio 계정으로 로그인합니다. 연결 방법은 콘솔의 **AI 앱 연결 (MCP)** 화면에 나옵니다. 허용하면 앱이 [규칙 변경을 준비](fluxgate-studio-mcp/README.ko.md#규칙-바꾸기)할 수도 있습니다. 관리자가 콘솔에서 확인하기 전에는 아무것도 저장되지 않습니다.
 
 ## 기술 스택
 
@@ -72,7 +72,7 @@ Studio **0.7.0**은 **FluxGate core 0.7.0**으로 빌드합니다. 0.7.0부터 S
 
 Studio 화면은 Next.js가 렌더링하고, Admin API는 결정 이벤트를 페이지 단위의 JSON으로 반환합니다. Spring MVC 디스패처는 애플리케이션 뷰를 거부해 뷰 리졸버와 렌더러의 호출을 막습니다. 컨트롤러와 예외 처리기가 Spring emitter, 스트리밍 응답 또는 reactive publisher를 반환하면 MVC가 스트림을 시작하기 전에 HTTP 406을 반환합니다. `ResponseEntity`로 감싼 본문에도 적용됩니다. 이벤트 API에 `application/json`을 요청하면 정상 조회되며, SSE만 요청하면 HTTP 406을 받습니다. 프레임워크의 HTML 오류 경로는 상태 코드를 담은 고정 페이지를 반환합니다.
 
-Studio 0.7.0은 그 계열의 마지막 공개 버전인 Spring MVC 6.2.19를 유지합니다. 이 설정은 두 보안 권고에 해당하는 렌더링 기능을 Studio에서 차단합니다. 서블릿 코드, 렌더링 라이브러리 또는 오류 리졸버를 추가한 배포 환경은 적용 범위를 다시 검증하고, 해당 환경에서 사용할 수 있는 Spring 수정판으로 업그레이드하세요. [XSLT 뷰 권고](https://spring.io/security/cve-2026-47884/) · [SSE 뷰 조각 권고](https://spring.io/security/cve-2026-47890/)
+Studio 0.7.1은 그 계열의 마지막 공개 버전인 Spring MVC 6.2.19를 유지합니다. 이 설정은 두 보안 권고에 해당하는 렌더링 기능을 Studio에서 차단합니다. 서블릿 코드, 렌더링 라이브러리 또는 오류 리졸버를 추가한 배포 환경은 적용 범위를 다시 검증하고, 해당 환경에서 사용할 수 있는 Spring 수정판으로 업그레이드하세요. [XSLT 뷰 권고](https://spring.io/security/cve-2026-47884/) · [SSE 뷰 조각 권고](https://spring.io/security/cve-2026-47890/)
 
 ## 빠른 시작
 
@@ -117,11 +117,15 @@ Envoy 게시 정책의 적용은 Mongo 활성 정책을 읽으므로 이 알림�
 #### AI 앱 연결 (선택)
 
 이 스택에 MCP 서버를 더하려면 Compose 파일을 하나 더 지정해 시작합니다. 8091 포트도 비어 있어야 하고, hosts 파일의 줄에는
-이름을 하나 더해 `127.0.0.1 keycloak keycloak.localhost`로 적습니다.
+이름을 두 개 더해 `127.0.0.1 keycloak keycloak.localhost studio.localhost`로 적습니다. 이때 Studio는
+`http://studio.localhost:3000`에서 엽니다.
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
 ```
+
+그러면 콘솔의 **AI 앱 연결 (MCP)** 화면에 Claude Code나 Codex를 이 스택에 연결하는 명령과, 앱에 규칙 변경을 부탁하는 방법이
+나옵니다.
 
 멈출 때도 두 파일을 모두 지정합니다. 기본 파일만 지정하면 MCP 서버가 계속 실행됩니다.
 
@@ -181,6 +185,13 @@ NEXTAUTH_SECRET=your-secret-key
 KEYCLOAK_CLIENT_ID=fluxgate-studio
 KEYCLOAK_CLIENT_SECRET=fluxgate-studio-secret
 KEYCLOAK_ISSUER=http://keycloak:8080/realms/fluxgate
+
+# MCP 서버를 쓸 때만 지정합니다. MCP 서버와 같은 주소를 넣으면
+# 콘솔의 AI 앱 연결 화면에 그 주소가 들어간 연결 명령이 나옵니다.
+STUDIO_MCP_PUBLIC_URL=
+# 이 콘솔을 여는 주소입니다. MCP 서버에도 같은 값을 넣으면 AI 앱이 규칙 변경을 준비하고,
+# 관리자가 이 콘솔에서 확인하고 저장할 수 있습니다. 쓰지 않으면 비워 둡니다.
+STUDIO_CONSOLE_URL=
 ```
 
 #### Admin API (application.yml)
@@ -199,7 +210,14 @@ fluxgate:
     uri: mongodb://fluxgate:fluxgate123@localhost:27017/fluxgate?authSource=admin
     database: fluxgate
     rule-collection: rate_limit_rules
+  studio:
+    rules:
+      check-redis-limits: ${STUDIO_CHECK_REDIS_LIMITS:true}  # "서비스가 처리하지 못하는 한도" 참고
 ```
+
+게시된 정책은 `<rule-collection>_policies`와 `<rule-collection>_revisions` 컬렉션에 있습니다. 콘솔은 규칙을 저장하거나
+켜고 끄기 전에 규칙 묶음에 게시된 정책이 있는지 확인하고, 변경을 준비하는 MCP 서버의 도구도 확인합니다. MongoDB 권한을
+컬렉션별로 부여한다면, 정책을 게시하지 않더라도 Studio 계정에 두 컬렉션의 조회 권한을 줍니다.
 
 ### Keycloak 설정
 
@@ -237,6 +255,9 @@ Keycloak에서 기존 realm 역할인 `admin`과 `user`를 부여하고, Studio�
 - `PUT /api/rules/{id}` - 규칙 수정
 - `DELETE /api/rules/{id}` - 규칙 삭제
 - `PATCH /api/rules/{id}/toggle` - 규칙 활성화/비활성화 토글
+- `GET /api/rule-set-status?ruleSetId=` - 규칙 묶음에 게시된 정책이 있는지와 차단 목록에 있는 키의 개수(`{published, deniedKeys}`)
+
+규칙 생성과 수정에는 `?prepared=true`를 붙일 수 있습니다. AI 앱이 준비한 변경처럼 주소로 받은 변경을 저장할 때 콘솔이 붙이며, 변경 기록에 표시됩니다. 호출한 쪽이 붙이는 값이라 참고용입니다.
 
 ### 모니터링, 키 조회, 변경 기록
 - `GET /api/me` - 현재 사용자, 역할, 쓰기 가능 여부와 이용할 수 있는 메뉴 ID
@@ -254,12 +275,21 @@ Keycloak에서 기존 realm 역할인 `admin`과 `user`를 부여하고, Studio�
 
 설정은 `fluxgate.studio.monitoring.*`(이벤트 DB와 컬렉션, 인덱스 자동 생성, 캐시 10초, 쿼리 제한 5초, 키 변환)과 `fluxgate.studio.audit.*`(컬렉션, 보관 기간 기본 730일)입니다. 기동할 때 이벤트 컬렉션에 인덱스 세 개(`{timestamp: 1}`, `{ruleSetId: 1, timestamp: 1}`, `{userId: 1, timestamp: -1}`)를 만들고, 공용 DB에서는 `FLUXGATE_EVENT_CREATE_INDEXES=false`로 끄고 DBA에 요청합니다. UI 환경변수는 `NEXT_PUBLIC_DEFAULT_LOCALE`(기본 `en`)과 `NEXT_PUBLIC_EXTERNAL_DASHBOARD_URL`입니다.
 
-로컬에서 데모 데이터(최근 2시간 판정)를 넣으려면:
+판정이 하나도 없으면 개요 화면에서 **샘플 보기**로 샘플 데이터를 볼 수 있습니다. 샘플은 브라우저 안에서만 만들고 저장하지 않습니다. 모든 화면을 데이터와 함께 보려면 로컬 MongoDB에 데모 데이터(최근 2시간 판정)를 넣으세요:
 
 ```bash
 docker cp docker/demo-events.js fluxgate-mongo:/tmp/demo-events.js
 docker exec fluxgate-mongo mongosh --quiet -u fluxgate -p fluxgate123 --authenticationDatabase admin fluxgate --file /tmp/demo-events.js
 ```
+
+### 서비스가 처리하지 못하는 한도
+
+서비스는 읽거나 셀 수 없는 규칙이 하나라도 있으면 그 규칙 묶음의 요청을 모두 거부합니다(기본 503). Studio는 이런 규칙이 저장되지 않게 막고, 이미 저장된 규칙은 알려 줍니다.
+
+- **Redis로 셀 수 없을 만큼 큰 토큰 버킷.** 토큰 버킷은 기본 알고리즘입니다. Redis를 쓰는 서비스에서는 허용 횟수와 기간(초)을 곱한 값이 9,007,199,254 이하여야 합니다. 하루 104,249회, 30일 3,474회까지입니다. 더 큰 한도를 만들거나, 고치거나, 가져오거나, 켜면 Admin API가 `TOKEN_BUCKET_TOO_LARGE` 코드와 함께 `400`을 반환합니다. 이런 한도에는 슬라이딩 윈도우나 고정 윈도우를 쓰고, 7일보다 긴 기간에는 고정 윈도우를 씁니다. Redis는 7일 동안 요청이 없으면 토큰 버킷과 슬라이딩 윈도우의 횟수를 잊기 때문입니다. 꺼진 규칙은 큰 한도를 그대로 둘 수 있으므로 규칙을 끄는 것은 언제나 됩니다. Redis 없이 쓰는 서비스에는 이 제한이 없습니다. Redis를 쓰는 서비스가 하나도 없으면 `STUDIO_CHECK_REDIS_LIMITS=false`로 검사를 끕니다.
+- **`default`라는 이름으로 저장된 한도가 둘 이상인 규칙.** 이전 버전은 `label` 없이 API로 보낸 한도마다 이 이름을 저장했습니다. 규칙을 다시 저장하면 고쳐집니다.
+
+이런 문제가 있는 규칙은 API 응답의 `problems`에 `UNNAMED_LIMITS`나 `TOKEN_BUCKET_TOO_LARGE`가 들어 있습니다. 콘솔은 규칙 목록 위에 그 규칙과 고치는 방법을 보여 줍니다. 수정하거나 켜고 끄면서 고쳐졌다면 활동 기록에 남습니다. 가져오기는 규칙의 수만 남깁니다. MCP 서버는 서비스가 규칙을 거부하는 이유를 AI 앱에 알려 줍니다.
 
 ### API 문서
 - Swagger UI: `http://localhost:8090/swagger-ui.html` (`prod` 프로필에서는 비활성화)

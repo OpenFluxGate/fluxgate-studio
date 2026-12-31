@@ -3,7 +3,8 @@
 [한국어](README.ko.md)
 
 Lets AI apps such as Claude Code and Codex read FluxGate Studio: rate limit rules, published policies and
-traffic counts. People sign in with their own Studio account. Nothing can be changed through this server.
+traffic counts. People sign in with their own Studio account. This server changes nothing. When you switch it on, an app
+can also [prepare a change of a rule](#change-a-rule), which an administrator then checks and saves in Studio.
 
 MCP, the Model Context Protocol, is the open standard by which AI apps use the tools of other systems. This server
 speaks revision 2026-07-28 over HTTP. Apps that still use a 2025 revision work on the same address.
@@ -52,6 +53,9 @@ pages of Studio.
 
 The server cannot see which kind a service is. The app is told to ask you when it matters.
 
+When services [refuse a stored rule](../README.md#limits-that-services-refuse), they refuse every request of its rule
+set. The app gets such a rule together with the reason and with what an administrator can do about it.
+
 ### What it never returns
 
 - Names, user ids, keys or IP addresses of the people who call your services. The ranking shows a fingerprint
@@ -66,11 +70,55 @@ The names of rules and limits and the tags come back as your operators wrote the
 of a rule when the app asks for them. Everybody with the role `user` can read them this way, so do not store contact
 data or secrets there. Control characters and invisible characters are removed.
 
+## Change a rule
+
+When an administrator of Studio has switched this on, you can also ask for a change:
+
+- "Raise the limit of `login-per-ip` in `login-api` to 20 requests per minute."
+- "Add a rule to `login-api` that allows each user 100 requests per hour."
+- "Switch off the rule `login-per-ip` in `login-api`."
+
+The app cannot save it. It answers with an address of the Studio console, and the whole change stands in this address. When
+you open it, the console shows the stored values beside the new ones, the other enabled rules of the rule set, and what
+else happens. An administrator checks this and saves it there. A viewer can read it and pass the address on to an
+administrator. The activity log marks a change that was saved this way.
+
+| Tool | Prepares |
+|------|----------|
+| `fluxgate_prepare_rule_change` | New, changed or removed limits of a stored rule, another name, and switching the rule on or off |
+| `fluxgate_prepare_new_rule` | A new rule |
+
+They cannot delete a rule, publish a policy, set a limit for a calendar day, week or month, or limit a rule to certain
+paths or headers. The console cannot create a calendar limit either. Of one that the SDK stored, both can change the
+number. In services with Redis a fixed window of a day starts at midnight UTC. Services that enforce published policies
+do not read stored rules. They get a saved change only when somebody puts it into the policy and publishes that. For a
+rule that is on, both tools refuse a limit that services with Redis cannot count and name an algorithm that can.
+
+Every address starts from the stored rule. When you ask for one more change before the first one is saved, check that the
+new address holds both.
+
+The two tools exist only while `STUDIO_CONSOLE_URL` is set, see step 8 of
+[Add it to an existing installation](#add-it-to-an-existing-installation). Everybody who uses them should know this:
+
+- **Sign in to Studio first, then open the address.** A model can be tricked into giving you the address of another site
+  that looks like Studio. The right address begins like the one of your console. When it begins differently, close the
+  page and do not sign in there.
+- **Anybody can write such an address.** Opening it changes nothing, but somebody who saves without reading can save wrong
+  values. The save button waits until the whole change was on the screen and for one second more, so that a click meant for
+  something else does not save.
+- **An app that controls your browser can also click the save button**, as it can use every other page of the console.
+- **Do not give an app the token of an administrator.** With it the app can save rules in the Admin API, and nobody is
+  asked.
+
+When somebody changed the rule after the address was made, the console says so and does not save. Ask the app for a new
+address then. The console reads the rules once more right before it saves. When anything that you have just read is
+different then, for example another limit of the rule set, it saves nothing, shows the new state and lets you decide again.
+
 ## Try it on your computer
 
 You need the same things as for the [Compose stack of Studio](../README.md#option-a--docker-compose), and port 8091
-must be free too. The line in your hosts file (`/etc/hosts`, on Windows `C:\Windows\System32\drivers\etc\hosts`) needs a
-second name here: `127.0.0.1 keycloak keycloak.localhost`. From the repository root:
+must be free too. The line in your hosts file (`/etc/hosts`, on Windows `C:\Windows\System32\drivers\etc\hosts`) needs
+two more names here: `127.0.0.1 keycloak keycloak.localhost studio.localhost`. From the repository root:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
@@ -78,22 +126,29 @@ docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
 
 This starts Studio as usual and adds the MCP server at `http://localhost:8091/mcp`. Studio waits until Keycloak is set
 up, so a start takes about a minute longer than with the stock file alone. This terminal keeps showing the logs. The
-stack is ready when `http://localhost:3000` opens. Run the next commands in a second terminal.
+stack is ready when `http://studio.localhost:3000` opens. Run the next commands in a second terminal.
 
-A new stack holds no rules and no traffic, so make something to ask about first. Sign in at `http://localhost:3000` with
-`admin/admin` and create a rule, for example `login-per-ip` in the rule set `login-api`. Then load the
-[sample decisions](../README.md#monitoring-and-audit-log), which belong to `login-api` and two other rule sets. There is
-no published policy, so a question about one gets the answer that none was published. After that
-[connect an AI app](#connect-an-ai-app). In the browser that you just used for Studio, the app gets the account `admin`
-as well.
+A new stack holds no rules and no traffic, so make something to ask about first. Sign in at
+`http://studio.localhost:3000` with `admin/admin` and create a rule, for example `login-per-ip` in the rule set
+`login-api`. Then load the [sample decisions](../README.md#monitoring-and-audit-log), which belong to `login-api` and two
+other rule sets. There is no published policy, so a question about one gets the answer that none was published. After
+that [connect an AI app](#connect-an-ai-app). In the browser that you just used for Studio, the app gets the account
+`admin` as well. You can also ask it to [change your rule](#change-a-rule).
 
-The second file changes the stock stack in three places:
+The second file changes the stock stack in six places:
 
 - Keycloak runs in a newer version with a data volume of its own. So realm changes you made in the stock stack do not
   appear here and stay untouched.
 - The address of Keycloak is `http://keycloak.localhost:8080`. Claude Code signs in over plain `http` only to
   `localhost`, to names that end in `.localhost`, and to `127.0.0.1` and `::1`.
+- Studio opens at `http://studio.localhost:3000`. Browsers send the cookies of `localhost` to every program that waits
+  there, whatever its port, and an AI app waits there for the end of the sign in. Under a name of its own the session of
+  Studio does not reach the app. The old address `http://localhost:3000` leads to the new one. If you were signed in
+  there before an update to this version, open it once in the same browser before you connect an app. Only that removes
+  the old cookie.
 - The Admin API checks the audience of a token and accepts only tokens that are meant for it.
+- The console knows the address of this server, so its page **AI apps (MCP)** shows the commands that connect an app.
+- The console and this server know the address of the console, so an app can prepare changes of rules.
 
 Name both files as well when you stop the stack or start it again. With the stock file alone, `down` leaves the MCP server
 running, and `up` replaces the running Keycloak with the one of the stock stack. The sign in from an app then ends at
@@ -106,6 +161,9 @@ docker compose -f docker-compose.yml -f docker-compose.mcp.yml down
 After that, `docker compose up` with the stock file alone brings the stock stack back.
 
 ## Connect an AI app
+
+When the Studio UI has `STUDIO_MCP_PUBLIC_URL`, a console from 0.7.1 on shows these steps too, on the page
+**AI apps (MCP)**. The commands there already hold the address of your installation.
 
 Run the commands for your app. It opens Keycloak in your browser. Sign in with your Studio account. If you are signed in
 to Studio in that browser already, no form appears and the app gets that account. Answer `Yes` when Keycloak asks whether
@@ -124,6 +182,8 @@ claude mcp add --transport http --scope user --client-id fluxgate-mcp-client flu
 ```bash
 claude mcp login fluxgate
 ```
+
+If Claude Code is open, restart it, so that it finds the new server.
 
 Codex CLI signs you in while it adds the server:
 
@@ -166,6 +226,8 @@ same two commands, `codex mcp logout fluxgate` and `codex mcp remove fluxgate`.
   has only the role `admin` and not `user` sees nothing.
 - The menus that Studio shows to viewers apply here too. When a menu is switched off, its tools answer
   `access_denied`.
+- The tools that prepare a change only read the rule and write an address. The rights above would not be enough to save
+  one. Saving needs the session of an administrator in the console.
 - Each person can make 30 calls per minute.
 
 ## Add it to an existing installation
@@ -222,6 +284,14 @@ You need Keycloak 26.2 or newer, Studio 0.6.1 or newer and a reverse proxy that 
 6. **Ask a question.** The answers so far come from this server alone. [Connect an app](#connect-an-ai-app) with your
    public address and ask "Which rule sets rejected the most requests in the last hour?". This needs Keycloak and the
    Admin API as well. When it fails, see [Operate the MCP server](../docs/operations/studio-mcp.md).
+7. **Give the console the address.** This needs Studio UI 0.7.1 or newer. Set `STUDIO_MCP_PUBLIC_URL` to the same
+   address for the Studio UI and start it again. A container has to be created anew for that, for example with
+   `docker compose up -d`. The page **AI apps (MCP)** then shows everybody the commands that connect an app.
+8. **Allow changes, if you want them.** This needs Admin API, Studio UI and MCP server 0.7.1 or newer. Update
+   them in this order. Then set `STUDIO_CONSOLE_URL` to the address at which people open the console, for example
+   `https://studio.example.com`, without a path. Start the Studio UI with it first and this server second. In the other
+   order the app gives out addresses that the console does not open yet. An app that is open finds the
+   [two new tools](#change-a-rule) after a restart. To switch it off, take the variable away in the reverse order.
 
 The address in `KEYCLOAK_ISSUER_URI` has to begin with `https`, because AI apps sign in there and Claude Code refuses
 plain `http`. The Admin API and the Studio UI need the same address, in `KEYCLOAK_ISSUER_URI` and in `KEYCLOAK_ISSUER`.
@@ -241,6 +311,8 @@ The container does not run as root, needs no writable disk besides `/tmp` and st
 | `STUDIO_MCP_PUBLIC_URL` | `http://localhost:8091/mcp` | Address that AI apps use. It must be exactly the address that was given to the Keycloak setup, because Keycloak writes that one into the tokens |
 | `KEYCLOAK_ISSUER_URI` | `http://keycloak.localhost:8080/realms/fluxgate` | Address of the realm as it appears in tokens. Keycloak shows it as `issuer` at `<address of the realm>/.well-known/openid-configuration` |
 | `STUDIO_ADMIN_API_URL` | `http://localhost:8090` | Address of the Admin API |
+| `STUDIO_CONSOLE_URL` | empty | Address at which people open the console, such as `https://studio.example.com`, without a path. With it, apps can [prepare changes of rules](#change-a-rule). Give the Studio UI the same value |
+| `STUDIO_CHECK_REDIS_LIMITS` | `true` | Whether a prepared limit has to be one that services with Redis can count. Give it the same value as in the Admin API |
 | `KEYCLOAK_JWK_SET_URI` | derived from the realm address | Where the signing keys are fetched. Set it when the server reaches Keycloak at another address than the browser |
 | `STUDIO_MCP_TOKEN_ENDPOINT` | derived from the realm address | Where tokens are exchanged, for the same case. Keycloak needs a fixed public address then (`KC_HOSTNAME`). Without it Keycloak refuses every exchange, and the app gets 401 after each sign in |
 | `STUDIO_MCP_CALLS_PER_MINUTE` | `30` | Tool calls per person and minute |

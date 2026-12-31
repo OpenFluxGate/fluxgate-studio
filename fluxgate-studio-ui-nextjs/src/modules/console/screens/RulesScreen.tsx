@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Download, Eye, Pencil, Play, Plus, Trash2, Upload } from 'lucide-react';
 import useSWR from 'swr';
@@ -18,20 +19,26 @@ import {
   toggleRule,
   updateRule,
 } from '@/lib/api';
+import { changeWarnings, type RuleChange } from '@/lib/changeReview';
 import { formatCount } from '@/lib/format';
-import { type MessageKey } from '@/lib/i18n';
+import { type Locale, type MessageKey } from '@/lib/i18n';
 import { algorithmLabel, scopeLabel, valueLabel } from '@/lib/labels';
 import { mapApiRuleToRule, mapRuleToCreateRequest, mapRuleToUpdateRequest } from '@/lib/mappers';
+import { type PreparedKind } from '@/lib/preparedChange';
 import { diffRules, type FieldChange } from '@/lib/ruleDiff';
 import { describeBand, formatLimit } from '@/lib/ruleMeaning';
+import { saveError } from '@/lib/saveError';
 import { windowLabel } from '@/lib/timeRange';
+import { exceedsTokenBucket, TOKEN_BUCKET_TOO_LARGE, tokenBucketAdvice } from '@/lib/tokenBucket';
 import { RuleFormPanel, SimulationPanel } from '@/modules/admin';
-import { type FieldErrors, type Rule, ruleIdentity } from '@/modules/admin/types';
+import { type FieldErrors, type RateBand, type Rule, ruleIdentity } from '@/modules/admin/types';
 
 import { ConfirmChangeDialog } from '../ConfirmChangeDialog';
 import { Field } from '../controls';
 import { useI18n } from '../I18nProvider';
 import { useMe } from '../MeProvider';
+import { PreparedChangeReview, useRuleSetStatus } from '../PreparedChange';
+import { RuleProblems } from '../RuleProblems';
 import { RangeMenu } from '../TimeRangePicker';
 import {
   Badge,
@@ -48,13 +55,10 @@ import {
 } from '../ui';
 import { useLive } from '../useLive';
 
+type Wanted = RuleChange['after'] & Partial<Rule>;
+
 type Pending =
-  | {
-      kind: 'save';
-      rule: Rule | null;
-      data: Partial<Rule> & { id: string };
-      changes: FieldChange[];
-    }
+  | { kind: 'save'; rule: Rule | null; data: Wanted; changes: FieldChange[] }
   | { kind: 'toggle'; rule: Rule; changes: FieldChange[] }
   | { kind: 'delete'; rule: Rule; changes: FieldChange[] };
 
@@ -69,18 +73,49 @@ function toFieldErrors(details: string[]): FieldErrors {
   return errors;
 }
 
+function tooLargeErrors(bands: RateBand[], locale: Locale): FieldErrors {
+  return Object.fromEntries(
+    bands.flatMap((band, index) =>
+      exceedsTokenBucket(band)
+        ? [[`bands[${index}].capacity`, tokenBucketAdvice(band, locale)]]
+        : []
+    )
+  );
+}
+
+// Somebody waits for this answer to save a change.
+const READ_AGAIN_MILLIS = 15_000;
+
+const loadRules = async (signal?: AbortSignal) =>
+  (await fetchRules(undefined, signal)).map(mapApiRuleToRule);
+
+/** Creates a rule, or replaces the stored one that was read when the change began. */
+async function saveRule(stored: Rule | null, wanted: Wanted, prepared: boolean) {
+  if (stored) {
+    // The Admin API keeps the attributes that a request leaves out. A browser would turn a date or
+    // a long number in them into something else.
+    const request = { ...mapRuleToUpdateRequest(wanted), attributes: {} };
+    await updateRule(wanted.id, request, stored.ruleSetId, prepared);
+  } else {
+    await createRule(mapRuleToCreateRequest(wanted), prepared);
+  }
+}
+
 const COUNT_WINDOWS = ['1h', '6h', '24h'] as const;
 type CountWindow = (typeof COUNT_WINDOWS)[number];
 
-export function RulesScreen() {
+/** The list of the rules. Two other addresses open it with a change that is ready to review. */
+export function RulesScreen({ prepared }: { prepared?: PreparedKind }) {
   const { t, locale } = useI18n();
   const { isAdmin } = useMe();
-  const rules = useSWR('rules', async () => (await fetchRules()).map(mapApiRuleToRule));
+  const router = useRouter();
+  const rules = useSWR('rules', () => loadRules());
   const [countWindow, setCountWindow] = useState<CountWindow>('24h');
   const daily = useLive(`overview:${countWindow}`, () => fetchOverview({ window: countWindow }));
 
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Rule | null | undefined>(undefined);
+  const [draft, setDraft] = useState<Rule>();
   const [simulating, setSimulating] = useState<Rule | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
@@ -117,12 +152,15 @@ export function RulesScreen() {
     );
   }, [matches]);
 
-  const message = (err: unknown) =>
-    err instanceof ApiError && err.status === 409
-      ? t('rules.conflict')
-      : err instanceof Error
-        ? err.message
-        : String(err);
+  const pendingChange: RuleChange | null =
+    pending?.kind === 'save'
+      ? { before: pending.rule, after: pending.data }
+      : pending?.kind === 'toggle'
+        ? { before: pending.rule, after: { ...pending.rule, enabled: !pending.rule.enabled } }
+        : null;
+  const { status, asking } = useRuleSetStatus(pendingChange);
+  // The answer of an earlier dialog can be out of date.
+  const ruleSetStatus = asking ? undefined : status;
 
   const confirmPending = async () => {
     if (!pending) return;
@@ -131,40 +169,68 @@ export function RulesScreen() {
     setFormError(null);
     try {
       if (pending.kind === 'toggle') {
-        await toggleRule(pending.rule.id, pending.rule.ruleSetId);
+        await toggleRule(pending.rule.id, pending.rule.ruleSetId, pending.rule.version);
       } else if (pending.kind === 'delete') {
         await deleteRule(pending.rule.id, pending.rule.ruleSetId);
-      } else if (pending.rule) {
-        assertSafeRuleNumbers(pending.rule);
-        await updateRule(
-          pending.data.id,
-          mapRuleToUpdateRequest(pending.data),
-          pending.rule.ruleSetId
-        );
       } else {
-        await createRule(mapRuleToCreateRequest(pending.data));
+        await saveRule(pending.rule, pending.data, Boolean(draft));
       }
       setPending(null);
-      setEditing(undefined);
-      setFormErrors({});
+      closeEditor();
       await rules.mutate();
     } catch (err) {
       setPending(null);
-      if (pending.kind === 'save') {
-        if (err instanceof ApiError && err.details.length > 0) {
+      // The list has to show what the other person made of the rule.
+      if (err instanceof ApiError && err.status === 409) void rules.mutate();
+      if (pending.kind === 'save' && editing !== undefined) {
+        if (err instanceof ApiError && err.code === TOKEN_BUCKET_TOO_LARGE) {
+          setFormErrors(tooLargeErrors(pending.data.bands ?? [], locale));
+        } else if (err instanceof ApiError && err.details.length > 0) {
           setFormErrors(toFieldErrors(err.details));
         }
-        setFormError(message(err));
+        setFormError(saveError(err, [pending.data], locale, !pending.rule));
       } else {
-        setError(message(err));
+        setError(saveError(err, [pending.kind === 'save' ? pending.data : pending.rule], locale));
       }
     } finally {
       setBusy(false);
     }
   };
 
-  const onSave = (data: Partial<Rule> & { id: string }) => {
+  const openEditor = (rule: Rule | null, values?: Rule) => {
+    setFormErrors({});
+    setFormError(null);
+    setDraft(values);
+    setEditing(rule);
+  };
+
+  const closeEditor = () => {
+    setEditing(undefined);
+    setFormErrors({});
+    setFormError(null);
+    // The values of the address were taken over or given up, so it has nothing more to show.
+    if (draft) router.replace('/rules');
+  };
+
+  /** Saves the change of an address as it stands there. Returns why it was refused. */
+  const savePrepared = async (stored: Rule | null, wanted: Rule) => {
+    try {
+      await saveRule(stored, wanted, true);
+      return null;
+    } catch (err) {
+      return saveError(err, [wanted], locale, !stored);
+    } finally {
+      // An answer that got lost says nothing about the rule. The list does.
+      void rules.mutate();
+    }
+  };
+
+  const onSave = (form: Wanted) => {
     const before = editing ?? null;
+    // The Admin API puts a new rule without a rule set into this one.
+    const data = before || form.ruleSetId ? form : { ...form, ruleSetId: 'default' };
+    setFormErrors({});
+    setFormError(null);
     setPending({ kind: 'save', rule: before, data, changes: diffRules(before, data, locale) });
   };
 
@@ -180,7 +246,7 @@ export function RulesScreen() {
       link.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(message(err));
+      setError(saveError(err, [], locale));
     }
   };
 
@@ -188,9 +254,12 @@ export function RulesScreen() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    setError(null);
+    setNotice(null);
+    let payload: CreateRuleRequest[] = [];
     try {
       const parsed = JSON.parse(await file.text());
-      const payload: CreateRuleRequest[] = Array.isArray(parsed) ? parsed : parsed.rules;
+      payload = Array.isArray(parsed) ? parsed : parsed?.rules;
       if (!Array.isArray(payload) || payload.length === 0) {
         setError(t('rules.importInvalid'));
         return;
@@ -203,7 +272,9 @@ export function RulesScreen() {
       setNotice(t('rules.imported', { ...result }));
       await rules.mutate();
     } catch (err) {
-      setError(err instanceof SyntaxError ? t('rules.importNotJson') : message(err));
+      setError(
+        err instanceof SyntaxError ? t('rules.importNotJson') : saveError(err, payload, locale)
+      );
     }
   };
 
@@ -241,15 +312,7 @@ export function RulesScreen() {
               tabIndex={-1}
               onChange={onImport}
             />
-            <button
-              type="button"
-              className={BUTTON_PRIMARY}
-              onClick={() => {
-                setFormErrors({});
-                setFormError(null);
-                setEditing(null);
-              }}
-            >
+            <button type="button" className={BUTTON_PRIMARY} onClick={() => openEditor(null)}>
               <Plus size={14} aria-hidden />
               {t('rules.new')}
             </button>
@@ -289,8 +352,24 @@ export function RulesScreen() {
         )}
       </form>
 
+      {prepared && (
+        <PreparedChangeReview
+          kind={prepared}
+          rules={rules.data}
+          hidden={editing !== undefined || draft !== undefined}
+          traffic={{
+            window: windowLabel(countWindow, locale),
+            data: daily.data,
+            error: daily.error,
+          }}
+          readRules={() => loadRules(AbortSignal.timeout(READ_AGAIN_MILLIS))}
+          showRules={(read) => void rules.mutate(read, { revalidate: false })}
+          save={savePrepared}
+          onEdit={openEditor}
+        />
+      )}
       {error && (
-        <Notice tone="bad" onClose={() => setError(null)}>
+        <Notice tone="bad" onClose={() => setError(null)} reveal>
           {error}
         </Notice>
       )}
@@ -303,6 +382,17 @@ export function RulesScreen() {
         </Notice>
       )}
       {notice && <Notice onClose={() => setNotice(null)}>{notice}</Notice>}
+      <RuleProblems
+        rules={rules.data ?? []}
+        actions={
+          isAdmin
+            ? {
+                saveAgain: (rule) => setPending({ kind: 'save', rule, data: rule, changes: [] }),
+                edit: openEditor,
+              }
+            : undefined
+        }
+      />
 
       <Panel
         title={t('rules.listTitle')}
@@ -463,11 +553,7 @@ export function RulesScreen() {
                               <IconButton
                                 label={t('rules.edit')}
                                 icon={Pencil}
-                                onClick={() => {
-                                  setFormErrors({});
-                                  setFormError(null);
-                                  setEditing(rule);
-                                }}
+                                onClick={() => openEditor(rule)}
                                 quiet
                               />
                               <IconButton
@@ -501,13 +587,10 @@ export function RulesScreen() {
       {editing !== undefined && (
         <RuleFormPanel
           rule={editing}
+          draft={draft}
           serverErrors={formErrors}
           formError={formError}
-          onClose={() => {
-            setEditing(undefined);
-            setFormErrors({});
-            setFormError(null);
-          }}
+          onClose={closeEditor}
           onSave={onSave}
         />
       )}
@@ -524,13 +607,26 @@ export function RulesScreen() {
                 ? t(pending.rule.enabled ? 'rules.turnOff' : 'rules.turnOn')
                 : undefined
           }
-          warning={
-            pending.kind === 'delete'
-              ? t('rules.deleteWarning')
-              : pending.kind === 'toggle'
-                ? t(pending.rule.enabled ? 'rules.turnOffWarning' : 'rules.turnOnWarning')
-                : undefined
+          note={
+            pending.kind === 'save' && pending.changes.length === 0
+              ? t('rules.saveUnchanged')
+              : undefined
           }
+          warnings={[
+            ...(pendingChange
+              ? changeWarnings(pendingChange, rules.data, ruleSetStatus, locale)
+              : []),
+            t(
+              pending.kind === 'delete'
+                ? 'rules.deleteWarning'
+                : pending.kind === 'save'
+                  ? 'rules.confirmWarning'
+                  : pending.rule.enabled
+                    ? 'rules.turnOffWarning'
+                    : 'rules.turnOnWarning'
+            ),
+          ]}
+          loading={pendingChange !== null && ruleSetStatus === undefined}
           onCancel={() => setPending(null)}
           onConfirm={confirmPending}
         />

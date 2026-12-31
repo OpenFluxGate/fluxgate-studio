@@ -4,7 +4,7 @@
 
 [한국어](README.ko.md)
 
-Studio **0.7.0** is built on **FluxGate core 0.7.0**. From 0.7.0 on, both projects share the first two numbers: use Studio 0.7.x with core 0.7.x. Install a matching API and UI pair; see the [changelog](CHANGELOG.md) and [Korean release notes](docs/releases/0.7.0.ko.md).
+Studio **0.7.1** is built on **FluxGate core 0.7.0**. From 0.7.0 on, both projects share the first two numbers: use Studio 0.7.x with core 0.7.x. Install a matching API and UI pair; see the [changelog](CHANGELOG.md) and [Korean release notes](docs/releases/0.7.1.ko.md).
 
 This repository owns `fluxgate-studio-admin-api`, `fluxgate-studio-ui-nextjs` and the optional `fluxgate-studio-mcp`. It uses the engine and MongoDB repository supplied by the separate FluxGate core repository. The Envoy authorization service belongs to the core repository. Draft rule editing and immutable-policy publication are separate operations; see [deploy/README.md](deploy/README.md) for the paired LTS / Envoy build contract and publication API. Local Git worktree names are development checkout names, not product components.
 
@@ -43,7 +43,7 @@ This repository owns `fluxgate-studio-admin-api`, `fluxgate-studio-ui-nextjs` an
 - **Dark by default**, light and system themes, English and Korean
 - **Settings**: every user picks the language (English or Korean) and the theme. Admins replace the top left icon and the favicon, which apply to every user and the sign in page as soon as they are saved, and are recorded in the audit log.
 - **Rule simulation**: dry-run a burst against a rule's bands
-- **AI apps** (optional): apps such as Claude Code and Codex read rules, published policies and traffic counts through a read-only [MCP server](fluxgate-studio-mcp/README.md). People sign in with their Studio account.
+- **AI apps** (optional): apps such as Claude Code and Codex read rules, published policies and traffic counts through a read-only [MCP server](fluxgate-studio-mcp/README.md). People sign in with their Studio account. The console page **AI apps (MCP)** shows how to connect. An app can also [prepare a change of a rule](fluxgate-studio-mcp/README.md#change-a-rule) when you allow it. Nothing is saved before an administrator has checked the change in the console.
 
 ## Tech Stack
 
@@ -73,7 +73,7 @@ This repository owns `fluxgate-studio-admin-api`, `fluxgate-studio-ui-nextjs` an
 
 Studio renders its interface in Next.js. The Admin API returns decision events as paginated JSON. Its Spring MVC dispatcher rejects application views before invoking a view resolver or a view's renderer. Controller and exception-handler responses that use Spring emitters, streaming bodies or reactive publishers return HTTP 406 before MVC starts an event stream. This also applies to bodies wrapped in `ResponseEntity`. Asking the events endpoint for `application/json` works normally. An SSE-only request receives HTTP 406. The framework's HTML error route returns a fixed page with the HTTP status.
 
-Studio 0.7.0 retains Spring MVC 6.2.19, the last public release of that line. These controls disable the rendering features involved in the two Spring advisories for the shipped Admin API. Recheck deployments that add servlet code, rendering libraries or custom error resolvers. Upgrade to a patched Spring line when available for your deployment. [XSLT view advisory](https://spring.io/security/cve-2026-47884/) · [SSE view fragment advisory](https://spring.io/security/cve-2026-47890/)
+Studio 0.7.1 retains Spring MVC 6.2.19, the last public release of that line. These controls disable the rendering features involved in the two Spring advisories for the shipped Admin API. Recheck deployments that add servlet code, rendering libraries or custom error resolvers. Upgrade to a patched Spring line when available for your deployment. [XSLT view advisory](https://spring.io/security/cve-2026-47884/) · [SSE view fragment advisory](https://spring.io/security/cve-2026-47890/)
 
 ## Quick Start
 
@@ -118,11 +118,15 @@ Stop with `docker compose down`; stored data remains in the named volumes.
 #### Connect AI apps (optional)
 
 To add the MCP server to this stack, start it with the second compose file. Port 8091 must be available too, and the
-line in your hosts file needs a second name, `127.0.0.1 keycloak keycloak.localhost`:
+line in your hosts file needs two more names, `127.0.0.1 keycloak keycloak.localhost studio.localhost`. Studio opens at
+`http://studio.localhost:3000` then:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.mcp.yml up --build
 ```
+
+The console page **AI apps (MCP)** then shows the commands that connect Claude Code or Codex to this stack, and how to
+let one of them prepare a change of a rule.
 
 Stop it with both files as well. With the stock file alone the MCP server keeps running:
 
@@ -186,6 +190,13 @@ KEYCLOAK_CLIENT_ID=fluxgate-studio
 KEYCLOAK_CLIENT_SECRET=fluxgate-studio-secret
 KEYCLOAK_ISSUER=http://keycloak:8080/realms/fluxgate
 
+# Optional address of the MCP server, the same value as in the MCP server. The console page
+# for AI apps puts it into the commands that connect an app.
+STUDIO_MCP_PUBLIC_URL=
+# Optional address at which people open this console, the same value as in the MCP server. With it
+# AI apps can prepare changes of rules that an administrator checks and saves here.
+STUDIO_CONSOLE_URL=
+
 # Console language before the operator picks one (en or ko). Default en.
 NEXT_PUBLIC_DEFAULT_LOCALE=en
 # Optional link shown on the overview, for example your APM dashboard
@@ -210,6 +221,11 @@ fluxgate:
     rule-collection: rate_limit_rules
 ```
 
+Published policies stand in two more collections, `<rule-collection>_policies` and `<rule-collection>_revisions`. The
+console asks whether a rule set has a published policy before it saves or switches a rule, and so do the tools of the MCP
+server that prepare changes. If MongoDB access is granted per collection, allow the Studio account to find in both, even
+when you publish no policy.
+
 #### Monitoring and audit log
 
 ```yaml
@@ -227,6 +243,8 @@ fluxgate:
       retention: ${STUDIO_AUDIT_RETENTION:730d}      # 0 keeps entries forever
     settings:
       collection: ${STUDIO_SETTINGS_COLLECTION:studio_settings}  # console logo and favicon
+    rules:
+      check-redis-limits: ${STUDIO_CHECK_REDIS_LIMITS:true}      # see "Limits that services refuse"
 ```
 
 The console reads only these fields of each decision: `timestamp` (epoch ms), `allowed`, `ruleSetId`, `ruleId`,
@@ -238,7 +256,8 @@ At startup the Admin API creates three indexes on the event collection: `{timest
 not create indexes, set `FLUXGATE_EVENT_CREATE_INDEXES=false` and ask your DBA to create them. A failed index
 creation only logs a warning.
 
-To see the console with data on a laptop, load two hours of sample decisions into the Compose MongoDB:
+An overview without any decision offers sample data, made in the browser and never stored. To see every page of the
+console with data on a laptop, load two hours of sample decisions into the Compose MongoDB:
 
 ```bash
 docker cp docker/demo-events.js fluxgate-mongo:/tmp/demo-events.js
@@ -288,6 +307,7 @@ Reads require `ROLE_USER` or `ROLE_ADMIN`; every mutating endpoint requires `ROL
 | PATCH | `/api/rules/{id}/toggle` | admin | Toggle enabled/disabled (compare-and-set, `409` on a concurrent edit) |
 | DELETE | `/api/rules/{id}` | admin | Delete a rule |
 | DELETE | `/api/rules?ruleSetId=` | admin | Delete every rule of a rule set |
+| GET | `/api/rule-set-status?ruleSetId=` | user, admin | Whether the rule set has a published policy, and how many keys its deny list holds (`{published, deniedKeys}`) |
 | GET | `/api/me` | user, admin | Caller, roles, write capability and effective menu IDs |
 | GET | `/api/settings/menus` | admin | Current policy with its version and the two menu lists, `admin` and `user` |
 | PUT | `/api/settings/menus` | admin | Save both lists using the version returned by GET. A stale version returns HTTP 409. |
@@ -305,6 +325,10 @@ Every rule and policy change is written to the audit log after it succeeds. If t
 the response carries `X-Studio-Audit: failed`, which the console shows as a warning. A key lookup that cannot be
 recorded is refused with `503`.
 
+`POST /api/rules` and `PUT /api/rules/{id}` accept `?prepared=true`. The console sends it when somebody saves a change
+that came with an address, for example from an AI app, and the audit log then marks the entry. The caller sets the mark
+itself, so it is a hint and no proof.
+
 ### Pagination
 
 `GET /api/rules` returns a plain JSON array when neither `page` nor `size` is supplied, which keeps
@@ -319,9 +343,30 @@ quoted ETag that the API returns). A stale version is answered with `409 Conflic
 listing `expectedVersion` and `actualVersion`, so concurrent edits are rejected rather than silently
 overwritten.
 
-`PATCH /api/rules/{id}/toggle` takes no version from the client - it reads the rule and writes it back
-through the same compare-and-set - but it fails the same way with `409 Conflict` when another writer
-changed the rule in between, instead of losing that change.
+`PATCH /api/rules/{id}/toggle` turns the stored state around, so send the version that you saw as an
+`If-Match` header, as the console does. When somebody else changed the rule meanwhile, the answer is
+`409 Conflict` and nothing happens. Without the header a rule that somebody else just switched off would go
+on again. A change at the very moment of the write is answered with `409` in both cases.
+
+### Limits that services refuse
+
+A service that cannot load or count one rule refuses every request of the rule set, by default with 503. Studio
+keeps such rules out and shows the ones that are already stored:
+
+- **Token buckets that are too large for Redis.** The token bucket is the default algorithm. In services that use
+  Redis, its number of requests times its window in seconds may be at most 9,007,199,254. That is 104,249 requests a
+  day or 3,474 in 30 days. The Admin API answers `400` with the code `TOKEN_BUCKET_TOO_LARGE` when a larger one is
+  created, edited, imported or switched on. Use the sliding or fixed window for such a limit, and the fixed window
+  for more than seven days, because Redis forgets a token bucket or a sliding window after seven days without a
+  request. A rule that is off may keep such a limit, so switching a rule off always works. Services without Redis have
+  no such bound: when none of your services uses Redis, set `STUDIO_CHECK_REDIS_LIMITS=false`.
+- **Several limits stored under the name `default`.** Earlier releases stored that name for each limit that was sent
+  to the API without a `label`. Every save corrects such a rule.
+
+A stored rule that has one of these problems carries `problems` in the answers of the API, with `UNNAMED_LIMITS` or
+`TOKEN_BUCKET_TOO_LARGE`. The console names it above the rule list and offers the way to correct it. The activity log
+says when an edit or the switch corrected it. For an import it only counts the rules. The MCP server tells AI apps why
+services refuse the rule.
 
 ### API Documentation
 - Swagger UI: `http://localhost:8090/swagger-ui.html` (disabled in the `prod` profile)
@@ -347,9 +392,9 @@ outside a laptop.
 | 7 | Every secret injected from the environment: `FLUXGATE_MONGO_URI`, `FLUXGATE_REDIS_URI`, `FLUXGATE_CONTROL_SECRET`, `NEXTAUTH_SECRET`, `KEYCLOAK_CLIENT_SECRET`. No defaults from the dev realm survive into a deployment. | both services |
 | 8 | `ADMIN_API_URL` set for the UI service. Without it the UI calls `http://localhost:8090`, and the prebuilt UI of 0.5.0 to 0.6.1 calls the address of the project's own Admin API instead. | UI environment |
 | 9 | Actuator: only `health,info,metrics` exposed and `management.endpoint.health.show-details=when_authorized` (health details name the internal Redis/Mongo hosts). | `application-prod.yml` |
-| 10 | UI security headers served on every response: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Check them with `curl -I` against the deployed UI, because a reverse proxy can strip or override them. | `fluxgate-studio-ui-nextjs/next.config.ts` |
+| 10 | UI security headers served on every response: `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cross-Origin-Opener-Policy: same-origin`. Check them with `curl -I` against the deployed UI, because a reverse proxy can strip or override them. | `fluxgate-studio-ui-nextjs/next.config.ts` |
 | 11 | BFF proxy allow-list unchanged, or extended by the rules below. | `fluxgate-studio-ui-nextjs/src/app/api/proxy/[...path]/route.ts` |
-| 12 | Only with the MCP server: HTTPS in front of it, row 2 in force, and a secret of your own in `STUDIO_MCP_CLIENT_SECRET`. The steps are in [its README](fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation). | MCP server environment, Keycloak |
+| 12 | Only with the MCP server: HTTPS in front of it, row 2 in force, and a secret of your own in `STUDIO_MCP_CLIENT_SECRET`. Give the UI the `STUDIO_MCP_PUBLIC_URL` of the MCP server too, so that the console can show how to connect. The steps are in [its README](fluxgate-studio-mcp/README.md#add-it-to-an-existing-installation). | MCP server environment, UI environment, Keycloak |
 
 ### Extending the BFF proxy allow-list
 
@@ -358,6 +403,9 @@ browser can reach, so it has to stay a prefix allow-list over validated segments
 
 - Add **prefixes**, never a catch-all. `api/rules` and `api/dashboard` match themselves and anything
   below them; an empty prefix would match everything.
+- When the browser only has to read one path, add it to `READ_ONLY_PATHS`. It opens for `GET` and `HEAD` and nothing below
+  it does. Never add `api/rule-sets`, because the calls that publish and roll back a policy are below it. The console
+  asks `api/rule-set-status` instead.
 - Keep the per segment validation. Next.js URL-decodes `[...path]` before the handler sees it, so
   `%2e%2e` arrives as `..` and `%2f` as `/`; a joined-string check alone is defeated by the `..`
   normalisation that `fetch` performs (`api/rules/%2e%2e/%2e%2e/actuator/metrics` would resolve to

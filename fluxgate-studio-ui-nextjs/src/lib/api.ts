@@ -34,6 +34,16 @@ export interface ApiRule {
   attributes: Record<string, unknown>;
   /** Optimistic locking token, echoed back on update. */
   version: number;
+  /** Why services refuse the rule as it is stored. Missing when they can load it. */
+  problems?: string[];
+}
+
+/** What a rule set holds that its rules do not show. */
+export interface ApiRuleSetStatus {
+  /** Services that enforce published policies apply a change only after the next publication. */
+  published: boolean;
+  /** The number of keys on the deny list. The keys themselves stay in the Admin API. */
+  deniedKeys: number;
 }
 
 export interface ApiPage<T> {
@@ -110,7 +120,9 @@ class ApiError extends Error {
     public status: number,
     message: string,
     /** Per-field messages from `ErrorResponse.details`, e.g. `["name: name is required"]`. */
-    public details: string[] = []
+    public details: string[] = [],
+    /** Names a refusal that this console explains in its own words. */
+    public code?: string
   ) {
     super(message);
     this.name = 'ApiError';
@@ -413,7 +425,8 @@ async function handleResponse<T>(response: Response): Promise<T> {
     throw new ApiError(
       response.status,
       errorData.message || `HTTP ${response.status}`,
-      Array.isArray(errorData.details) ? errorData.details : []
+      Array.isArray(errorData.details) ? errorData.details : [],
+      typeof errorData.code === 'string' ? errorData.code : undefined
     );
   }
 
@@ -432,11 +445,11 @@ export async function fetchDashboardStats(): Promise<ApiDashboardStats> {
 }
 
 // Rules API
-export async function fetchRules(ruleSetId?: string): Promise<ApiRule[]> {
+export async function fetchRules(ruleSetId?: string, signal?: AbortSignal): Promise<ApiRule[]> {
   const url = ruleSetId
     ? `${API_BASE_PATH}/api/rules?ruleSetId=${encodeURIComponent(ruleSetId)}`
     : `${API_BASE_PATH}/api/rules`;
-  const response = await fetch(url);
+  const response = await fetch(url, { signal });
   return handleResponse<ApiRule[]>(response);
 }
 
@@ -504,9 +517,20 @@ export function assertSafeRuleNumbers(rule: unknown): void {
   }
 }
 
-export async function createRule(request: CreateRuleRequest): Promise<ApiRule> {
+/** Somebody waits for this answer before saving, so it may not take long. */
+export async function fetchRuleSetStatus(ruleSetId: string): Promise<ApiRuleSetStatus> {
+  const query = new URLSearchParams({ ruleSetId });
+  return handleResponse<ApiRuleSetStatus>(
+    await fetch(`${API_BASE_PATH}/api/rule-set-status?${query.toString()}`, {
+      signal: AbortSignal.timeout(5000),
+    })
+  );
+}
+
+/** A prepared change came with an address. The activity log tells that. */
+export async function createRule(request: CreateRuleRequest, prepared = false): Promise<ApiRule> {
   assertSafeRuleNumbers(request);
-  const response = await fetch(`${API_BASE_PATH}/api/rules`, {
+  const response = await fetch(`${API_BASE_PATH}/api/rules${prepared ? '?prepared=true' : ''}`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(request),
@@ -517,10 +541,13 @@ export async function createRule(request: CreateRuleRequest): Promise<ApiRule> {
 export async function updateRule(
   id: string,
   request: UpdateRuleRequest,
-  ruleSetId?: string | null
+  ruleSetId?: string | null,
+  prepared = false
 ): Promise<ApiRule> {
   assertSafeRuleNumbers(request);
-  const response = await fetch(ruleUrl(id, ruleSetId), {
+  const url = ruleUrl(id, ruleSetId);
+  const origin = prepared ? `${url.includes('?') ? '&' : '?'}prepared=true` : '';
+  const response = await fetch(url + origin, {
     method: 'PUT',
     headers: { ...JSON_HEADERS, 'If-Match': String(request.version) },
     body: JSON.stringify(request),
@@ -535,9 +562,15 @@ export async function deleteRule(id: string, ruleSetId?: string | null): Promise
   return handleResponse<void>(response);
 }
 
-export async function toggleRule(id: string, ruleSetId?: string | null): Promise<ApiRule> {
+/** Switches a rule that still is as the person saw it. */
+export async function toggleRule(
+  id: string,
+  ruleSetId: string | null,
+  version: number
+): Promise<ApiRule> {
   const response = await fetch(ruleUrl(id, ruleSetId, '/toggle'), {
     method: 'PATCH',
+    headers: { 'If-Match': String(version) },
   });
   return handleResponse<ApiRule>(response);
 }

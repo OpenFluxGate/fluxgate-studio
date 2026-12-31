@@ -105,6 +105,7 @@ services:
       FLUXGATE_MONGO_DB: fluxgate
       FLUXGATE_REDIS_URI: redis://redis:6379
       FLUXGATE_CONTROL_SECRET: ${FLUXGATE_CONTROL_SECRET:-local-dev-notifier-secret-change-me}
+      STUDIO_CHECK_REDIS_LIMITS: ${STUDIO_CHECK_REDIS_LIMITS:-true}
     ports:
       - '8090:8090'
     healthcheck:

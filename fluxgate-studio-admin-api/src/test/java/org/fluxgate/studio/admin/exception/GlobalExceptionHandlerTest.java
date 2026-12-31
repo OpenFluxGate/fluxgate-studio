@@ -50,7 +50,23 @@ class GlobalExceptionHandlerTest {
           .andExpect(status().isBadRequest())
           .andExpect(jsonPath("$.status").value(400))
           .andExpect(jsonPath("$.error").value("Bad Request"))
-          .andExpect(jsonPath("$.message").value("Rule bands cannot be empty"));
+          .andExpect(jsonPath("$.message").value("Rule bands cannot be empty"))
+          .andExpect(jsonPath("$.code").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("should pass on the code that tells a refusal apart")
+    void shouldReturnTheCodeOfARefusal() throws Exception {
+      when(testService.doSomething())
+          .thenThrow(new InvalidRuleException("bands[0].capacity", "is too large", "TOO_LARGE"));
+
+      mockMvc
+          .perform(get("/test"))
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.code").value("TOO_LARGE"))
+          .andExpect(
+              jsonPath("$.details[0]")
+                  .value("bands[0].capacity: Invalid field 'bands[0].capacity': is too large"));
     }
   }
 

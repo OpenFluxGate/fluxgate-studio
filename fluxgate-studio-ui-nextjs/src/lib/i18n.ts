@@ -79,6 +79,13 @@ export const en = {
   'overview.topRejected': 'Most rejected keys',
   'overview.noEvents':
     'No decision history yet. Check that your services write to the event collection.',
+  'sample.offer': 'Sample data shows what this page looks like with traffic.',
+  'sample.show': 'Show sample data',
+  'sample.hide': 'Turn sample off',
+  'sample.badge': 'Sample data',
+  'sample.on':
+    'This is sample data, not real traffic. It appears on this page only and turns off by itself once a real decision is recorded.',
+  'sample.ended': 'A real decision was recorded, so the sample data was turned off.',
   'overview.external': 'External dashboard',
   'overview.never': 'none in 24h',
   'col.ruleSet': 'Rule set',
@@ -128,6 +135,43 @@ export const en = {
     'Saving resets the counts in progress in every service that uses this rule set.',
   'rules.confirmSave': 'Reset counts and save',
   'rules.conflict': 'Someone else changed this rule first. Reload and edit again.',
+  'rules.idTaken': 'This rule set already has a rule with this ID. Nothing was saved.',
+  'rules.notAllowed': 'You have no permission to change rules. Nothing was saved.',
+  'prepared.origin': 'This change came with the address. Nothing is saved yet.',
+  'prepared.anyone': 'Anybody can write such an address. Check the values before you save.',
+  'prepared.viewer':
+    'Only an administrator can save it. Send the address of this page to one of them.',
+  'prepared.noMenu':
+    'Your account does not have the Rules menu, so the change in this address is not shown either. Send the address of this page to an administrator who can change rules.',
+  'prepared.edit': 'Change the values',
+  'prepared.more': 'There is more below. You can save once you have seen all of it.',
+  'prepared.wait': 'You can save one second after you have seen all of it.',
+  'prepared.reread': 'Something below changed while this page was open. Check it once more.',
+  'prepared.copy': 'Copy the address',
+  'prepared.copied': 'The address is copied.',
+  'prepared.copyFailed': 'Could not copy. Copy the address from the address bar of the browser.',
+  'prepared.invalid':
+    'Studio cannot read the change in this address. A part of the address may have got lost on the way. Nothing was saved. Copy the whole address once more, or ask for a new one.',
+  'prepared.missing': 'The rule that this address changes does not exist. Nothing was saved.',
+  'prepared.exists':
+    'This address adds a rule, but the rule set already has a rule with this ID. Somebody may have saved it from here with other values. Nothing was saved now. To change that rule, ask for a change of it. Only for one more rule ask for an address with another ID.',
+  'prepared.outdated':
+    'The rule changed after this address was made. Nothing was saved. If you still want the change, ask for a new address.',
+  'prepared.inexact':
+    'This rule holds a number that is too large for the console, which would save it rounded. Nothing was saved. Such a rule can only be changed through the Admin API. You can still switch it on or off in the rule list.',
+  'prepared.done': 'The change in this address was saved.',
+  'prepared.saved': 'The change in this address is already saved.',
+  'prepared.off':
+    'This console does not open prepared changes. For that, the operator of Studio has to set STUDIO_CONSOLE_URL of the Studio UI. Nothing was saved.',
+  'prepared.wrong':
+    'This console cannot open prepared changes, because STUDIO_CONSOLE_URL of the Studio UI is not the address of this console. Tell the operator of Studio. Nothing was saved.',
+  'rules.problem.UNNAMED_LIMITS':
+    'Services cannot load this rule, so they refuse every request of its rule set. The rule has more than one limit without a name. Save it again to correct it.',
+  'rules.problem.TOKEN_BUCKET_TOO_LARGE':
+    'Services that use Redis cannot count this rule, so they refuse every request of its rule set.',
+  'rules.notSaved': 'Nothing was saved.',
+  'rules.saveAgain': 'Save again',
+  'rules.saveUnchanged': 'No value changes. The rule is stored again with the values it has now.',
   'rules.empty': 'No rules match.',
   'keys.title': 'Key lookup',
   'keys.transform': 'Match as',
@@ -154,6 +198,7 @@ export const en = {
   'audit.search': 'Search rule set or rule',
   'audit.detail': 'Detail',
   'audit.lookupOf': 'Looked up {value}',
+  'audit.prepared': 'From a prepared address',
   'action.RULE_CREATE': 'Rule created',
   'action.RULE_UPDATE': 'Rule updated',
   'action.RULE_TOGGLE': 'Rule toggled',
@@ -170,6 +215,7 @@ export const en = {
   'unit.second': '{n}s',
   'unit.minute': '{n} min',
   'unit.hour': '{n} h',
+  'unit.days': '{n} days',
   'ago.seconds': '{n}s ago',
   'ago.minutes': '{n}m ago',
   'ago.hours': '{n}h ago',
@@ -212,6 +258,7 @@ export const en = {
   'common.skip': 'Skip to content',
   'common.copy': 'Copy',
   'common.copied': 'Copied',
+  'common.copyByHand': 'Could not copy. The text is selected, so copy it yourself.',
   'common.info': 'About this panel',
   'common.items': '{from}–{to} of {total}',
   'common.loadFailed': 'Could not load this panel.',
@@ -236,6 +283,10 @@ export const en = {
   'rules.toggleLabel': 'Turn {id} on or off',
   'rules.actions': 'Actions',
   'limit.compact': '{capacity} per {window}',
+  'limit.tooLarge':
+    'In services that use Redis, a token bucket holds at most {max} requests per {window}. Choose the sliding or fixed window for a larger limit.',
+  'limit.tooLargeLong':
+    'In services that use Redis, a token bucket holds at most {max} requests per {window}. Choose the fixed window for a larger limit.',
   'scope.PER_USER': 'Per user',
   'scope.PER_IP': 'Per IP',
   'scope.PER_API_KEY': 'Per API key',
@@ -258,6 +309,7 @@ export const en = {
   'field.ruleSetId': 'Rule set',
   'field.tags': 'Tags',
   'field.attributes': 'Attributes',
+  'field.problems': 'Why services refuse the rule',
   'field.deletedCount': 'Deleted',
   'field.total': 'Total',
   'field.created': 'Created',
@@ -265,18 +317,22 @@ export const en = {
   'value.true': 'on',
   'value.false': 'off',
   'value.empty': 'none',
+  'value.UNNAMED_LIMITS': 'several limits without a name',
+  'value.TOKEN_BUCKET_TOO_LARGE': 'a token bucket that Redis cannot count',
   'form.newTitle': 'New rule',
   'form.editTitle': 'Edit rule',
   'form.idHint': 'Letters, digits, hyphens and underscores.',
   'form.idReadOnly': 'The rule ID cannot be changed.',
-  'form.ruleSetHint': 'Services look up rules by this rule set ID.',
+  'form.ruleSetReadOnly': 'A rule stays in its rule set.',
+  'form.ruleSetHint':
+    'Services look up rules by this rule set ID. An empty field means the rule set default.',
   'form.tagsHint': 'Separate with commas.',
   'form.enabled': 'Apply this rule',
   'form.addBand': 'Add limit',
   'form.removeBand': 'Remove limit {n}',
   'form.window': 'Window (seconds)',
   'form.capacity': 'Requests',
-  'form.label': 'Band name',
+  'form.label': 'Limit name',
   'form.algorithm': 'Algorithm',
   'form.algorithmCalendar': 'This limit resets on the calendar, so it keeps the fixed window.',
   'algorithm.TOKEN_BUCKET': 'Token bucket',
@@ -324,6 +380,37 @@ export const en = {
   'confirm.field': 'Field',
   'confirm.before': 'Before',
   'confirm.after': 'After',
+  'confirm.limit': 'Limit per {window}',
+  'confirm.requests': '{count}',
+  'confirm.factor': '×{times}',
+  'confirm.same': 'Unchanged: {list}',
+  'confirm.others': 'Other enabled rules in this rule set: {list}',
+  'confirm.andMore': '{list} and {count} more',
+  'confirm.traffic': '{window}, {set}: {total} requests, {rejected} rejected',
+  'confirm.trafficNone': '{window}, {set}: no recorded requests',
+  'confirm.trafficLoading': '{window}, {set}: counting the requests…',
+  'confirm.trafficFailed': '{window}, {set}: the requests could not be counted',
+  'confirm.noRuleLeft':
+    'No enabled rule is left in this rule set, so services that use the stored rules will not limit its requests any more.',
+  'confirm.deniedKeys':
+    'The deny list of this rule set holds {count} keys. Services look up a caller on it only by what the enabled rules count, so they may stop blocking these keys.',
+  'confirm.removedLimit':
+    'Without its limit of {limit}, this rule lets about {count} requests pass in {window}.',
+  'confirm.forgotten':
+    'Services with Redis forget the count of a limit over more than 7 days when no request came for 7 days. With the fixed window they do not.',
+  'confirm.newRuleSet':
+    'The rule set {set} has no rule yet. Check that its ID is right. A service uses it only when the configuration of the service names it.',
+  'confirm.everyRequest':
+    'The new rule applies to every request that uses this rule set. It cannot be limited to paths or headers.',
+  'confirm.staysOff':
+    'This rule is off after saving. Its limits do not apply until somebody turns it on.',
+  'confirm.published':
+    'This rule set has a published policy. Services that enforce published policies get the change only when somebody puts it into the policy and publishes that.',
+  'confirm.statusUnknown':
+    'Studio could not find out whether this rule set has a published policy or a deny list.',
+  'confirm.statusLoading': 'Checking whether this rule set has a published policy or a deny list…',
+  'confirm.largeStep':
+    'A limit grows or shrinks by a factor of {times} or more. Check the numbers.',
   'keys.empty': 'Enter a member number or cookie ID to see how that key was treated.',
   'keys.window': 'Period',
   'keys.format': 'Key format',
@@ -515,6 +602,157 @@ export const en = {
   'live.canvasGauges': 'Throughput {rate} requests per second. Reject rate {pct}.',
   'live.canvasEq': 'Requests per second by rule set. {list}',
   'live.maskedKeys': 'Keys are masked for every role.',
+
+  'nav.aiApps': 'AI apps (MCP)',
+  'aiApps.title': 'AI apps (MCP)',
+  'aiApps.intro':
+    'Ask an AI app such as Claude Code or Codex about the rules and the traffic of FluxGate. The app reads through an MCP server and cannot change anything. MCP is the open standard that connects AI apps to other systems.',
+  'aiApps.introChanges':
+    'Ask an AI app such as Claude Code or Codex about the rules and the traffic of FluxGate, or let it prepare a change of a rule. The app only reads, through an MCP server. An administrator checks the change in Studio and saves it. MCP is the open standard that connects AI apps to other systems.',
+  'aiApps.app': 'Your app',
+  'aiApps.app.claude': 'Claude Code',
+  'aiApps.app.codex': 'Codex',
+  'aiApps.app.other': 'Other',
+  'aiApps.noUserRole':
+    'This account does not have the role `user`, so an app cannot read anything with it. Add the role in Keycloak.',
+  'aiApps.connect': 'Connect',
+  'aiApps.add': 'Add the MCP server',
+  'aiApps.addHelp': 'Run this in a terminal. You only need to do it once.',
+  'aiApps.signIn': 'Sign in',
+  'aiApps.signInHelp':
+    'Your browser opens. Sign in with your Studio account. If you are already signed in to Studio in that browser, no form appears and the app uses that account. Answer `Yes` when you are asked to allow access.',
+  'aiApps.signInAgain.claude':
+    'By default the sign in ends after 30 minutes without use. Then do this step again. If you reach the computer with the app over SSH, see "When it does not work" below.',
+  'aiApps.addAndSignIn': 'Add the MCP server and sign in',
+  'aiApps.addAndSignInHelp':
+    'Run this in a terminal and your browser opens. Sign in with your Studio account. If you are already signed in to Studio in that browser, no form appears and the app uses that account. Answer `Yes` when you are asked to allow access.',
+  'aiApps.signInAgain.codex':
+    'By default the sign in ends after 30 minutes without use. Then run `codex mcp login fluxgate`. If you reach the computer with the app over SSH, see "When it does not work" below.',
+  'aiApps.check': 'Check the connection',
+  'aiApps.checkHelp.claude':
+    'You are connected when the `fluxgate` line says `Connected`. If Claude Code is open, restart it. Then ask your question.',
+  'aiApps.checkHelp.codex':
+    'You are connected when the `fluxgate` line says `OAuth`. Start a new conversation in Codex and ask your question.',
+  'aiApps.valuesHelp':
+    'Enter these values where your app adds an MCP server. When the app opens your browser, sign in there with your Studio account and answer `Yes` when you are asked to allow access.',
+  'aiApps.value.address': 'Address',
+  'aiApps.value.transport': 'Transport',
+  'aiApps.value.clientId': 'Client ID',
+  'aiApps.value.scope': 'Scope',
+  'aiApps.value.secret': 'Client secret',
+  'aiApps.value.noSecret': 'None, leave it empty',
+  'aiApps.valuesNote':
+    'An app can connect when it lets you enter a client ID and returns to `localhost` or `127.0.0.1` after the sign in. The connectors of Claude Desktop and AI services that you use in a browser cannot connect.',
+  'aiApps.questions': 'What to ask',
+  'aiApps.question.rejected': 'Which rule sets rejected the most requests in the last hour?',
+  'aiApps.question.change': 'Which rule sets have a higher reject rate now than an hour ago?',
+  'aiApps.question.rules': 'List the stored rules by rule set and explain their limits.',
+  'aiApps.question.peak': 'When in the last 24 hours were the most requests rejected?',
+  'aiApps.questionsNote':
+    'The app can make mistakes when it adds up or explains the numbers. It gets times in UTC, so a time in an answer can differ from the one in Studio. Check in Studio before you act on an answer.',
+  'aiApps.changes': 'Change a rule',
+  'aiApps.changes.ask': 'Ask for the change',
+  'aiApps.changes.limit': 'Raise the limit of login-per-ip in login-api to 20 requests per minute.',
+  'aiApps.changes.new': 'Add a rule to login-api that allows each user 100 requests per hour.',
+  'aiApps.changes.askHelp':
+    'You can also ask the app to switch a rule on or off, to rename it or to remove one of its limits. It cannot delete a rule, publish a policy or limit a rule to certain paths or headers.',
+  'aiApps.changes.open': 'Open the address in the answer',
+  'aiApps.changes.openHelp':
+    'The app answers with an address of this Studio. Nothing is saved yet. Open the address in this browser, where you are signed in. If a sign in page appears, check that its address begins like the one of this page before you choose `Sign in with Keycloak`. If it does not, close it.',
+  'aiApps.changes.save': 'Check and save',
+  'aiApps.changes.saveHelp':
+    'Studio shows the stored values beside the new ones. An administrator checks them and chooses `Reset counts and save`. If you are not an administrator, copy the address there and send it to one.',
+  'aiApps.changes.off':
+    'An AI app can also prepare a change of a rule. It saves nothing. An administrator checks the change in this console and saves it here. To switch this on, give the Studio UI and the MCP server the variable below with the address of this console, first the UI and then the server. A container has to be created again for it. The MCP server has to be 0.7.1 or newer.',
+  'aiApps.changes.wrong':
+    'The console cannot use the value of `STUDIO_CONSOLE_URL`. It has to be the address at which people open this console, without a path. `http` or `https`, the host and the port have to be the same as in `NEXTAUTH_URL` of the Studio UI.',
+  'aiApps.changes.more': 'More about changes by AI apps',
+  'aiApps.access': 'What the app can read',
+  'aiApps.reads': 'It reads',
+  'aiApps.reads.rules':
+    'Stored rules with the names, tags and attributes that operators wrote, and published policies',
+  'aiApps.reads.traffic': 'Total and rejected decisions per rule set and over time',
+  'aiApps.reads.ranking':
+    'The users who were rejected most, as codes (fingerprints) instead of IDs',
+  'aiApps.hides': 'It never sees',
+  'aiApps.hides.callers': 'User IDs, keys and IP addresses of the people who call your services',
+  'aiApps.hides.admin': 'The activity log and key lookups',
+  'aiApps.hides.menus': 'Pages that are switched off for viewers',
+  'aiApps.accessViewer':
+    'The app reads with the rights of a viewer, even when an administrator connects it.',
+  'aiApps.accessCompany':
+    'Most apps send what they read to the company that runs their AI model. Before you connect one, make sure that this is allowed for your rules and traffic counts.',
+  'aiApps.accessMore': 'What the server never returns',
+  'aiApps.trouble': 'When it does not work',
+  'aiApps.expired': 'The answer has nothing to do with FluxGate',
+  'aiApps.expired.claude':
+    'Your session may have ended. Run `claude mcp list`. If it says `Needs authentication`, sign in again with `claude mcp login fluxgate`. Then restart Claude Code.',
+  'aiApps.expired.codex':
+    'Your session may have ended. Sign in again with `codex mcp login fluxgate`, then start a new conversation.',
+  'aiApps.expired.other':
+    'Your session may have ended. By default that happens after 30 minutes without use. Sign in to this server again in the app.',
+  'aiApps.unreachable.claude': '`claude mcp list` says `Failed to connect`',
+  'aiApps.unreachableHelp.claude':
+    'Your computer cannot reach the address, for example because the VPN is off. If the line also says `does not match expected`, the console has another address than the MCP server. Ask an administrator to compare the two.',
+  'aiApps.unreachable.codex': 'No browser opens, and the line says `Unknown` or `Unsupported`',
+  'aiApps.unreachableHelp.codex':
+    'With `Unknown` your computer cannot reach the address, for example because the VPN is off. With `Unsupported` the app did not find out where to sign in. Ask an administrator to compare the address in the console with the one of the MCP server.',
+  'aiApps.unreachable.other': 'The app cannot connect',
+  'aiApps.unreachableHelp.other':
+    'Your computer cannot reach the address, for example because the VPN is off, or the console has another address than the MCP server. Ask an administrator to compare the two.',
+  'aiApps.readOnly': 'The app says that it cannot change rules',
+  'aiApps.readOnlyHelp':
+    'Restart the app or start a new conversation, so that it reads the list of tools again. If that does not help, ask an administrator whether the MCP server has the variable `STUDIO_CONSOLE_URL`.',
+  'aiApps.oldApp': 'Claude Code does not know `claude mcp login`',
+  'aiApps.oldAppHelp':
+    'This command came with version 2.1.186. Update Claude Code, or open `/mcp` inside it and sign in there.',
+  'aiApps.remote': 'The app runs on a computer that you reach over SSH',
+  'aiApps.remote.claude':
+    'Run `claude mcp login fluxgate --no-browser` and open the printed address in your own browser. After you sign in, the browser says that it cannot open the page. That is expected. Copy the address from the address bar and paste it into the terminal.',
+  'aiApps.remote.codex':
+    '`codex mcp add` waits for a browser on that computer. Stop it with Ctrl+C. The server is already added. Run `codex mcp login fluxgate --no-browser`, which needs Codex 0.156 or newer, and open the printed address in your own browser. After you sign in, the browser says that it cannot open the page. That is expected. Copy the address from the address bar and paste it into the terminal.',
+  'aiApps.plainHttp': '`Refusing to send credentials to non-https token endpoint`',
+  'aiApps.plainHttpHelp':
+    'The address of Keycloak starts with `http`. Claude Code only accepts that on your own computer. An administrator has to give Keycloak an `https` address. After that, run `claude mcp logout fluxgate` once and sign in again.',
+  'aiApps.registration': 'An error with the word `registration`',
+  'aiApps.registrationHelp':
+    'The client ID is missing in the app. Enter `fluxgate-mcp-client`. An app without a field for it cannot connect.',
+  'aiApps.redirect': '`Invalid parameter: redirect_uri` in the browser',
+  'aiApps.redirectHelp':
+    'This app does not return to `localhost` or `127.0.0.1` after the sign in, so it cannot connect.',
+  'aiApps.noClient': '`Client not found` in the browser',
+  'aiApps.noClientHelp':
+    'Keycloak is not prepared for AI apps yet. Ask an administrator to run the Keycloak setup script of the MCP server.',
+  'aiApps.noClientHelp.other':
+    'The client ID in the app has to be `fluxgate-mcp-client`. If it is, Keycloak is not prepared for AI apps yet. Ask an administrator to run the Keycloak setup script of the MCP server.',
+  'aiApps.denied': 'The app reports `access_denied`',
+  'aiApps.deniedHelp':
+    'During the sign in it means that you answered `No`. Sign in again and answer `Yes`. In an answer it means that a menu that the app needs is switched off for viewers, or that your account does not have the role `user`. Ask an administrator.',
+  'aiApps.troubleMore': 'Causes of other errors and how to fix them',
+  'aiApps.remove': 'Disconnect',
+  'aiApps.removeHelp':
+    'The app stays connected when you sign out of Studio. When you no longer need it, run these two commands one after the other. When the address of the server has changed, run them too and then connect again.',
+  'aiApps.removeOther':
+    'The app stays connected when you sign out of Studio. Remove the server in the settings of the app when you no longer need it.',
+  'aiApps.notReady':
+    'This is not available yet. Once an administrator has set up the MCP server, the steps to connect appear here.',
+  'aiApps.setup': 'Set up the MCP server',
+  'aiApps.setupHelp':
+    'AI apps read Studio through an MCP server that runs next to it. This console does not know the address of one yet. If your MCP server already runs, only step 3 is left. Only administrators see these steps.',
+  'aiApps.setup.invalid':
+    'The console cannot use the value of `STUDIO_MCP_PUBLIC_URL`. It has to look like `https://mcp.example.com/mcp`, without quotation marks or a slash at the end, and be the same as in the MCP server.',
+  'aiApps.setup.keycloak': 'Prepare Keycloak',
+  'aiApps.setup.keycloakHelp':
+    'Run the setup script once. It needs Keycloak 26.2 or newer, and your users have to reach Keycloak at an `https` address.',
+  'aiApps.setup.keycloakLink': 'Keycloak setup script',
+  'aiApps.setup.server': 'Start the MCP server',
+  'aiApps.setup.serverHelp':
+    'Start the server and give it an HTTPS address that the computers of your users can reach.',
+  'aiApps.setup.serverLink': 'Add it to an existing installation',
+  'aiApps.setup.console': 'Give the console the address',
+  'aiApps.setup.consoleHelp':
+    'Set this environment variable of the Studio UI, which is this console, to the same address as in the MCP server and start the UI again. A container gets the new value only when it is created anew, for example with `docker compose up -d`. Then reload this page. It shows the commands to connect, and every user finds it in the menu.',
+  'aiApps.setup.tryLink': 'Try it on your computer first',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -596,6 +834,13 @@ export const ko: Record<MessageKey, string> = {
   'overview.trend': '허용·차단 추이',
   'overview.topRejected': '많이 차단된 키',
   'overview.noEvents': '판정 이력이 없습니다. 서비스가 이벤트 컬렉션에 기록하는지 확인하세요.',
+  'sample.offer': '트래픽이 있을 때의 화면은 샘플 데이터로 볼 수 있습니다.',
+  'sample.show': '샘플 보기',
+  'sample.hide': '샘플 끄기',
+  'sample.badge': '샘플 데이터',
+  'sample.on':
+    '실제 트래픽이 아닌 샘플 데이터입니다. 이 화면에만 나오고, 실제 판정이 기록되면 자동으로 꺼집니다.',
+  'sample.ended': '실제 판정이 기록되어 샘플 데이터를 껐습니다.',
   'overview.external': '외부 대시보드',
   'overview.never': '24시간 내 없음',
   'col.ruleSet': '규칙 묶음',
@@ -645,6 +890,42 @@ export const ko: Record<MessageKey, string> = {
     '저장하면 이 규칙 묶음을 쓰는 서비스에서 진행 중인 횟수가 모두 초기화됩니다.',
   'rules.confirmSave': '횟수 초기화하고 저장',
   'rules.conflict': '다른 사람이 먼저 바꿨습니다. 새로 불러온 뒤 다시 수정하세요.',
+  'rules.idTaken': '이 규칙 묶음에 같은 ID의 규칙이 이미 있습니다. 저장하지 않았습니다.',
+  'rules.notAllowed': '규칙을 바꿀 권한이 없습니다. 저장하지 않았습니다.',
+  'prepared.origin': '주소에 담긴 변경입니다. 아직 저장되지 않았습니다.',
+  'prepared.anyone': '이런 주소는 누구나 만들 수 있습니다. 저장하기 전에 값을 확인하세요.',
+  'prepared.viewer': '관리자만 저장할 수 있습니다. 이 페이지의 주소를 관리자에게 보내세요.',
+  'prepared.noMenu':
+    '이 계정에는 규칙 메뉴가 없어서 주소에 담긴 변경도 보여 주지 않습니다. 규칙을 바꿀 수 있는 관리자에게 이 페이지의 주소를 보내세요.',
+  'prepared.edit': '값 고치기',
+  'prepared.more': '아래에 내용이 더 있습니다. 끝까지 보면 저장할 수 있습니다.',
+  'prepared.wait': '내용을 끝까지 보고 1초가 지나면 저장할 수 있습니다.',
+  'prepared.reread': '이 화면을 연 뒤에 아래 내용이 달라졌습니다. 다시 확인하세요.',
+  'prepared.copy': '주소 복사',
+  'prepared.copied': '주소를 복사했습니다.',
+  'prepared.copyFailed': '복사하지 못했습니다. 브라우저 주소창에서 주소를 복사하세요.',
+  'prepared.invalid':
+    '이 주소에 담긴 변경을 읽을 수 없습니다. 주소의 일부가 빠졌거나 바뀌었을 수 있습니다. 아무것도 저장하지 않았습니다. 주소 전체를 다시 복사하거나 새 주소를 받으세요.',
+  'prepared.missing': '이 주소가 바꾸려는 규칙이 없습니다. 아무것도 저장하지 않았습니다.',
+  'prepared.exists':
+    '이 주소는 규칙을 추가하는데, 규칙 묶음에 같은 ID의 규칙이 이미 있습니다. 이 화면에서 값을 고쳐 저장한 규칙일 수도 있습니다. 지금은 아무것도 저장하지 않았습니다. 그 규칙을 바꾸려면 변경을 부탁하고, 규칙이 하나 더 필요할 때만 다른 ID로 새 주소를 받으세요.',
+  'prepared.outdated':
+    '주소를 만든 뒤에 규칙이 바뀌었습니다. 아무것도 저장하지 않았습니다. 그래도 바꾸려면 새 주소를 받으세요.',
+  'prepared.inexact':
+    '이 규칙에는 콘솔이 다루기에 너무 큰 숫자가 있어, 저장하면 값이 달라집니다. 아무것도 저장하지 않았습니다. 이런 규칙은 Admin API로만 바꿀 수 있습니다. 켜고 끄는 것은 규칙 목록에서 할 수 있습니다.',
+  'prepared.done': '이 주소에 담긴 변경을 저장했습니다.',
+  'prepared.saved': '이 주소에 담긴 변경은 이미 저장되어 있습니다.',
+  'prepared.off':
+    '이 콘솔은 준비된 변경을 열지 않습니다. 열려면 Studio 운영자가 Studio UI에 STUDIO_CONSOLE_URL을 지정해야 합니다. 아무것도 저장하지 않았습니다.',
+  'prepared.wrong':
+    'Studio UI의 STUDIO_CONSOLE_URL이 이 콘솔의 주소와 달라서 준비된 변경을 열 수 없습니다. Studio 운영자에게 알려 주세요. 아무것도 저장하지 않았습니다.',
+  'rules.problem.UNNAMED_LIMITS':
+    '서비스가 이 규칙을 읽지 못해, 이 규칙 묶음의 요청을 모두 거부합니다. 이름 없는 한도가 둘 이상이기 때문입니다. 다시 저장하면 고쳐집니다.',
+  'rules.problem.TOKEN_BUCKET_TOO_LARGE':
+    'Redis를 쓰는 서비스가 이 규칙의 한도를 세지 못해, 이 규칙 묶음의 요청을 모두 거부합니다.',
+  'rules.notSaved': '저장하지 않았습니다.',
+  'rules.saveAgain': '다시 저장',
+  'rules.saveUnchanged': '바뀌는 값이 없습니다. 지금 값 그대로 다시 저장합니다.',
   'rules.empty': '조건에 맞는 규칙이 없습니다.',
   'keys.title': '키 조회',
   'keys.transform': '조회 방식',
@@ -671,6 +952,7 @@ export const ko: Record<MessageKey, string> = {
   'audit.search': '규칙 묶음, 규칙 검색',
   'audit.detail': '상세',
   'audit.lookupOf': '{value} 조회',
+  'audit.prepared': '주소로 준비된 변경',
   'action.RULE_CREATE': '규칙 생성',
   'action.RULE_UPDATE': '규칙 수정',
   'action.RULE_TOGGLE': '규칙 켜기·끄기',
@@ -687,6 +969,7 @@ export const ko: Record<MessageKey, string> = {
   'unit.second': '{n}초',
   'unit.minute': '{n}분',
   'unit.hour': '{n}시간',
+  'unit.days': '{n}일',
   'ago.seconds': '{n}초 전',
   'ago.minutes': '{n}분 전',
   'ago.hours': '{n}시간 전',
@@ -729,6 +1012,7 @@ export const ko: Record<MessageKey, string> = {
   'common.skip': '본문으로 건너뛰기',
   'common.copy': '복사',
   'common.copied': '복사됨',
+  'common.copyByHand': '복사하지 못했습니다. 선택해 두었으니 직접 복사하세요.',
   'common.info': '패널 설명',
   'common.items': '{total}건 중 {from}–{to}',
   'common.loadFailed': '이 패널을 불러오지 못했습니다.',
@@ -753,6 +1037,10 @@ export const ko: Record<MessageKey, string> = {
   'rules.toggleLabel': '{id} 사용 여부 바꾸기',
   'rules.actions': '작업',
   'limit.compact': '{window} {capacity}회',
+  'limit.tooLarge':
+    'Redis를 쓰는 서비스에서 토큰 버킷은 {window}에 최대 {max}회까지 됩니다. 더 큰 한도에는 슬라이딩 윈도우나 고정 윈도우를 고르세요.',
+  'limit.tooLargeLong':
+    'Redis를 쓰는 서비스에서 토큰 버킷은 {window}에 최대 {max}회까지 됩니다. 더 큰 한도에는 고정 윈도우를 고르세요.',
   'scope.PER_USER': '사용자별',
   'scope.PER_IP': 'IP별',
   'scope.PER_API_KEY': 'API 키별',
@@ -775,6 +1063,7 @@ export const ko: Record<MessageKey, string> = {
   'field.ruleSetId': '규칙 묶음',
   'field.tags': '태그',
   'field.attributes': '속성',
+  'field.problems': '서비스가 거부하는 이유',
   'field.deletedCount': '삭제 수',
   'field.total': '전체',
   'field.created': '생성',
@@ -782,18 +1071,22 @@ export const ko: Record<MessageKey, string> = {
   'value.true': '켜짐',
   'value.false': '꺼짐',
   'value.empty': '없음',
+  'value.UNNAMED_LIMITS': '이름 없는 한도가 둘 이상',
+  'value.TOKEN_BUCKET_TOO_LARGE': 'Redis로 셀 수 없는 토큰 버킷',
   'form.newTitle': '새 규칙',
   'form.editTitle': '규칙 수정',
   'form.idHint': '영문, 숫자, 하이픈, 밑줄만 쓸 수 있습니다.',
   'form.idReadOnly': '규칙 ID는 바꿀 수 없습니다.',
-  'form.ruleSetHint': '서비스는 이 규칙 묶음 ID로 규칙을 찾습니다.',
+  'form.ruleSetReadOnly': '규칙 묶음은 바꿀 수 없습니다.',
+  'form.ruleSetHint':
+    '서비스는 이 규칙 묶음 ID로 규칙을 찾습니다. 비워 두면 default 묶음에 들어갑니다.',
   'form.tagsHint': '쉼표로 구분합니다.',
   'form.enabled': '이 규칙 적용',
   'form.addBand': '한도 추가',
   'form.removeBand': '{n}번 한도 삭제',
   'form.window': '기간(초)',
   'form.capacity': '허용 횟수',
-  'form.label': '구간 이름',
+  'form.label': '한도 이름',
   'form.algorithm': '알고리즘',
   'form.algorithmCalendar': '달력 기준으로 초기화되는 한도라 고정 윈도우를 유지합니다.',
   'algorithm.TOKEN_BUCKET': '토큰 버킷',
@@ -842,6 +1135,35 @@ export const ko: Record<MessageKey, string> = {
   'confirm.field': '항목',
   'confirm.before': '변경 전',
   'confirm.after': '변경 후',
+  'confirm.limit': '{window} 한도',
+  'confirm.requests': '{count}회',
+  'confirm.factor': '{times}배',
+  'confirm.same': '그대로인 것: {list}',
+  'confirm.others': '이 묶음에 켜져 있는 다른 규칙: {list}',
+  'confirm.andMore': '{list} 외 {count}개',
+  'confirm.traffic': '{window} {set}: 요청 {total}건, 차단 {rejected}건',
+  'confirm.trafficNone': '{window} {set}: 기록된 요청이 없습니다',
+  'confirm.trafficLoading': '{window} {set}: 요청 수를 불러오는 중…',
+  'confirm.trafficFailed': '{window} {set}: 요청 수를 불러오지 못했습니다',
+  'confirm.noRuleLeft':
+    '이 규칙 묶음에 켜진 규칙이 남지 않습니다. 저장하면, 저장된 규칙을 쓰는 서비스는 이 묶음의 요청에 한도를 걸지 않습니다.',
+  'confirm.deniedKeys':
+    '이 규칙 묶음의 차단 목록에 키가 {count}개 있습니다. 서비스는 켜진 규칙이 세는 대상만 이 목록과 비교합니다. 저장하면 이 키들의 차단이 풀릴 수 있습니다.',
+  'confirm.removedLimit':
+    '{limit} 한도를 없애면 이 규칙은 {window}에 약 {count}회까지 통과시킵니다.',
+  'confirm.forgotten':
+    'Redis를 쓰는 서비스는 7일 동안 요청이 없으면 7일보다 긴 한도의 횟수를 잊습니다. 고정 윈도우는 잊지 않습니다.',
+  'confirm.newRuleSet':
+    '{set} 묶음에는 아직 규칙이 없습니다. 묶음 ID가 맞는지 확인하세요. 서비스는 설정에 이 ID가 있을 때만 이 묶음을 씁니다.',
+  'confirm.everyRequest':
+    '새 규칙은 이 묶음을 쓰는 모든 요청에 적용됩니다. 경로나 헤더로 나눠 적용할 수 없습니다.',
+  'confirm.staysOff': '저장해도 이 규칙은 꺼져 있습니다. 켜기 전에는 한도가 적용되지 않습니다.',
+  'confirm.published':
+    '이 규칙 묶음에는 게시된 정책이 있습니다. 게시된 정책을 쓰는 서비스에는 이 변경을 담은 정책을 새로 게시해야 적용됩니다.',
+  'confirm.statusUnknown': '이 규칙 묶음에 게시된 정책이나 차단 목록이 있는지 확인하지 못했습니다.',
+  'confirm.statusLoading': '이 규칙 묶음에 게시된 정책이나 차단 목록이 있는지 확인하는 중…',
+  'confirm.largeStep':
+    '한도가 {times}배 이상으로 늘거나 {times}분의 1 이하로 줄어듭니다. 숫자가 맞는지 확인하세요.',
   'keys.empty': '회원번호나 cguid를 입력하면 그 키가 어떻게 판정됐는지 보여 줍니다.',
   'keys.window': '기간',
   'keys.format': '키 형식',
@@ -1030,6 +1352,154 @@ export const ko: Record<MessageKey, string> = {
   'live.canvasGauges': '처리량 초당 {rate}건. 차단율 {pct}.',
   'live.canvasEq': '규칙 묶음별 초당 요청 수. {list}',
   'live.maskedKeys': '키는 모든 역할에 가려서 보여 줍니다.',
+
+  'nav.aiApps': 'AI 앱 연결 (MCP)',
+  'aiApps.title': 'AI 앱 연결 (MCP)',
+  'aiApps.intro':
+    'Claude Code나 Codex 같은 AI 앱에서 FluxGate의 규칙과 트래픽을 물어볼 수 있습니다. 앱은 MCP 서버를 거쳐 읽기만 하고 아무것도 바꾸지 못합니다. MCP는 AI 앱을 다른 시스템에 연결하는 공개 규격입니다.',
+  'aiApps.introChanges':
+    'Claude Code나 Codex 같은 AI 앱에서 FluxGate의 규칙과 트래픽을 물어보고, 규칙을 바꿔 달라고 부탁할 수 있습니다. 앱은 MCP 서버를 거쳐 읽기만 합니다. 바꿀 내용은 관리자가 Studio에서 확인하고 저장합니다. MCP는 AI 앱을 다른 시스템에 연결하는 공개 규격입니다.',
+  'aiApps.app': '사용하는 앱',
+  'aiApps.app.claude': 'Claude Code',
+  'aiApps.app.codex': 'Codex',
+  'aiApps.app.other': '다른 앱',
+  'aiApps.noUserRole':
+    '이 계정에는 `user` 역할이 없어서 앱이 아무것도 읽지 못합니다. Keycloak에서 역할을 추가하세요.',
+  'aiApps.connect': '연결하기',
+  'aiApps.add': 'MCP 서버 추가',
+  'aiApps.addHelp': '터미널에서 실행하세요. 한 번만 하면 됩니다.',
+  'aiApps.signIn': '로그인',
+  'aiApps.signInHelp':
+    '브라우저가 열리면 Studio 계정으로 로그인하세요. 이미 Studio에 로그인한 브라우저라면 로그인 화면 없이 그 계정으로 이어집니다. 접근을 허용할지 물으면 `Yes`를 누르세요.',
+  'aiApps.signInAgain.claude':
+    '기본값으로는 30분 동안 쓰지 않으면 로그인이 만료됩니다. 그때는 이 단계를 다시 하세요. SSH로 접속한 컴퓨터에서 앱을 쓴다면 아래의 "안 될 때"를 보세요.',
+  'aiApps.addAndSignIn': 'MCP 서버 추가와 로그인',
+  'aiApps.addAndSignInHelp':
+    '터미널에서 실행하면 브라우저가 열립니다. Studio 계정으로 로그인하세요. 이미 Studio에 로그인한 브라우저라면 로그인 화면 없이 그 계정으로 이어집니다. 접근을 허용할지 물으면 `Yes`를 누르세요.',
+  'aiApps.signInAgain.codex':
+    '기본값으로는 30분 동안 쓰지 않으면 로그인이 만료됩니다. 그때는 `codex mcp login fluxgate`를 실행하세요. SSH로 접속한 컴퓨터에서 앱을 쓴다면 아래의 "안 될 때"를 보세요.',
+  'aiApps.check': '연결 확인',
+  'aiApps.checkHelp.claude':
+    '`fluxgate` 줄에 `Connected`가 나오면 연결된 것입니다. Claude Code가 열려 있다면 다시 시작한 뒤 물어보세요.',
+  'aiApps.checkHelp.codex':
+    '`fluxgate` 줄에 `OAuth`가 나오면 연결된 것입니다. Codex에서 새 대화를 시작해 물어보세요.',
+  'aiApps.valuesHelp':
+    '앱에서 MCP 서버를 추가하는 곳에 아래 값을 넣으세요. 앱이 브라우저를 열면 거기서 Studio 계정으로 로그인하고, 접근을 허용할지 물으면 `Yes`를 누르세요.',
+  'aiApps.value.address': '주소',
+  'aiApps.value.transport': '전송 방식',
+  'aiApps.value.clientId': '클라이언트 ID',
+  'aiApps.value.scope': '스코프',
+  'aiApps.value.secret': '클라이언트 비밀값',
+  'aiApps.value.noSecret': '없음. 비워 두세요',
+  'aiApps.valuesNote':
+    '클라이언트 ID를 넣을 수 있고, 로그인한 뒤 `localhost`나 `127.0.0.1`로 돌아오는 앱만 연결할 수 있습니다. Claude Desktop의 커넥터와 브라우저에서 쓰는 AI 서비스는 연결할 수 없습니다.',
+  'aiApps.questions': '이렇게 물어보세요',
+  'aiApps.question.rejected': '지난 1시간 동안 요청을 가장 많이 막은 규칙 묶음은?',
+  'aiApps.question.change': '1시간 전보다 차단율이 오른 규칙 묶음은?',
+  'aiApps.question.rules': '저장된 규칙을 규칙 묶음별로 정리하고 한도를 설명해 줘.',
+  'aiApps.question.peak': '지난 24시간 중 차단이 가장 많았던 시간대는?',
+  'aiApps.questionsNote':
+    '앱이 숫자를 합산하거나 설명하다가 틀릴 수 있습니다. 시각은 UTC로 받으므로 답의 시각이 Studio와 다를 수 있습니다. 답을 근거로 조치하기 전에 Studio에서 확인하세요.',
+  'aiApps.changes': '규칙을 바꿀 때',
+  'aiApps.changes.ask': '앱에 부탁하기',
+  'aiApps.changes.limit': 'login-api의 login-per-ip 한도를 1분 20회로 올려 줘.',
+  'aiApps.changes.new': 'login-api에 사용자마다 1시간에 100회까지 허용하는 규칙을 추가해 줘.',
+  'aiApps.changes.askHelp':
+    '규칙을 켜거나 끄고, 이름을 바꾸고, 한도 하나를 없애 달라고 부탁할 수도 있습니다. 규칙 삭제와 정책 게시는 할 수 없고, 특정 경로나 헤더에만 적용되는 규칙은 만들 수 없습니다.',
+  'aiApps.changes.open': '답에 나온 주소 열기',
+  'aiApps.changes.openHelp':
+    '앱이 이 Studio의 주소를 답합니다. 아직 저장된 것은 없습니다. 지금 로그인해 있는 이 브라우저에서 주소를 여세요. 로그인 화면이 나오면 `Keycloak으로 로그인`을 누르기 전에 주소의 앞부분이 이 페이지와 같은지 확인하세요. 다르면 화면을 닫으세요.',
+  'aiApps.changes.save': '확인하고 저장하기',
+  'aiApps.changes.saveHelp':
+    '지금 값과 바뀔 값이 나란히 나옵니다. 관리자가 확인하고 `횟수 초기화하고 저장`을 누르면 저장됩니다. 관리자가 아니라면 그 화면에서 주소를 복사해 관리자에게 보내세요.',
+  'aiApps.changes.off':
+    'AI 앱에 규칙 변경을 준비하게 할 수도 있습니다. 앱은 저장하지 않습니다. 관리자가 이 콘솔에서 확인하고 저장합니다. 이 기능을 켜려면 Studio UI와 MCP 서버에 모두 아래 변수로 이 콘솔의 주소를 지정하세요. UI를 먼저, MCP 서버를 나중에 바꿉니다. 컨테이너는 새로 만들어야 합니다. MCP 서버는 0.7.1 이상이어야 합니다.',
+  'aiApps.changes.wrong':
+    '콘솔이 `STUDIO_CONSOLE_URL`에 지정한 값을 쓸 수 없습니다. 이 콘솔을 여는 주소를 경로 없이 지정해야 합니다. `http`와 `https`의 구분, 호스트, 포트가 Studio UI의 `NEXTAUTH_URL`과 같아야 합니다.',
+  'aiApps.changes.more': 'AI 앱으로 규칙을 바꾸는 방법 더 보기',
+  'aiApps.access': '앱이 읽는 범위',
+  'aiApps.reads': '읽는 것',
+  'aiApps.reads.rules': '저장된 규칙과 게시된 정책. 운영자가 쓴 이름, 태그, 속성도 함께 읽습니다',
+  'aiApps.reads.traffic': '규칙 묶음별 판정과 차단 건수, 시간대별 추이',
+  'aiApps.reads.ranking': '많이 차단된 사용자. ID 대신 코드(지문)로 나옵니다',
+  'aiApps.hides': '읽지 못하는 것',
+  'aiApps.hides.callers': '서비스를 호출한 사람의 ID, 키, IP 주소',
+  'aiApps.hides.admin': '활동 기록과 키 조회 결과',
+  'aiApps.hides.menus': '조회자에게 꺼 둔 메뉴의 내용',
+  'aiApps.accessViewer': '관리자가 연결해도 앱은 조회자 권한으로 읽습니다.',
+  'aiApps.accessCompany':
+    '앱이 읽은 내용은 대개 AI 모델을 운영하는 회사로 전송됩니다. 연결하기 전에 규칙과 트래픽 집계를 보내도 되는지 확인하세요.',
+  'aiApps.accessMore': '서버가 돌려주지 않는 것',
+  'aiApps.trouble': '안 될 때',
+  'aiApps.expired': '답이 FluxGate와 상관없어 보임',
+  'aiApps.expired.claude':
+    '로그인이 만료되었을 수 있습니다. `claude mcp list`를 실행해 `Needs authentication`이 나오면 `claude mcp login fluxgate`로 다시 로그인하세요. 그런 다음 Claude Code를 다시 시작하세요.',
+  'aiApps.expired.codex':
+    '로그인이 만료되었을 수 있습니다. `codex mcp login fluxgate`로 다시 로그인한 뒤 새 대화를 시작하세요.',
+  'aiApps.expired.other':
+    '로그인이 만료되었을 수 있습니다. 기본값으로는 30분 동안 쓰지 않으면 만료됩니다. 앱에서 이 서버에 다시 로그인하세요.',
+  'aiApps.unreachable.claude': '`claude mcp list`에 `Failed to connect`가 나옴',
+  'aiApps.unreachableHelp.claude':
+    'VPN이 꺼져 있는 등의 이유로 내 컴퓨터에서 주소에 접속할 수 없습니다. 같은 줄에 `does not match expected`가 있으면 콘솔에 지정한 주소가 MCP 서버의 주소와 다른 것입니다. 관리자에게 두 주소를 비교해 달라고 하세요.',
+  'aiApps.unreachable.codex':
+    '브라우저가 열리지 않고 `fluxgate` 줄에 `Unknown`이나 `Unsupported`가 나옴',
+  'aiApps.unreachableHelp.codex':
+    '`Unknown`이면 VPN이 꺼져 있는 등의 이유로 내 컴퓨터에서 주소에 접속할 수 없습니다. `Unsupported`이면 앱이 로그인할 곳을 찾지 못한 것입니다. 관리자에게 콘솔에 지정한 주소와 MCP 서버의 주소를 비교해 달라고 하세요.',
+  'aiApps.unreachable.other': '앱이 연결하지 못함',
+  'aiApps.unreachableHelp.other':
+    'VPN이 꺼져 있는 등의 이유로 내 컴퓨터에서 주소에 접속할 수 없거나, 콘솔에 지정한 주소가 MCP 서버의 주소와 다릅니다. 관리자에게 두 주소를 비교해 달라고 하세요.',
+  'aiApps.readOnly': '앱이 규칙을 바꿀 수 없다고 답함',
+  'aiApps.readOnlyHelp':
+    '앱을 다시 시작하거나 새 대화를 시작하세요. 그래야 앱이 도구 목록을 다시 읽습니다. 그래도 같으면 MCP 서버에 `STUDIO_CONSOLE_URL`이 지정되어 있는지 관리자에게 물어보세요.',
+  'aiApps.oldApp': 'Claude Code에 `claude mcp login` 명령이 없음',
+  'aiApps.oldAppHelp':
+    '2.1.186 버전부터 있는 명령입니다. Claude Code를 업데이트하거나, Claude Code 안에서 `/mcp`를 열어 로그인하세요.',
+  'aiApps.remote': 'SSH로 접속한 컴퓨터에서 앱을 씀',
+  'aiApps.remote.claude':
+    '`claude mcp login fluxgate --no-browser`를 실행하고, 화면에 나온 주소를 내 브라우저에서 여세요. 로그인하면 페이지를 열 수 없다는 오류가 나오는데, 정상입니다. 주소창의 주소를 복사해 터미널에 붙여 넣으세요.',
+  'aiApps.remote.codex':
+    '`codex mcp add`는 그 컴퓨터의 브라우저를 기다립니다. Ctrl+C로 멈추세요. 서버는 이미 추가되어 있습니다. `codex mcp login fluxgate --no-browser`(Codex 0.156 이상)를 실행하고, 화면에 나온 주소를 내 브라우저에서 여세요. 로그인하면 페이지를 열 수 없다는 오류가 나오는데, 정상입니다. 주소창의 주소를 복사해 터미널에 붙여 넣으세요.',
+  'aiApps.plainHttp': '`Refusing to send credentials to non-https token endpoint`',
+  'aiApps.plainHttpHelp':
+    'Keycloak의 주소가 `http`로 시작합니다. Claude Code는 내 컴퓨터에 있는 Keycloak에서만 `http`를 허용합니다. 관리자가 Keycloak에 `https` 주소를 마련한 뒤, `claude mcp logout fluxgate`를 한 번 실행하고 다시 로그인하세요.',
+  'aiApps.registration': '오류에 `registration`이 나옴',
+  'aiApps.registrationHelp':
+    '앱에 클라이언트 ID를 넣지 않았습니다. `fluxgate-mcp-client`를 넣으세요. 넣는 칸이 없는 앱은 연결할 수 없습니다.',
+  'aiApps.redirect': '브라우저에 `Invalid parameter: redirect_uri`가 나옴',
+  'aiApps.redirectHelp':
+    '로그인한 뒤 `localhost`나 `127.0.0.1`로 돌아오지 않는 앱이라 연결할 수 없습니다.',
+  'aiApps.noClient': '브라우저에 `Client not found`가 나옴',
+  'aiApps.noClientHelp':
+    'Keycloak이 아직 AI 앱을 받을 준비가 되지 않았습니다. 관리자에게 MCP 서버의 Keycloak 설정 스크립트를 실행해 달라고 하세요.',
+  'aiApps.noClientHelp.other':
+    '앱에 넣은 클라이언트 ID가 `fluxgate-mcp-client`인지 확인하세요. 맞다면 Keycloak이 아직 AI 앱을 받을 준비가 되지 않은 것입니다. 관리자에게 MCP 서버의 Keycloak 설정 스크립트를 실행해 달라고 하세요.',
+  'aiApps.denied': '앱에 `access_denied`가 나옴',
+  'aiApps.deniedHelp':
+    '로그인하다가 나왔다면 접근을 묻는 화면에서 `No`를 누른 것입니다. 다시 로그인해 `Yes`를 누르세요. 답변에 나왔다면 앱에 필요한 메뉴가 조회자에게 꺼져 있거나 계정에 `user` 역할이 없습니다. 관리자에게 문의하세요.',
+  'aiApps.troubleMore': '다른 오류의 원인과 해결 방법',
+  'aiApps.remove': '연결 끊기',
+  'aiApps.removeHelp':
+    'Studio에서 로그아웃해도 앱은 계속 연결되어 있습니다. 더 쓰지 않으면 아래 명령을 차례로 실행하세요. 서버 주소가 바뀌었을 때도 똑같이 실행한 뒤 다시 연결하세요.',
+  'aiApps.removeOther':
+    'Studio에서 로그아웃해도 앱은 계속 연결되어 있습니다. 더 쓰지 않으면 앱의 설정에서 서버를 지우세요.',
+  'aiApps.notReady':
+    '아직 쓸 수 없습니다. 관리자가 MCP 서버를 준비하면 이 화면에 연결 방법이 나옵니다.',
+  'aiApps.setup': 'MCP 서버 준비',
+  'aiApps.setupHelp':
+    'AI 앱은 Studio와 함께 실행하는 MCP 서버를 거쳐 규칙과 트래픽을 읽습니다. 이 콘솔은 아직 그 서버의 주소를 모릅니다. MCP 서버를 이미 실행하고 있다면 3단계만 하면 됩니다. 이 안내는 관리자에게만 보입니다.',
+  'aiApps.setup.invalid':
+    '`STUDIO_MCP_PUBLIC_URL`의 값을 쓸 수 없습니다. 따옴표나 끝 슬래시 없이 `https://mcp.example.com/mcp` 형식으로 써야 하고, MCP 서버에 지정한 값과 같아야 합니다.',
+  'aiApps.setup.keycloak': 'Keycloak 준비',
+  'aiApps.setup.keycloakHelp':
+    '설정 스크립트를 한 번 실행하세요. Keycloak 26.2 이상이 필요하고, 사용자가 `https` 주소로 Keycloak에 접속할 수 있어야 합니다.',
+  'aiApps.setup.keycloakLink': 'Keycloak 설정 스크립트',
+  'aiApps.setup.server': 'MCP 서버 실행',
+  'aiApps.setup.serverHelp': '서버를 실행하고, 사용자의 컴퓨터에서 열리는 HTTPS 주소를 마련하세요.',
+  'aiApps.setup.serverLink': '운영 중인 환경에 추가하는 순서',
+  'aiApps.setup.console': '콘솔에 주소 지정',
+  'aiApps.setup.consoleHelp':
+    '이 콘솔(Studio UI)의 환경 변수에 MCP 서버와 같은 주소를 넣고 UI를 다시 시작하세요. 컨테이너는 `docker compose up -d`처럼 새로 만들어야 새 값을 받습니다. 그런 다음 이 화면을 새로고침하면 연결 명령이 나오고, 모든 사용자의 메뉴에 이 화면이 나타납니다.',
+  'aiApps.setup.tryLink': '내 컴퓨터에서 먼저 써 보기',
 };
 
 export const messages: Record<Locale, Record<MessageKey, string>> = { en, ko };

@@ -24,7 +24,9 @@ public final class ArgumentSpec {
     INTEGER,
     BOOLEAN,
     CHOICE,
-    TIMESTAMP
+    TIMESTAMP,
+    INTEGERS,
+    OBJECTS
   }
 
   static final int TIMESTAMP_MAX_LENGTH = 40;
@@ -42,9 +44,11 @@ public final class ArgumentSpec {
   private final int maxLength;
   private final Pattern pattern;
   private final String patternRule;
-  private final int minimum;
-  private final int maximum;
+  private final long minimum;
+  private final long maximum;
   private final List<String> choices;
+  private final int maxCount;
+  private final List<ArgumentSpec> members;
 
   private ArgumentSpec(
       String name,
@@ -55,9 +59,11 @@ public final class ArgumentSpec {
       int maxLength,
       Pattern pattern,
       String patternRule,
-      int minimum,
-      int maximum,
-      List<String> choices) {
+      long minimum,
+      long maximum,
+      List<String> choices,
+      int maxCount,
+      List<ArgumentSpec> members) {
     this.name = name;
     this.kind = kind;
     this.description = description;
@@ -69,15 +75,30 @@ public final class ArgumentSpec {
     this.minimum = minimum;
     this.maximum = maximum;
     this.choices = choices;
+    this.maxCount = maxCount;
+    this.members = members;
   }
 
   private static ArgumentSpec create(
-      String name, Kind kind, int maxLength, int minimum, int maximum, List<String> choices) {
+      String name, Kind kind, int maxLength, long minimum, long maximum, List<String> choices) {
+    return create(name, kind, maxLength, minimum, maximum, choices, 0, List.of());
+  }
+
+  private static ArgumentSpec create(
+      String name,
+      Kind kind,
+      int maxLength,
+      long minimum,
+      long maximum,
+      List<String> choices,
+      int maxCount,
+      List<ArgumentSpec> members) {
     if (name == null || !NAME.matcher(name).matches()) {
       throw new IllegalArgumentException("An argument name must be a short camel case word");
     }
     return new ArgumentSpec(
-        name, kind, null, false, null, maxLength, null, null, minimum, maximum, choices);
+        name, kind, null, false, null, maxLength, null, null, minimum, maximum, choices, maxCount,
+        members);
   }
 
   /**
@@ -92,11 +113,15 @@ public final class ArgumentSpec {
   }
 
   /** A whole number inside the two bounds, both included. */
-  public static ArgumentSpec integer(String name, int minimum, int maximum) {
+  public static ArgumentSpec integer(String name, long minimum, long maximum) {
+    requireOrder(minimum, maximum);
+    return create(name, Kind.INTEGER, 0, minimum, maximum, List.of());
+  }
+
+  private static void requireOrder(long minimum, long maximum) {
     if (minimum > maximum) {
       throw new IllegalArgumentException("The minimum must not be above the maximum");
     }
-    return create(name, Kind.INTEGER, 0, minimum, maximum, List.of());
   }
 
   public static ArgumentSpec bool(String name) {
@@ -116,6 +141,17 @@ public final class ArgumentSpec {
     return create(name, Kind.TIMESTAMP, TIMESTAMP_MAX_LENGTH, 0, 0, List.of());
   }
 
+  /** One to the given number of different whole numbers, each inside the two bounds. */
+  public static ArgumentSpec integers(String name, int maxCount, long minimum, long maximum) {
+    requireOrder(minimum, maximum);
+    return create(name, Kind.INTEGERS, 0, minimum, maximum, List.of(), maxCount, List.of());
+  }
+
+  /** One to the given number of objects. Each of them has the declared members and no other. */
+  public static ArgumentSpec objects(String name, int maxCount, ArgumentSpec... members) {
+    return create(name, Kind.OBJECTS, 0, 0, 0, List.of(), maxCount, List.of(members));
+  }
+
   private ArgumentSpec copy(
       String description,
       boolean required,
@@ -133,7 +169,9 @@ public final class ArgumentSpec {
         patternRule,
         minimum,
         maximum,
-        choices);
+        choices,
+        maxCount,
+        members);
   }
 
   /** The text that tells a model what the argument means. Every argument needs one. */
@@ -148,8 +186,8 @@ public final class ArgumentSpec {
 
   /** The value that this server uses when the caller sends none. */
   public ArgumentSpec defaultValue(Object value) {
-    if (kind == Kind.TIMESTAMP) {
-      throw new IllegalArgumentException("A timestamp argument has no default");
+    if (kind == Kind.TIMESTAMP || kind == Kind.INTEGERS || kind == Kind.OBJECTS) {
+      throw new IllegalArgumentException("A timestamp or a list has no default");
     }
     ArgumentSpec changed = copy(description, false, value, pattern, patternRule);
     try {
@@ -192,6 +230,11 @@ public final class ArgumentSpec {
     return defaultValue;
   }
 
+  /** The members of each object of the list. Empty for every other kind. */
+  List<ArgumentSpec> members() {
+    return members;
+  }
+
   /** The schema of this argument as it is published in the list of tools. */
   public Map<String, Object> schema() {
     Map<String, Object> schema = new LinkedHashMap<>();
@@ -204,11 +247,7 @@ public final class ArgumentSpec {
           schema.put("pattern", pattern.pattern());
         }
       }
-      case INTEGER -> {
-        schema.put("type", "integer");
-        schema.put("minimum", minimum);
-        schema.put("maximum", maximum);
-      }
+      case INTEGER -> putInteger(schema);
       case BOOLEAN -> schema.put("type", "boolean");
       case CHOICE -> {
         schema.put("type", "string");
@@ -219,6 +258,12 @@ public final class ArgumentSpec {
         schema.put("format", "date-time");
         schema.put("maxLength", maxLength);
       }
+      case INTEGERS -> {
+        Map<String, Object> items = new LinkedHashMap<>();
+        putInteger(items);
+        putList(schema, items);
+      }
+      case OBJECTS -> putList(schema, ToolSpec.objectSchema(members));
     }
     if (defaultValue != null) {
       schema.put("default", defaultValue);
@@ -227,19 +272,74 @@ public final class ArgumentSpec {
     return schema;
   }
 
+  private void putInteger(Map<String, Object> schema) {
+    schema.put("type", "integer");
+    schema.put("minimum", minimum);
+    schema.put("maximum", maximum);
+  }
+
+  private void putList(Map<String, Object> schema, Map<String, Object> items) {
+    schema.put("type", "array");
+    schema.put("minItems", 1);
+    schema.put("maxItems", maxCount);
+    schema.put("items", items);
+  }
+
   /**
    * Checks a value that a caller sent and returns it in the type the tool works with. A string, a
-   * choice, an Integer, a Boolean or an Instant comes back. Every violation is a tool failure that
-   * names this argument.
+   * choice, a Long, a Boolean, an Instant, a list of Longs or a list of checked arguments comes
+   * back. Every violation is a tool failure that names this argument.
    */
   Object read(Object raw) {
     return switch (kind) {
       case STRING -> readString(raw);
-      case INTEGER -> readInteger(raw);
+      case INTEGER -> readInteger(name, raw);
       case BOOLEAN -> readBoolean(raw);
       case CHOICE -> readChoice(raw);
       case TIMESTAMP -> readTimestamp(raw);
+      case INTEGERS -> readIntegers(raw);
+      case OBJECTS -> readObjects(raw);
     };
+  }
+
+  private List<?> readList(Object raw) {
+    if (raw instanceof List<?> list && !list.isEmpty() && list.size() <= maxCount) {
+      return list;
+    }
+    throw ToolFailure.invalidArgument(name, "must be a list of 1 to " + maxCount + " entries.");
+  }
+
+  private List<Long> readIntegers(Object raw) {
+    List<Long> integers = new ArrayList<>();
+    for (Object element : readList(raw)) {
+      Long integer = readInteger(name + "[" + integers.size() + "]", element);
+      if (integers.contains(integer)) {
+        throw ToolFailure.invalidArgument(name, "must not hold the same number twice.");
+      }
+      integers.add(integer);
+    }
+    return List.copyOf(integers);
+  }
+
+  private List<ToolArguments> readObjects(Object raw) {
+    List<String> names = members.stream().map(ArgumentSpec::name).toList();
+    List<ToolArguments> objects = new ArrayList<>();
+    for (Object element : readList(raw)) {
+      String place = name + "[" + objects.size() + "]";
+      if (!(element instanceof Map<?, ?> object) || !names.containsAll(object.keySet())) {
+        throw ToolFailure.invalidArgument(
+            place,
+            "must be an object with no other members than " + String.join(", ", names) + ".");
+      }
+      Map<String, Object> values = new LinkedHashMap<>();
+      object.forEach((member, value) -> values.put((String) member, value));
+      try {
+        objects.add(ToolArguments.validate(members, values));
+      } catch (ToolFailure invalid) {
+        throw invalid.inside(place);
+      }
+    }
+    return List.copyOf(objects);
   }
 
   private String readString(Object raw) {
@@ -269,20 +369,20 @@ public final class ArgumentSpec {
 
   // No conversion that could wrap or round comes before the comparison. The JSON reader gives a
   // number with a fraction as a double, so a fraction too small for a double is already gone.
-  private Integer readInteger(Object raw) {
+  private Long readInteger(String place, Object raw) {
     String rule = "must be an integer between " + minimum + " and " + maximum + ".";
     BigDecimal exact = exactNumber(raw);
     if (exact == null) {
-      throw ToolFailure.invalidArgument(name, rule);
+      throw ToolFailure.invalidArgument(place, rule);
     }
     boolean integral = exact.signum() == 0 || exact.stripTrailingZeros().scale() <= 0;
     boolean inside =
         exact.compareTo(BigDecimal.valueOf(minimum)) >= 0
             && exact.compareTo(BigDecimal.valueOf(maximum)) <= 0;
     if (!integral || !inside) {
-      throw ToolFailure.invalidArgument(name, rule);
+      throw ToolFailure.invalidArgument(place, rule);
     }
-    return exact.intValueExact();
+    return exact.longValueExact();
   }
 
   private static BigDecimal exactNumber(Object raw) {

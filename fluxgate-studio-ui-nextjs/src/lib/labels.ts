@@ -15,22 +15,31 @@ export const keyStrategyLabel = (value: string, locale: Locale) =>
 export const fieldLabel = (value: string, locale: Locale) => lookup(locale, 'field', value);
 export const algorithmLabel = (value: string, locale: Locale) => lookup(locale, 'algorithm', value);
 
+interface Limit {
+  windowSeconds: number;
+  capacity: number;
+  label?: string | null;
+  algorithm?: string;
+  quotaPeriod?: string | null;
+}
+
+/** All of a limit besides its numbers, so that a change of only its name still shows. */
+export function limitDetails(limit: Limit, locale: Locale): string {
+  const details = [
+    limit.label,
+    limit.algorithm && algorithmLabel(limit.algorithm, locale),
+    limit.quotaPeriod && lookup(locale, 'quota', limit.quotaPeriod),
+  ].filter(Boolean);
+  return details.length ? ` (${details.join(', ')})` : '';
+}
+
 export function valueLabel(field: string, value: unknown, locale: Locale): string {
   if (value === null || value === undefined || value === '') {
     return translate(locale, 'value.empty');
   }
   if (field === 'bands' && Array.isArray(value)) {
-    // The algorithm is part of the text, so a change of only the algorithm still shows as a change.
-    return value
-      .map((band) => {
-        const { algorithm, ...limit } = band as {
-          windowSeconds: number;
-          capacity: number;
-          algorithm?: string;
-        };
-        const text = formatLimit(limit, locale);
-        return algorithm ? `${text} (${algorithmLabel(algorithm, locale)})` : text;
-      })
+    return (value as Limit[])
+      .map((limit) => formatLimit(limit, locale) + limitDetails(limit, locale))
       .join(' / ');
   }
   if (field === 'scope') return scopeLabel(String(value), locale);
@@ -46,6 +55,9 @@ export function valueLabel(field: string, value: unknown, locale: Locale): strin
         MENU_IDS.includes(menu) ? translate(locale, `nav.${menu as MenuId}`) : String(menu)
       )
       .join(', ');
+  }
+  if (field === 'problems' && Array.isArray(value) && value.length) {
+    return value.map((problem) => lookup(locale, 'value', String(problem))).join(', ');
   }
   if (Array.isArray(value)) {
     return value.length ? value.join(', ') : translate(locale, 'value.empty');

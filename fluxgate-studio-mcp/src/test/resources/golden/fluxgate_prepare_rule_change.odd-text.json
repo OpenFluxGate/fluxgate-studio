@@ -1,0 +1,36 @@
+{
+  "applied": false,
+  "before": {
+    "name": "Operator text sample  bell  tab  newline  zero-width <b>markup</b> \"quoted\" 한글 이름 and a long tail: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…",
+    "state": "on",
+    "scope": "CUSTOM",
+    "limits": [
+      {
+        "windowSeconds": 30,
+        "capacity": 15,
+        "algorithm": "TOKEN_BUCKET"
+      }
+    ]
+  },
+  "after": {
+    "name": "Search",
+    "state": "on",
+    "scope": "CUSTOM",
+    "limits": [
+      {
+        "windowSeconds": 30,
+        "capacity": 15,
+        "algorithm": "TOKEN_BUCKET"
+      }
+    ]
+  },
+  "effects": [
+    "Saving resets the counts in progress of the whole rule set in every service that enforces the stored rules."
+  ],
+  "reviewUrl": "https://studio.fluxgate.test/rules/change?rule=search-api-odd-text&set=search-api&version=1&name=Search&was.name=Operator%20text%20sample%20%07bell%20%09tab%20%0Anewline%20%E2%80%8Bzero-width%20%3Cb%3Emarkup%3C%2Fb%3E%20%22quoted%22%20%ED%95%9C%EA%B8%80%20%EC%9D%B4%EB%A6%84%20and%20a%20long%20tail%3A%20aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&check=d30f7b16",
+  "meta": {
+    "source": "GET /api/rules/{id}",
+    "fetchedAt": "FETCHED-AT",
+    "truncated": false
+  }
+}

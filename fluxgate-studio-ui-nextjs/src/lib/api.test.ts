@@ -10,6 +10,7 @@ import {
   exportRules,
   fetchAudit,
   fetchPrivateTopRejected,
+  fetchRuleSetStatus,
   fetchTimeseries,
   fetchTopRejected,
   importRules,
@@ -122,6 +123,30 @@ describe('lossless export and numeric write boundaries', () => {
   });
 });
 
+describe('changes that came with an address', () => {
+  const urls = () => fetchMock.mock.calls.map(([url]) => url);
+
+  it('marks only these for the activity log', async () => {
+    await createRule(rule);
+    await createRule(rule, true);
+    await updateRule(rule.id, { ...rule, version: 1 }, 'login api');
+    await updateRule(rule.id, { ...rule, version: 1 }, 'login api', true);
+    const stored = '/api/proxy/api/rules/numeric-rule?ruleSetId=login+api';
+    expect(urls()).toEqual([
+      '/api/proxy/api/rules',
+      '/api/proxy/api/rules?prepared=true',
+      stored,
+      `${stored}&prepared=true`,
+    ]);
+  });
+
+  it('asks what a rule set holds besides its rules', async () => {
+    fetchMock.mockResolvedValue(Response.json({ published: true, deniedKeys: 3 }));
+    expect(await fetchRuleSetStatus('login&api')).toEqual({ published: true, deniedKeys: 3 });
+    expect(urls()).toEqual(['/api/proxy/api/rule-set-status?ruleSetId=login%26api']);
+  });
+});
+
 describe('console API', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -140,9 +165,19 @@ describe('console API', () => {
       )
     );
 
-    await toggleRule('r1', 'set');
+    await toggleRule('r1', 'set', 4);
 
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('switches only the rule that the person saw', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"id":"r1"}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await toggleRule('r1', 'set', 4);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/proxy/api/rules/r1/toggle?ruleSetId=set');
+    expect(init.method).toBe('PATCH');
+    expect(new Headers(init.headers).get('If-Match')).toBe('4');
   });
 
   it('sends key lookups in the request body, never in the URL', async () => {

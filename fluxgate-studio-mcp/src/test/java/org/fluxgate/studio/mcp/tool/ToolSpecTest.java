@@ -19,8 +19,9 @@ class ToolSpecTest {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
+  /** The value as a client reads it, so a number is the same whatever type it has in here. */
   private static JsonNode tree(Object value) {
-    return JSON.valueToTree(value);
+    return JSON.readTree(JSON.writeValueAsString(value));
   }
 
   private static Map<String, Object> outputSchema() {
@@ -158,6 +159,19 @@ class ToolSpecTest {
         "needs a default or is required");
     assertRefused(
         valid("unit_tool").argument(ArgumentSpec.bool("flag").description("A switch.")),
+        "needs a default or is required");
+    assertRefused(
+        valid("unit_tool")
+            .argument(
+                ArgumentSpec.objects("list", 3, ArgumentSpec.string("a", 5))
+                    .description("A list.")),
+        "needs a text");
+    assertRefused(
+        valid("unit_tool")
+            .argument(
+                ArgumentSpec.objects(
+                        "list", 3, ArgumentSpec.integer("n", 1, 5).description("A number."))
+                    .description("A list.")),
         "needs a default or is required");
     assertThat(
             valid("unit_tool")

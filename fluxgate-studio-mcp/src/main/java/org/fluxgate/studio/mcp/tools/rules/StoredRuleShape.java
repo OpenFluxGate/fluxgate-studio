@@ -20,6 +20,19 @@ final class StoredRuleShape {
       "Present and true when characters were removed from id or ruleSetId, or when one of them was"
           + " cut. The shown value then cannot be used as an input.";
 
+  /** What the short words of the Admin API mean. A word that is not listed is shown as it is. */
+  private static final Map<String, String> PROBLEMS =
+      Map.of(
+          "UNNAMED_LIMITS",
+          "Services cannot load this rule, so they refuse every request of its rule set. Several of"
+              + " its limits are stored under the same placeholder name. An administrator corrects it"
+              + " by saving the rule again on the rules page of Studio.",
+          "TOKEN_BUCKET_TOO_LARGE",
+          "Services with Redis cannot count this rule, so they refuse every request of its rule set."
+              + " The capacity of a TOKEN_BUCKET times its window in seconds is above 9007199254. An"
+              + " administrator corrects it on the rules page of Studio with a smaller capacity,"
+              + " another algorithm or by switching the rule off.");
+
   private StoredRuleShape() {}
 
   /** The schema of one stored rule. */
@@ -38,6 +51,11 @@ final class StoredRuleShape {
             Schemas.string("Display name that an operator wrote."),
             "enabled",
             Schemas.bool("Whether the stored rule is switched on."),
+            "problems",
+            Schemas.array(
+                "Only present when services refuse every request of the rule set because of the way"
+                    + " this rule is stored. Each entry says why and what corrects it.",
+                Schemas.string(null)),
             "scope",
             Schemas.string(
                 "What the limit is counted for. Today one of GLOBAL, PER_API_KEY, PER_USER, PER_IP,"
@@ -111,6 +129,10 @@ final class StoredRuleShape {
     TextSanitizer.putIdentifier(element, "ruleSetId", rule.ruleSetId());
     element.put("name", rule.name());
     element.put("enabled", rule.enabled());
+    if (!rule.problems().isEmpty()) {
+      ArrayNode problems = element.putArray("problems");
+      rule.problems().forEach(problem -> problems.add(PROBLEMS.getOrDefault(problem, problem)));
+    }
     element.put("scope", rule.scope());
     element.put("keyStrategyId", rule.keyStrategyId());
     element.put("onLimitExceedPolicy", rule.onLimitExceedPolicy());

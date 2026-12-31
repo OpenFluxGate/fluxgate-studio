@@ -142,6 +142,18 @@ public final class StubAdminApi implements AutoCloseable {
       return this;
     }
 
+    /** Answers one request with a body that no capture holds. The target may have a query. */
+    public Script answer(String method, String target, int status, String body) {
+      int mark = target.indexOf('?');
+      String path = mark < 0 ? target : target.substring(0, mark);
+      String query = mark < 0 ? null : target.substring(mark + 1);
+      byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+      routes.put(
+          key(method, path, query),
+          new Fixture(target, method, path, query, status, "application/json", null, bytes));
+      return this;
+    }
+
     /** Answers every request of the subject with the fault. Null switches the fault off. */
     public Script fault(Fault value) {
       this.fault = value;

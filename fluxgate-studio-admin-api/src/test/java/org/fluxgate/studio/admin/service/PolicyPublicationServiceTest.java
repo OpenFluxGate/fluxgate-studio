@@ -13,7 +13,10 @@ import org.fluxgate.studio.admin.dto.request.PublishPolicyRequest;
 import org.fluxgate.studio.admin.dto.request.RollbackPolicyRequest;
 import org.fluxgate.studio.admin.exception.PolicyApiException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 class PolicyPublicationServiceTest {
   final MongoPolicyRepository repository = mock(MongoPolicyRepository.class);
@@ -140,6 +143,32 @@ class PolicyPublicationServiceTest {
     when(repository.findActive("set")).thenReturn(Optional.empty());
     assertEquals(
         404, assertThrows(PolicyApiException.class, () -> service.active("set")).status().value());
+  }
+
+  @Test
+  void aPolicyIsPublishedOnlyWhenTheStoreSaysSo() {
+    when(repository.findActive("set")).thenReturn(Optional.of(new Document("revision", 1L)));
+    assertTrue(service.isPublished("set"));
+    when(repository.findActive("set")).thenReturn(Optional.empty());
+    assertFalse(service.isPublished("set"));
+    assertFalse(new PolicyPublicationService(provider(null), provider(null)).isPublished("set"));
+    doThrow(new MongoException("private connection")).when(repository).findActive("set");
+    assertEquals(
+        503,
+        assertThrows(PolicyApiException.class, () -> service.isPublished("set")).status().value());
+  }
+
+  /** For example an account that may read the rules but not the published policies. */
+  @Test
+  @ExtendWith(OutputCaptureExtension.class)
+  void theLogNamesTheCauseThatTheAnswerLeavesOut(CapturedOutput output) {
+    doThrow(new MongoException(13, "not authorized to find policies"))
+        .when(repository)
+        .findActive("set");
+    PolicyApiException answer =
+        assertThrows(PolicyApiException.class, () -> service.isPublished("set"));
+    assertFalse(answer.getMessage().contains("not authorized"));
+    assertTrue(output.getAll().contains("not authorized to find policies"));
   }
 
   @Test

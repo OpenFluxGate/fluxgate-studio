@@ -32,6 +32,7 @@ kept out of the session object so `/api/auth/session` cannot leak it to client-s
 The route handler is also the only place that decides *which* Admin API paths the browser can reach:
 
 - `ALLOWED_PREFIXES` is a prefix allow-list (`api/rules`, `api/dashboard`).
+- `READ_ONLY_PATHS` opens single paths, exactly as they stand there and only for `GET` and `HEAD`.
 - Every path segment is validated before the path is joined. Next.js URL-decodes `[...path]`, so
   `%2e%2e` arrives as `..`; a segment that is empty, `.`, `..`, or contains `/` or `\` is answered
   with `404`. Without that, `fetch`'s own `..` normalisation would walk out of the allow-list.
@@ -45,10 +46,12 @@ The route handler is also the only place that decides *which* Admin API paths th
 ## Security headers
 
 `next.config.ts` sets these on every response: `X-Frame-Options: DENY`,
-`Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` and
-`Referrer-Policy: strict-origin-when-cross-origin`. The console performs destructive admin actions
-with a session cookie, so framing is denied outright. Verify them with `curl -I` after a deployment - a
-reverse proxy in front of the UI can strip or override response headers.
+`Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin` and `Cross-Origin-Opener-Policy: same-origin`. The
+console performs destructive admin actions with a session cookie, so framing is denied outright, and a
+page that opens the console in another tab cannot lead that tab to another address. Browsers obey the last
+one only over HTTPS and on localhost. Verify them with `curl -I` after a deployment - a reverse proxy in
+front of the UI can strip or override response headers.
 
 ## Environment
 
@@ -62,6 +65,12 @@ KEYCLOAK_ISSUER=http://keycloak:8080/realms/fluxgate
 # Optional: console language before the operator picks one (en or ko), and a link on the overview
 NEXT_PUBLIC_DEFAULT_LOCALE=en
 NEXT_PUBLIC_EXTERNAL_DASHBOARD_URL=
+# Optional address of the MCP server, the same value as in the MCP server. The console page for AI apps
+# shows how to connect one with it. Read when the UI starts, so a built UI needs no new build.
+STUDIO_MCP_PUBLIC_URL=
+# Optional address at which people open this console, the same as in NEXTAUTH_URL and in the MCP server.
+# With it the console opens changes of rules that AI apps prepared. Read when the UI starts, too.
+STUDIO_CONSOLE_URL=
 ```
 
 Use Node 22. For the root Compose fixture, map `keycloak` to `127.0.0.1` on the host as
@@ -82,16 +91,15 @@ The credentials above are public local fixtures. Production requires private cre
 
 ## Known gaps
 
-- On 2026-10-12, `npm audit --omit=dev` reported zero production advisories after the Next 16.3.8
-  and source-map-js 1.2.2 patches. The full audit still reports the development-only `braces` stack
-  exhaustion advisory through the ESLint glob chain (five affected package entries, one root
-  advisory). The registry's latest braces version is still 3.0.3. Audit remains advisory in CI;
-  do not apply `npm audit fix --force`'s incompatible Next ESLint downgrade. Recheck before release.
+- On 2026-12-31 `npm audit` reported nothing for the locked versions, with Next.js 16.5.3. That alone
+  proves little. On the same day it reported nothing for 16.4.6 either, although Next.js had published
+  eight advisories for it on 2026-12-15. Read the security pages of Next.js and NextAuth before a
+  release too. Audit remains advisory in CI. Do not apply the incompatible downgrades of
+  `npm audit fix --force`.
 - **Multi-environment (dev/stage/prod) switching is not supported.** The unused `EnvSwitcher`
   component was removed instead of being left as decorative UI. Reintroducing it needs a backend
   concept first: an `environment` field on the rule DTOs plus per-environment MongoDB collections or
   namespaces.
-- **No i18n.** All copy is hardcoded English; `next-intl` would be the natural addition.
 - `middleware.ts` still uses the file convention that Next 16.3 deprecates in favour of `proxy.ts`.
   It is kept because `next-auth` v4's `withAuth` targets `middleware.ts`; migrate together with the
   NextAuth upgrade.

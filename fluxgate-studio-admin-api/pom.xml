@@ -15,7 +15,7 @@
 
     <groupId>io.github.openfluxgate</groupId>
     <artifactId>fluxgate-studio-admin-api</artifactId>
-    <version>0.7.0</version>
+    <version>0.7.1</version>
     <packaging>jar</packaging>
 
     <name>FluxGate Studio Admin API</name>
@@ -25,8 +25,11 @@
     <properties>
         <!-- Last OSS 3.5 release; this compatibility lane is not ongoing OSS maintenance. -->
         <tomcat.version>10.1.63</tomcat.version>
-        <netty.version>4.1.139.Final</netty.version>
-        <jackson-bom.version>2.21.7</jackson-bom.version>
+        <netty.version>4.1.142.Final</netty.version>
+        <jackson-bom.version>2.21.10</jackson-bom.version>
+        <mongodb.version>5.17.0</mongodb.version>
+        <reactor-bom.version>2025.0.10</reactor-bom.version>
+        <hibernate-validator.version>8.0.6.Final</hibernate-validator.version>
         <micrometer.version>1.16.7</micrometer.version>
         <logback.version>1.6.5</logback.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
@@ -136,7 +139,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>2.9.1</version>
+            <version>2.10.3</version>
         </dependency>
 
         <!-- Test Dependencies -->

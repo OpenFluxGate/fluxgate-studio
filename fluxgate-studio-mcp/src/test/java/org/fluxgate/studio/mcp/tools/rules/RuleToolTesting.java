@@ -224,6 +224,7 @@ final class RuleToolTesting {
             "idSanitized",
             "name",
             "enabled",
+            "problems",
             "scope",
             "keyStrategyId",
             "onLimitExceedPolicy",

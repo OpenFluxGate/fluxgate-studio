@@ -179,7 +179,7 @@ class RuleControllerSecurityTest {
     @DisplayName("should be forbidden to toggle a rule")
     void shouldNotToggleRule() throws Exception {
       mockMvc.perform(patch("/api/rules/rule-1/toggle")).andExpect(status().isForbidden());
-      verify(ruleService, never()).toggleRule(any());
+      verify(ruleService, never()).toggleRule(any(), any());
     }
 
     @Test
@@ -251,7 +251,7 @@ class RuleControllerSecurityTest {
     @DisplayName("should be allowed to toggle a rule")
     void shouldToggleRule() throws Exception {
       // given
-      when(ruleService.toggleRule("rule-1")).thenReturn(rule("rule-1"));
+      when(ruleService.toggleRule("rule-1", null)).thenReturn(rule("rule-1"));
 
       // when/then
       mockMvc.perform(patch("/api/rules/rule-1/toggle")).andExpect(status().isOk());

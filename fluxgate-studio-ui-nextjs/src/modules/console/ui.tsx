@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import {
   AlertTriangle,
@@ -538,13 +538,23 @@ export function LiveStatus({
 export function Notice({
   tone = 'info',
   children,
+  action,
   onClose,
+  reveal = false,
 }: {
   tone?: 'info' | 'ok' | 'bad' | 'warn';
   children: React.ReactNode;
+  /** A button beside the text. It moves below the text on a narrow screen. */
+  action?: React.ReactNode;
   onClose?: () => void;
+  /** Scrolls to the notice, for an answer to an action that began further down on the page. */
+  reveal?: boolean;
 }) {
   const { t } = useI18n();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (reveal) ref.current?.scrollIntoView({ block: 'center' });
+  }, [reveal, children]);
   const style = {
     bad: 'border-bad/50 bg-bad-soft text-bad',
     warn: 'border-warn-line bg-warn-soft text-warn',
@@ -554,12 +564,14 @@ export function Notice({
   const Icon = { bad: XOctagon, warn: AlertTriangle, ok: CheckCircle2, info: Info }[tone];
   return (
     <div
+      ref={ref}
       role={tone === 'bad' ? 'alert' : 'status'}
       aria-live={tone === 'bad' ? 'assertive' : 'polite'}
-      className={`mb-3 flex items-start gap-2 rounded-md border px-3 py-2 text-[13px] ${style}`}
+      className={`mb-3 flex gap-2 rounded-md border px-3 py-2 text-[13px] ${action ? 'flex-wrap items-center' : 'items-start'} ${style}`}
     >
-      <Icon size={15} aria-hidden className="mt-0.5 shrink-0" />
-      <div className="flex-1">{children}</div>
+      <Icon size={15} aria-hidden className={`shrink-0 ${action ? '' : 'mt-0.5'}`} />
+      <div className={action ? 'flex-1 basis-56' : 'flex-1'}>{children}</div>
+      {action}
       {onClose && (
         <button
           type="button"

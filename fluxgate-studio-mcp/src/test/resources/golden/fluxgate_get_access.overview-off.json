@@ -13,7 +13,9 @@
     "fluxgate_get_rule",
     "fluxgate_simulate_rule",
     "fluxgate_get_published_policy",
-    "fluxgate_list_policy_history"
+    "fluxgate_list_policy_history",
+    "fluxgate_prepare_rule_change",
+    "fluxgate_prepare_new_rule"
   ],
   "readOnly": true,
   "meta": {

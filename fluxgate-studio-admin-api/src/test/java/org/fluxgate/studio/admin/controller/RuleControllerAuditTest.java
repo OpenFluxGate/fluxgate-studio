@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -91,9 +92,37 @@ class RuleControllerAuditTest {
 
   @Test
   @WithMockUser(roles = "ADMIN")
+  void aPreparedChangeIsNotedInTheLog() throws Exception {
+    when(ruleService.getRuleById("set", "r1")).thenReturn(rule(true, 30, 1));
+    when(ruleService.updateRule(eq("set"), eq("r1"), any(), eq(1L))).thenReturn(rule(true, 20, 2));
+    when(ruleService.createRule(any())).thenReturn(rule(true, 20, 1));
+    when(auditService.recordChange(any(), any(), any(), any(), any(), any())).thenReturn(true);
+
+    mockMvc
+        .perform(
+            put("/api/rules/r1?ruleSetId=set&prepared=true")
+                .header("If-Match", "1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(UPDATE_BODY))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(
+            post("/api/rules?prepared=true")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(UPDATE_BODY.replace("{\"name\"", "{\"id\": \"r1\", \"name\"")))
+        .andExpect(status().isCreated());
+
+    for (AuditAction action : List.of(AuditAction.RULE_UPDATE, AuditAction.RULE_CREATE)) {
+      verify(auditService)
+          .recordChange(any(), eq(action), any(), any(), any(), eq(Map.of("prepared", true)));
+    }
+  }
+
+  @Test
+  @WithMockUser(roles = "ADMIN")
   void aFailedAuditIsReportedButTheChangeStands() throws Exception {
     when(ruleService.getRuleById("set", "r1")).thenReturn(rule(true, 30, 1));
-    when(ruleService.toggleRule("set", "r1")).thenReturn(rule(false, 30, 2));
+    when(ruleService.toggleRule("set", "r1", null)).thenReturn(rule(false, 30, 2));
     when(auditService.recordChange(any(), any(), any(), any(), any(), any())).thenReturn(false);
 
     mockMvc

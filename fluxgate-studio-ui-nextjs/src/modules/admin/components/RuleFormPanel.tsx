@@ -7,6 +7,7 @@ import { Copy, Plus, Trash2 } from 'lucide-react';
 import { type MessageKey } from '@/lib/i18n';
 import { algorithmLabel, keyStrategyLabel, policyLabel, scopeLabel } from '@/lib/labels';
 import { describeBand } from '@/lib/ruleMeaning';
+import { exceedsTokenBucket, tokenBucketAdvice } from '@/lib/tokenBucket';
 import {
   BUTTON,
   BUTTON_PRIMARY,
@@ -23,8 +24,10 @@ import { type FieldErrors, type RateAlgorithm, type RateBand, type Rule } from '
 
 interface RuleFormPanelProps {
   rule: Rule | null;
+  /** Values to start with instead of the stored ones. */
+  draft?: Rule;
   onClose: () => void;
-  onSave: (data: Partial<Rule> & { id: string }) => void;
+  onSave: (data: FormData) => void;
   /** Per field messages returned by the server, keyed the same way as client side errors. */
   serverErrors?: FieldErrors;
   /** Error of the last save that has no field to attach to. */
@@ -45,7 +48,7 @@ type FormData = {
 };
 
 const SCOPES: Rule['scope'][] = ['PER_USER', 'PER_IP', 'PER_API_KEY', 'GLOBAL', 'CUSTOM'];
-const KEY_STRATEGIES = ['userId', 'ip', 'apiKey', 'custom'];
+const KEY_STRATEGIES = ['userId', 'ip', 'apiKey', 'global', 'custom'];
 const POLICIES: Rule['onLimitExceedPolicy'][] = ['REJECT_REQUEST', 'WAIT_FOR_REFILL'];
 const ALGORITHMS: RateAlgorithm[] = ['TOKEN_BUCKET', 'SLIDING_WINDOW', 'FIXED_WINDOW'];
 
@@ -103,6 +106,9 @@ export function validateRule(formData: FormData): FieldErrors {
   return errors;
 }
 
+/** The API accepts any name, so the one of the stored rule is offered too. */
+export const keyStrategies = (stored: string) => [...new Set([...KEY_STRATEGIES, stored])];
+
 const FIELD_ORDER = (bands: number) => [
   ['id', 'rule-id'],
   ['name', 'rule-name'],
@@ -145,6 +151,7 @@ export function initialData(rule: Rule | null): FormData {
 
 export const RuleFormPanel = ({
   rule,
+  draft,
   onClose,
   onSave,
   serverErrors,
@@ -152,8 +159,8 @@ export const RuleFormPanel = ({
 }: RuleFormPanelProps) => {
   const { t, locale } = useI18n();
   const initial = useMemo(() => initialData(rule), [rule]);
-  const [formData, setFormData] = useState<FormData>(initial);
-  const [tagsText, setTagsText] = useState(initial.tags.join(', '));
+  const [formData, setFormData] = useState<FormData>(draft ? initialData(draft) : initial);
+  const [tagsText, setTagsText] = useState(formData.tags.join(', '));
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   // Server messages describe the submitted payload, so they are dropped once editing resumes.
   const [serverErrorsStale, setServerErrorsStale] = useState(false);
@@ -242,7 +249,11 @@ export const RuleFormPanel = ({
     >
       <div className="grid min-h-full lg:grid-cols-[minmax(0,1fr)_20rem]">
         <form id="rule-form" noValidate onSubmit={submit} className="space-y-4 p-4">
-          {formError && <Notice tone="bad">{formError}</Notice>}
+          {formError && (
+            <Notice tone="bad" reveal>
+              {formError}
+            </Notice>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             {rule ? (
@@ -298,25 +309,43 @@ export const RuleFormPanel = ({
                 className={`${INPUT} w-full`}
               />
             </Field>
-            <Field
-              id="rule-set"
-              label={t('field.ruleSetId')}
-              hint={t('form.ruleSetHint')}
-              error={message('ruleSetId')}
-            >
-              <input
+            {rule ? (
+              <div>
+                <span className="text-fg2 mb-1 block text-xs font-medium">
+                  {t('field.ruleSetId')}
+                </span>
+                <div className="flex h-8 items-center">
+                  {rule.ruleSetId ? (
+                    <span translate="no" className="mono text-fg truncate text-[13px]">
+                      {rule.ruleSetId}
+                    </span>
+                  ) : (
+                    <span className="text-muted text-[13px]">{t('rules.unassigned')}</span>
+                  )}
+                </div>
+                <p className="text-muted mt-1 text-xs">{t('form.ruleSetReadOnly')}</p>
+              </div>
+            ) : (
+              <Field
                 id="rule-set"
-                name="ruleSetId"
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                translate="no"
-                value={formData.ruleSetId}
-                onChange={(event) => updateForm({ ...formData, ruleSetId: event.target.value })}
-                placeholder={t('form.ruleSetPlaceholder')}
-                className={`${INPUT} mono w-full`}
-              />
-            </Field>
+                label={t('field.ruleSetId')}
+                hint={t('form.ruleSetHint')}
+                error={message('ruleSetId')}
+              >
+                <input
+                  id="rule-set"
+                  name="ruleSetId"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  translate="no"
+                  value={formData.ruleSetId}
+                  onChange={(event) => updateForm({ ...formData, ruleSetId: event.target.value })}
+                  placeholder={t('form.ruleSetPlaceholder')}
+                  className={`${INPUT} mono w-full`}
+                />
+              </Field>
+            )}
             <Field id="rule-tags" label={t('field.tags')} hint={t('form.tagsHint')}>
               <input
                 id="rule-tags"
@@ -353,7 +382,7 @@ export const RuleFormPanel = ({
               <Select
                 id="rule-key-strategy"
                 value={formData.keyStrategyId}
-                options={KEY_STRATEGIES.map((strategy) => ({
+                options={keyStrategies(initial.keyStrategyId).map((strategy) => ({
                   value: strategy,
                   label: keyStrategyLabel(strategy, locale),
                 }))}
@@ -516,6 +545,11 @@ export const RuleFormPanel = ({
                     )}
                   </div>
                   <p className="text-fg2 mt-2 text-xs">{describeBand(band, locale)}</p>
+                  {exceedsTokenBucket(band) && !message(`bands[${index}].capacity`) && (
+                    <p role="status" className="text-warn mt-1 text-xs">
+                      {tokenBucketAdvice(band, locale)}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>

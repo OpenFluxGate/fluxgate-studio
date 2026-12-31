@@ -19,7 +19,9 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.Indexes;
+import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -32,12 +34,14 @@ import org.fluxgate.control.aop.RuleChangeAspect;
 import org.fluxgate.control.notify.RuleChangeNotifier;
 import org.fluxgate.core.config.RateLimitRule;
 import org.fluxgate.studio.admin.audit.AuditService;
+import org.fluxgate.studio.admin.audit.RuleDiff;
 import org.fluxgate.studio.admin.controller.RuleController;
 import org.fluxgate.studio.admin.dto.request.CreateRuleRequest;
 import org.fluxgate.studio.admin.dto.request.ImportRulesRequest;
 import org.fluxgate.studio.admin.dto.request.RateBandRequest;
 import org.fluxgate.studio.admin.dto.request.SimulateRequest;
 import org.fluxgate.studio.admin.dto.request.UpdateRuleRequest;
+import org.fluxgate.studio.admin.dto.response.RuleResponse;
 import org.fluxgate.studio.admin.exception.AmbiguousRuleException;
 import org.fluxgate.studio.admin.exception.GlobalExceptionHandler;
 import org.fluxgate.studio.admin.exception.InvalidRuleException;
@@ -168,9 +172,65 @@ class MongoPolicyPreservationTest {
   }
 
   @Test
+  void attributesThatARequestLeavesOutKeepTheirTypesAndStandInTheAnswer() {
+    Document typed =
+        new Document("version", 1L)
+            .append("since", new Date(0))
+            .append("quota", 5L)
+            .append("ratio", 1.0)
+            .append("owner", new Document("team", "payments"));
+    collection.updateOne(
+        Filters.eq("id", "policy"), new Document("$set", new Document("attributes", typed)));
+    RuleResponse before = service.getRuleById("policy");
+    UpdateRuleRequest request =
+        new UpdateRuleRequest(
+            before.name(),
+            true,
+            "PER_IP",
+            "ip",
+            "REJECT_REQUEST",
+            List.of(new RateBandRequest(2592000L, 200L, "monthly")),
+            "set",
+            null,
+            Map.of("ratio", 2.5),
+            1L);
+
+    RuleResponse after = service.updateRule("policy", request, null);
+
+    assertThat(stored().get("attributes"))
+        .isEqualTo(new Document(typed).append("version", 2L).append("ratio", 2.5));
+    assertThat(after.attributes()).isEqualTo(service.getRuleById("policy").attributes());
+    assertThat(RuleDiff.diff(before, after).after()).containsOnlyKeys("bands", "attributes");
+
+    RuleResponse again = service.updateRule("policy", update("monthly", 2), null);
+    assertThat(RuleDiff.diff(after, again).after()).containsOnlyKeys("name");
+  }
+
+  @Test
+  void anAttributeThatAnotherWriterChangesWhileARuleIsSavedIsNotLost() {
+    MongoStudioRuleRepository repository = spy(new MongoStudioRuleRepository(collection));
+    doAnswer(
+            invocation -> {
+              Object read = invocation.callRealMethod();
+              collection.updateOne(
+                  Filters.eq("id", "policy"),
+                  new Document("$set", new Document("attributes.vendor", "newer")));
+              return read;
+            })
+        .when(repository)
+        .findById("policy");
+
+    new RuleService(new MongoRateLimitRuleRepository(collection), repository)
+        .updateRule("policy", update("monthly", 1), null);
+
+    assertThat(stored().getString("name")).isEqualTo("Renamed");
+    assertThat(stored().get("attributes", Document.class).getString("vendor")).isEqualTo("newer");
+  }
+
+  @Test
   void togglePreservesWholePolicyAndIncrementsVersion() {
     Document original = stored();
-    service.toggleRule("policy");
+    service.toggleRule("policy", null);
     Document result = stored();
     assertThat(result.getBoolean("enabled")).isFalse();
     assertThat(result.get("attributes", Document.class).getLong("version")).isEqualTo(2L);
@@ -327,6 +387,17 @@ class MongoPolicyPreservationTest {
           .containsExactlyInAnyOrder(true, false);
     }
     assertThat(stored().get("attributes", Document.class).getLong("version")).isEqualTo(2L);
+  }
+
+  @Test
+  void deniedKeysAreCountedOverAllRulesOfTheSet() {
+    collection.insertOne(
+        policy().append("id", "second").append("deniedKeys", List.of("user:blocked", "user:b")));
+    collection.insertOne(policy().append("ruleSetId", "other").append("deniedKeys", List.of()));
+
+    assertThat(service.countDeniedKeys("set")).isEqualTo(2);
+    assertThat(service.countDeniedKeys("other")).isZero();
+    assertThat(service.countDeniedKeys("unknown")).isZero();
   }
 
   @Test
@@ -519,7 +590,7 @@ class MongoPolicyPreservationTest {
     band.remove("label");
     collection.updateOne(
         Filters.eq("id", "policy"), new Document("$set", new Document("bands", List.of(band))));
-    service.toggleRule("policy");
+    service.toggleRule("policy", null);
     assertThat(stored().getList("bands", Document.class).getFirst()).doesNotContainKey("label");
   }
 
@@ -558,7 +629,7 @@ class MongoPolicyPreservationTest {
       service.createRule(scopedCreate(set));
     assertThat(service.getRuleById("a", "shared").ruleSetId()).isEqualTo("a");
     assertThat(service.getRuleById("default", "shared").ruleSetId()).isEqualTo("default");
-    service.toggleRule("a", "shared");
+    service.toggleRule("a", "shared", null);
     assertThat(service.getRuleById("a", "shared").enabled()).isFalse();
     assertThat(service.getRuleById("b", "shared").enabled()).isTrue();
     service.updateRule("b", "shared", scopedUpdate(null, 1L), null);
@@ -588,7 +659,7 @@ class MongoPolicyPreservationTest {
         .isInstanceOf(AmbiguousRuleException.class);
     assertThatThrownBy(() -> service.updateRule("shared", scopedUpdate(null, 1L), null))
         .isInstanceOf(AmbiguousRuleException.class);
-    assertThatThrownBy(() -> service.toggleRule("shared"))
+    assertThatThrownBy(() -> service.toggleRule("shared", null))
         .isInstanceOf(AmbiguousRuleException.class);
     assertThatThrownBy(() -> service.deleteRule("shared"))
         .isInstanceOf(AmbiguousRuleException.class);
@@ -604,7 +675,7 @@ class MongoPolicyPreservationTest {
     service.createRule(scopedCreate("b"));
     assertThatThrownBy(() -> service.updateRule("a", "shared", scopedUpdate("b", 1L), null))
         .isInstanceOf(InvalidRuleException.class);
-    service.toggleRule("a", "shared");
+    service.toggleRule("a", "shared", null);
     assertThatThrownBy(() -> service.updateRule("a", "shared", scopedUpdate(null, 1L), null))
         .isInstanceOf(RuleVersionMismatchException.class);
     assertThat(service.getRuleById("b", "shared").version()).isEqualTo(1L);
@@ -667,7 +738,7 @@ class MongoPolicyPreservationTest {
     try {
       assertThat(proxied.createRule(scopedCreate(null)).ruleSetId()).isEqualTo("default");
       proxied.updateRule("default", "shared", scopedUpdate(null, 1L), null);
-      proxied.toggleRule("default", "shared");
+      proxied.toggleRule("default", "shared", null);
       org.mockito.Mockito.verify(notifier, org.mockito.Mockito.times(3)).publishChange("default");
       org.mockito.Mockito.doReturn(false)
           .when(studio)

@@ -103,7 +103,9 @@ export function Modal({
             <h2 id={`${id}-title`} className="text-fg text-[15px] font-semibold text-balance">
               {title}
             </h2>
-            {description && <p className="text-muted mt-0.5 text-xs">{description}</p>}
+            {description && (
+              <p className="text-muted mt-0.5 text-xs wrap-anywhere">{description}</p>
+            )}
           </div>
           <IconButton label={t('common.close')} icon={X} onClick={onClose} quiet align="end" />
         </header>
@@ -111,7 +113,7 @@ export function Modal({
           {children}
         </div>
         {footer && (
-          <footer className="border-line flex items-center justify-end gap-2 border-t px-4 py-3">
+          <footer className="border-line flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3">
             {footer}
           </footer>
         )}

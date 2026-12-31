@@ -42,6 +42,12 @@ public class PolicyPublicationService {
                             HttpStatus.NOT_FOUND, "Published policy not found")));
   }
 
+  /** Whether the rule set has a published policy. Without a policy store it cannot have one. */
+  public boolean isPublished(String id) {
+    return repositories.getIfAvailable() != null
+        && store(() -> repository().findActive(id).isPresent());
+  }
+
   public List<Document> history(String id, int limit) {
     return store(() -> repository().history(id, limit));
   }
@@ -99,14 +105,20 @@ public class PolicyPublicationService {
       if (Set.of("Active policy revision conflict", "Operation id payload conflict")
           .contains(ex.getMessage() == null ? "" : ex.getMessage()))
         throw new PolicyApiException(HttpStatus.CONFLICT, "Policy revision or operation conflict");
-      throw new PolicyApiException(HttpStatus.SERVICE_UNAVAILABLE, "Policy storage unavailable");
+      throw unavailable(ex);
     } catch (MongoException ex) {
-      throw new PolicyApiException(HttpStatus.SERVICE_UNAVAILABLE, "Policy storage unavailable");
+      throw unavailable(ex);
     } catch (PolicyApiException ex) {
       throw ex;
     } catch (RuntimeException ex) {
-      throw new PolicyApiException(HttpStatus.SERVICE_UNAVAILABLE, "Policy storage unavailable");
+      throw unavailable(ex);
     }
+  }
+
+  /** The answer leaves the cause out, so the log has to name it. */
+  private static PolicyApiException unavailable(RuntimeException cause) {
+    log.error("The store of the published policies failed", cause);
+    return new PolicyApiException(HttpStatus.SERVICE_UNAVAILABLE, "Policy storage unavailable");
   }
 
   /** The notification is a hint after commit. Readers recover by checking the durable pointer. */

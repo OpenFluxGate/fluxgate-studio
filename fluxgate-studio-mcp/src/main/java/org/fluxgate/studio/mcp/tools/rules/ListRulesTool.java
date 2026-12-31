@@ -35,6 +35,8 @@ public class ListRulesTool {
       "Lists the rate limit rules stored in FluxGate Studio, one page at a time, sorted by rule id"
           + " and then by rule set id. "
           + RuleNotes.ENFORCED_BY
+          + " "
+          + RuleNotes.PROBLEMS
           + " A rule id is unique only inside a rule set, so name a rule by its ruleSetId and its"
           + " id. "
           + RuleNotes.LEFT_OUT

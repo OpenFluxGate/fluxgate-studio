@@ -87,7 +87,8 @@ public class GlobalExceptionHandler {
                 "Bad Request",
                 ex.getMessage(),
                 request.getRequestURI(),
-                details));
+                details,
+                ex.getCode()));
   }
 
   @ExceptionHandler(RuleVersionMismatchException.class)

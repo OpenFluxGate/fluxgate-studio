@@ -16,6 +16,9 @@ final class RuleNotes {
           + " "
           + ToolNotes.ALL_RULES_APPLY;
 
+  static final String PROBLEMS =
+      "A rule with problems makes services refuse every request of its rule set, so tell the user.";
+
   static final String LEFT_OUT =
       "The Admin API leaves out conditions on methods, paths and headers, the priority, allow and"
           + " deny lists and the time zone of a calendar quota.";

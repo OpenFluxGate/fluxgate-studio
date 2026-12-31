@@ -1,6 +1,6 @@
-# Studio 0.7.0 API·UI 배포와 복구
+# Studio 0.7.1 API·UI 배포와 복구
 
-Studio 0.7.0은 FluxGate core 0.7.0으로 빌드합니다. API와 UI를 같은 릴리스의 한 쌍으로 설치합니다.
+Studio 0.7.1은 FluxGate core 0.7.0으로 빌드합니다. API와 UI를 같은 릴리스의 한 쌍으로 설치합니다.
 
 API와 UI는 같은 Studio 커밋으로 함께 검증한다. 새 UI가 이전 API를 호출하면 로그인 후 대시보드가 실패한다. 이전 UI에서 새 API로 규칙을 수정하면 버전 정보가 빠져 요청이 거부된다. 온라인에서 한쪽씩 전환하는 두 워크플로의 운영 활성화는 차단돼 있다. 두 빌드는 활성화 전에 각자의 번들을 GitHub Actions에 보관한다.
 
@@ -17,7 +17,7 @@ python3 deploy/candidate/stage-bundles.py --commit "$SHA" --api-bundle "$downloa
   --ui-bundle "$downloads/ui" --destination "$downloads/verified"
 ```
 
-`verified/SOURCE_COMMIT`은 두 번들의 파일 목록, 복사한 파일의 SHA-256, 공통 복구 코드, UI 아카이브 구조가 모두 검증된 후 생긴다. JAR와 UI 아카이브는 각각 `verified/api/api.jar`, `verified/ui/ui.tar.gz`에 있다. 대상 호스트로 전송할 때에는 해당 호스트에서 별도로 확인한 SSH 호스트 키를 사용한다. UI 실행 환경에는 실제 API 주소를 `ADMIN_API_URL`로 지정한다. 로그인 화면만 뜨면 잘못된 API 주소를 놓칠 수 있으므로 로그인한 브라우저의 프록시 요청도 확인한다.
+`verified/SOURCE_COMMIT`은 두 번들의 파일 목록, 복사한 파일의 SHA-256, 공통 복구 코드, UI 아카이브 구조가 모두 검증된 후 생긴다. JAR와 UI 아카이브는 각각 `verified/api/api.jar`, `verified/ui/ui.tar.gz`에 있다. 대상 호스트로 전송할 때에는 해당 호스트에서 별도로 확인한 SSH 호스트 키를 사용한다. UI 실행 환경에는 실제 API 주소를 `ADMIN_API_URL`로 지정한다. `STUDIO_MCP_PUBLIC_URL`과 `STUDIO_CONSOLE_URL`은 [MCP 서버](../../fluxgate-studio-mcp/README.ko.md#운영-중인-환경에-추가)를 쓸 때만 지정한다. `server.js` 옆에 `.env` 파일이 있으면 활성화가 거부되므로 이 값들은 모두 UI unit의 환경 변수로 지정한다. 로그인 화면만 뜨면 잘못된 API 주소를 놓칠 수 있으므로 로그인한 브라우저의 프록시 요청도 확인한다.
 
 ## 동일 호스트의 systemd 복구 설치
 

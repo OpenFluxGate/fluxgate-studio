@@ -1,6 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-import { initialData, NEW_BAND, validateRule } from './RuleFormPanel';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/modules/console/I18nProvider', () => ({
+  useI18n: () => ({ t: (key: string) => key, locale: 'en' }),
+}));
+vi.mock('@/modules/console/overlay', () => ({
+  Drawer: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+import { type Rule } from '../types';
+
+import { initialData, keyStrategies, NEW_BAND, RuleFormPanel, validateRule } from './RuleFormPanel';
 
 const form: Parameters<typeof validateRule>[0] = {
   id: 'numeric-rule',
@@ -64,5 +76,52 @@ describe('band algorithm', () => {
       attributes: {},
     });
     expect(edited.bands[0]).toEqual(band);
+  });
+});
+
+it('offers the key strategy of the stored rule, also one that it does not know', () => {
+  expect(keyStrategies('global')).toEqual(['userId', 'ip', 'apiKey', 'global', 'custom']);
+  expect(keyStrategies('tenant')).toEqual([...keyStrategies('ip'), 'tenant']);
+});
+
+describe('form of a rule', () => {
+  const show = (rule: Rule | null, draft?: Rule) =>
+    renderToStaticMarkup(
+      React.createElement(RuleFormPanel, { rule, draft, onClose: () => {}, onSave: () => {} })
+    );
+  const stored: Rule = {
+    ...form,
+    keyStrategyId: 'tenant',
+    ruleSetId: 'login-api',
+    tags: ['old'],
+    attributes: {},
+  };
+
+  it('shows a stored key that is not in the list', () => {
+    const field = show(stored).split('id="rule-key-strategy"')[1].split('</button>')[0];
+    expect(field).toContain('tenant');
+  });
+
+  it('asks for the rule set of a new rule only, because a rule cannot move', () => {
+    expect(show(null)).toContain('name="ruleSetId"');
+    const edited = show(stored);
+    expect(edited).not.toContain('name="ruleSetId"');
+    expect(edited).toContain('login-api</span>');
+    expect(edited).toContain('form.ruleSetReadOnly');
+    expect(show({ ...stored, ruleSetId: null })).toContain('rules.unassigned</span>');
+  });
+
+  it('starts with prepared values instead of the stored ones', () => {
+    expect(show(stored)).toContain('value="Numeric rule"');
+    expect(show(stored)).toContain('value="100"');
+    const prepared = show(stored, {
+      ...stored,
+      name: 'Prepared name',
+      bands: [{ ...form.bands[0], capacity: 250 }],
+    });
+    expect(prepared).toContain('value="Prepared name"');
+    expect(prepared).toContain('value="250"');
+    expect(prepared).not.toContain('value="Numeric rule"');
+    expect(prepared).toContain('value="old"');
   });
 });

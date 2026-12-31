@@ -3,6 +3,7 @@ package org.fluxgate.studio.mcp.tools.access;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.fluxgate.studio.mcp.config.StudioMcpProperties;
 import org.fluxgate.studio.mcp.tool.ResultMeta;
 import org.fluxgate.studio.mcp.tool.Schemas;
 import org.fluxgate.studio.mcp.tool.ToolCall;
@@ -29,23 +30,38 @@ public class GetAccessTool {
 
   static final String TITLE = "Show Studio access";
 
-  static final String DESCRIPTION =
+  private static final String DESCRIPTION =
       "Reports what the signed in user may read in FluxGate Studio through this server: the Studio"
           + " roles, the Studio menus that are switched on for these roles, and the names of the"
           + " tools of this server that work with these menus. Takes no arguments. Call it first,"
           + " and again when another tool answers access_denied. The roles are the ones of the"
           + " restricted access that this server uses on behalf of the user, so they can be fewer"
           + " than the roles the user has in Studio itself. This server is read only: no tool"
-          + " changes anything in Studio. The result holds no account name and no display name.";
+          + " changes anything in Studio. ";
+
+  private static final String PREPARES_CHANGES =
+      ToolNames.PREPARE_RULE_CHANGE
+          + " and "
+          + ToolNames.PREPARE_NEW_RULE
+          + " prepare a change of a rule, which an administrator then reviews and saves in Studio."
+          + " They work for every user who may read rules. ";
+
+  private static final String NAMES_NOBODY =
+      "The result holds no account name and no display name.";
 
   @Bean
-  ToolSpec getAccessToolSpec(MeClient me) {
+  ToolSpec getAccessToolSpec(MeClient me, StudioMcpProperties properties) {
+    boolean prepared = properties.changes().prepared();
     return ToolSpec.builder(ToolNames.GET_ACCESS)
         .title(TITLE)
-        .description(DESCRIPTION)
+        .description(description(prepared))
         .outputSchema(outputSchema())
-        .body(call -> run(me, call))
+        .body(call -> run(me, prepared, call))
         .build();
+  }
+
+  static String description(boolean prepared) {
+    return DESCRIPTION + (prepared ? PREPARES_CHANGES : "") + NAMES_NOBODY;
   }
 
   static Map<String, Object> outputSchema() {
@@ -73,7 +89,7 @@ public class GetAccessTool {
         "meta");
   }
 
-  static ToolResult run(MeClient me, ToolCall call) {
+  static ToolResult run(MeClient me, boolean prepared, ToolCall call) {
     Fetched<MeClient.Access> fetched = me.me(call.upstreamToken());
     MeClient.Access access = fetched.value();
     ObjectNode payload = call.newPayload();
@@ -82,7 +98,7 @@ public class GetAccessTool {
     ArrayNode menus = payload.putArray("menus");
     access.menus().forEach(menus::add);
     ArrayNode tools = payload.putArray("availableTools");
-    availableTools(access.menus()).forEach(tools::add);
+    availableTools(access.menus(), prepared).forEach(tools::add);
     payload.put("readOnly", true);
     return fetched.result(payload);
   }
@@ -90,9 +106,9 @@ public class GetAccessTool {
   /**
    * The tools that the menus allow. The access tool always works. The list of rule sets needs the
    * overview or the rules menu, traffic and the ranking need the overview menu, and the five rule
-   * and policy tools need the rules menu.
+   * and policy tools need the rules menu. So do the two that prepare a change, where they exist.
    */
-  static List<String> availableTools(List<String> menus) {
+  static List<String> availableTools(List<String> menus, boolean prepared) {
     boolean overview = menus.contains(MENU_OVERVIEW);
     boolean rules = menus.contains(MENU_RULES);
     List<String> tools = new ArrayList<>();
@@ -112,6 +128,10 @@ public class GetAccessTool {
     if (rules) {
       tools.add(ToolNames.GET_PUBLISHED_POLICY);
       tools.add(ToolNames.LIST_POLICY_HISTORY);
+    }
+    if (rules && prepared) {
+      tools.add(ToolNames.PREPARE_RULE_CHANGE);
+      tools.add(ToolNames.PREPARE_NEW_RULE);
     }
     return tools;
   }

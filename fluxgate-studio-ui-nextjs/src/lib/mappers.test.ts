@@ -40,6 +40,13 @@ describe('band algorithm mapping', () => {
     expect(rule.bands[1].quotaPeriod).toBe('DAILY');
   });
 
+  it('keeps why services refuse a rule, and expects nothing from an older Admin API', () => {
+    expect(mapApiRuleToRule({ ...apiRule, problems: ['UNNAMED_LIMITS'] }).problems).toEqual([
+      'UNNAMED_LIMITS',
+    ]);
+    expect(mapApiRuleToRule(apiRule).problems).toEqual([]);
+  });
+
   it('sends the algorithm but never the read only calendar period', () => {
     const rule = mapApiRuleToRule(apiRule);
     const expected = [

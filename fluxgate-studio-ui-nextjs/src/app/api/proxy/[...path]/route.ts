@@ -34,6 +34,9 @@ const ALLOWED_PREFIXES = [
   'api/branding',
 ];
 
+/** Open only as they stand here and only for reading. */
+const READ_ONLY_PATHS = ['api/events', 'api/rule-set-status'];
+
 /**
  * Request headers that are forwarded upstream (everything else is dropped).
  *
@@ -66,7 +69,7 @@ const METHODS_WITH_BODY = ['POST', 'PUT', 'PATCH'];
 const MAX_BODY_BYTES = 1_000_000;
 
 function isAllowed(path: string): boolean {
-  if (path === 'api/events' || path === 'api/settings/menus') return true;
+  if (READ_ONLY_PATHS.includes(path) || path === 'api/settings/menus') return true;
   return ALLOWED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
@@ -129,12 +132,6 @@ async function proxy(
   }
 
   const targetPath = segments.join('/');
-  if (targetPath === 'api/events' && !['GET', 'HEAD'].includes(request.method)) {
-    return withCookies(errorResponse(405, 'Decision events are read-only.'));
-  }
-  if (targetPath === 'api/settings/menus' && !['GET', 'HEAD', 'PUT'].includes(request.method)) {
-    return withCookies(errorResponse(405, 'Menu policy supports GET and PUT.'));
-  }
   if (!isAllowed(targetPath)) {
     return withCookies(errorResponse(404, `Unknown API path: /${targetPath}`));
   }
@@ -146,6 +143,13 @@ async function proxy(
   const resolvedPath = resolveTargetPath(target);
   if (resolvedPath === null || !isAllowed(resolvedPath)) {
     return withCookies(errorResponse(404, 'Unknown API path'));
+  }
+  // Only the resolved path is the one that is sent. Another spelling can lead to it as well.
+  if (READ_ONLY_PATHS.includes(resolvedPath) && !['GET', 'HEAD'].includes(request.method)) {
+    return withCookies(errorResponse(405, 'This path is read-only.'));
+  }
+  if (resolvedPath === 'api/settings/menus' && !['GET', 'HEAD', 'PUT'].includes(request.method)) {
+    return withCookies(errorResponse(405, 'Menu policy supports GET and PUT.'));
   }
 
   let body: string | undefined;

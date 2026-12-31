@@ -3,10 +3,12 @@
 [English](studio-mcp.md)
 
 서버를 운영하는 사람을 위한 문서입니다. 설치와 앱 연결 방법은
-[README](../../fluxgate-studio-mcp/README.ko.md)에 있습니다.
+[README](../../fluxgate-studio-mcp/README.ko.md)에 있습니다. 앱을 쓰는 사람을 위한 짧은 안내는 콘솔의
+**AI 앱 연결 (MCP)** 화면에 있습니다.
 
 - [앱이 연결되지 않을 때](#앱이-연결되지-않을-때)
 - [도구가 오류로 답할 때](#도구가-오류로-답할-때)
+- [앱이 준비한 변경](#앱이-준비한-변경)
 - [로그](#로그)
 - [변경이 적용되는 시점](#변경이-적용되는-시점)
 - [한도와 메모리](#한도와-메모리)
@@ -53,10 +55,13 @@
 | 보이는 것 | 원인 | 조치 |
 |-----------|------|------|
 | 앱에 `Refusing to send credentials to non-https token endpoint` | Keycloak의 주소가 `http`로 시작합니다. Claude Code는 `localhost`, `.localhost`로 끝나는 이름, `127.0.0.1`, `::1`에서만 `http`를 허용합니다 | Keycloak에 `https` 주소를 마련합니다. 순서는 표 아래에 있습니다 |
-| 앱에 `Protected resource ... does not match expected ...` | 앱에 넣은 주소가 `STUDIO_MCP_PUBLIC_URL`과 다릅니다. `localhost`와 `127.0.0.1`도 서로 다른 주소입니다 | 앱에서 서버를 빼고 `STUDIO_MCP_PUBLIC_URL`에 지정한 주소로 다시 추가합니다 |
+| Claude Code에 `Protected resource ... does not match expected ...`. Codex는 로그인 없이 서버만 추가하고 `codex mcp list`에 `Unsupported`가 나옴 | 앱에 넣은 주소가 `STUDIO_MCP_PUBLIC_URL`과 다릅니다. `localhost`와 `127.0.0.1`도 서로 다른 주소입니다 | 앱에서 서버를 빼고 `STUDIO_MCP_PUBLIC_URL`에 지정한 주소로 다시 추가합니다. 콘솔에서 복사한 명령이라면 먼저 Studio UI의 `STUDIO_MCP_PUBLIC_URL`을 고칩니다 |
+| Claude Code에 `JSON Parse error: Unrecognized token '<'`가 나오거나 `codex mcp list`에 `Unsupported`가 나옴 | 로그인할 곳을 알려 주는 문서의 주소에서 웹 페이지가 응답합니다. 이 서버와 Studio 콘솔이 같은 호스트 이름을 쓰는데 프록시가 `/mcp`만 전달할 때 그렇습니다 | 프록시가 `/.well-known/oauth-protected-resource`도 이 서버로 전달하게 합니다 |
+| Claude Code에 `ECONNREFUSED`나 `ENOTFOUND`와 함께 `Failed to connect`가 나오거나 `codex mcp list`에 `Unknown`이 나옴 | 사용자의 컴퓨터에서 이 서버에 접속할 수 없습니다 | 주소, VPN, 방화벽을 확인합니다 |
+| 로그인하다가 `access_denied` | Keycloak이 접근을 허용할지 물었을 때 사용자가 `No`를 눌렀습니다 | 다시 로그인해 `Yes`를 누릅니다 |
 | 앱에 `Dynamic Client Registration rejected`나 `Dynamic registration failed` | 앱에 클라이언트 ID를 넣지 않았습니다 | 앱에서 서버를 빼고 클라이언트 ID를 넣어 다시 추가합니다. 명령은 [README](../../fluxgate-studio-mcp/README.ko.md#ai-앱-연결)에 있습니다 |
 | Keycloak 화면에 `Client not found` | realm에 클라이언트 `fluxgate-mcp-client`가 없습니다 | [Keycloak 설정 스크립트](../../docker/keycloak-mcp-setup/README.ko.md)를 실행합니다. 로컬 Compose 스택이면 두 파일을 모두 지정해 다시 시작합니다 |
-| 브라우저에 이 서버의 `/authorize`가 열림 | 로그인할 곳을 알려 주는 문서를 앱이 읽지 못했거나, 앱에 넣은 주소가 `STUDIO_MCP_PUBLIC_URL`과 다릅니다 | 401 응답의 `resource_metadata`에 적힌 주소를 엽니다. 열리지 않으면 프록시에서 그 주소를 전달하는 규칙을 고칩니다. 열리면 앱에 넣은 주소를 고칩니다 |
+| 브라우저에 이 서버의 `/authorize`가 열림 | 로그인할 곳을 알려 주는 문서를 앱이 읽지 못했거나, 앱에 넣은 주소가 `STUDIO_MCP_PUBLIC_URL`과 다릅니다 | 401 응답의 `resource_metadata`에 적힌 주소를 엽니다. 열리지 않으면 프록시에서 그 주소를 전달하는 규칙을 고칩니다. 열리면 앱에 넣은 주소를 고칩니다. 콘솔에서 복사한 명령이라면 Studio UI의 값도 고칩니다 |
 | 브라우저에 Keycloak의 `/authorize`가 열리거나, 앱에 `none published usable metadata`가 나옴 | `KEYCLOAK_ISSUER_URI`의 realm이 틀렸거나 빠졌습니다 | 값을 고칩니다 |
 | 브라우저에 열리지 않는 주소가 나오거나, 앱이 어떤 주소에 접속할 수 없다고 함 | 사용자의 컴퓨터에서 Keycloak의 주소에 접속할 수 없습니다. `KEYCLOAK_ISSUER_URI`에 지정한 주소이고, Keycloak에 `KC_HOSTNAME`을 지정했다면 그 주소입니다 | 사용자의 컴퓨터에서 열리는 주소로 바꿉니다 |
 
@@ -82,7 +87,37 @@ HTTP 상태는 200이고, 앱은 코드와 문장을 받습니다.
 
 Admin API가 직접 거절했다면 대개 Admin API의 로그에 이유가 나옵니다. `fluxgate_list_rule_sets`와 `fluxgate_get_traffic`에서는
 대부분 트래픽 집계를 아직 준비하는 중입니다. Admin API를 시작한 직후와 오래된 기간을 처음 물었을 때 그렇습니다. 하루치를
-준비하는 데 1분에서 4분쯤 걸리므로, 몇 분 뒤에 다시 물어봅니다.
+준비하는 데 1분에서 4분쯤 걸리므로, 몇 분 뒤에 다시 물어봅니다. 변경을 준비하는 두 도구는 게시된 정책도 확인합니다.
+MongoDB 권한을 컬렉션별로 부여한다면, Admin API의 계정에 `<rule-collection>_policies`와 `<rule-collection>_revisions`의
+`find` 권한이 필요합니다.
+
+## 앱이 준비한 변경
+
+`STUDIO_CONSOLE_URL`을 지정하면 [도구가 두 개](../../fluxgate-studio-mcp/README.ko.md#규칙-바꾸기) 늘어납니다. 두 도구는
+규칙을 읽고, 바꿀 내용이 담긴 콘솔 주소를 만듭니다. 서버는 저장하지 않고 사본도 남기지 않습니다. 켜고 끄는 방법은
+[운영 중인 환경에 추가](../../fluxgate-studio-mcp/README.ko.md#운영-중인-환경에-추가)의 8단계에 있습니다.
+
+콘솔은 주소를 검사한 뒤에 변경을 보여 줍니다. 변경 대신 안내가 나올 때는 다음과 같습니다.
+
+| 콘솔의 안내 | 원인 | 조치 |
+|-------------|------|------|
+| 준비된 변경을 열지 않음 | Studio UI에 `STUDIO_CONSOLE_URL`이 없습니다 | 이 서버와 같은 값을 UI에 지정하고 다시 시작합니다 |
+| 값이 이 콘솔의 주소가 아니라서 열 수 없음 | 값에 경로가 있거나, 주소가 아니거나, `https` 대신 `http`로 적었거나, UI의 `NEXTAUTH_URL`과 호스트나 포트가 다릅니다 | UI와 이 서버의 값을 고칩니다 |
+| 주소에 담긴 변경을 읽을 수 없음 | 주소를 복사하거나 보내는 중에 일부가 빠졌거나 누군가 고쳤습니다 | 전체 주소를 다시 복사하거나 앱에 새 주소를 부탁합니다 |
+| 주소를 만든 뒤에 규칙이 바뀜 | 그 사이에 누군가 규칙을 저장했습니다 | 앱에 새 주소를 부탁합니다 |
+| 화면을 연 뒤에 아래 내용이 달라짐 | 화면을 연 뒤에 누군가 다른 규칙을 저장했거나 정책을 게시했습니다. 이번에는 정책이 있는지 확인하지 못했을 때도 나옵니다 | 달라진 내용을 읽고 저장합니다 |
+| 규칙에 콘솔이 다루기에 너무 큰 숫자가 있음 | 규칙의 한도에 9007199254740991보다 큰 횟수가 있습니다. 브라우저는 이런 숫자를 반올림합니다 | Admin API로 규칙을 바꿉니다. 켜고 끄는 것은 규칙 목록에서 할 수 있습니다 |
+| 페이지가 없음 | Studio UI가 이 서버보다 오래된 버전입니다 | UI를 업데이트합니다 |
+
+콘솔이 보여 준 변경을 Admin API가 거절할 때도 있습니다. `cannot remove or rename an extended band`는 그 한도가 SDK로
+저장됐고 Studio가 모르는 설정을 담고 있다는 뜻입니다. 횟수를 바꾸거나 규칙을 끌 수는 있지만, 한도를 없애는 일은 그 한도를
+저장한 쪽에서만 할 수 있습니다.
+
+이 서버의 로그에는 부탁한 계정과 규칙이 남고, 한도는 `limits=array`로만 남습니다. 저장한 관리자와 바뀐 내용은 Studio의
+활동 기록에 남습니다.
+
+AI 앱에 관리자의 토큰이나, 관리자 토큰으로 Admin API를 부르는 도구를 주면 안 됩니다. 앱이 아무에게도 묻지 않고 규칙을
+저장할 수 있게 됩니다.
 
 ## 로그
 
@@ -165,6 +200,7 @@ tool=fluxgate_get_rule subject="0c5e2a4e-6f0b-4c55-9d0e-3b1f7f0a9c21" client="fl
 | 사용자가 Keycloak 계정 화면에서 앱의 접근을 없애거나(`Applications`의 `Remove access`), 관리자가 Keycloak 콘솔에서 없앰(`Users`에서 사용자를 고르고 `Consents`의 `Revoke`) | 늦어도 30초 뒤. 다음에 로그인할 때 허용할지 다시 묻습니다 |
 | 계정에 `user` 역할을 주거나 뺌 | 늦어도 30초 뒤 |
 | Studio에서 메뉴를 켜거나 끔 | 다음 호출부터 |
+| `STUDIO_CONSOLE_URL`을 지정하거나 뺌 | 이 서버를 다시 시작한 뒤. 열려 있는 앱은 앱도 다시 시작해야 알아챕니다 |
 | Keycloak이 새 키로 서명 | 바로. 늦어도 5초 뒤 |
 | Keycloak에서 키를 없앰 | 그 키로 서명한 토큰은 늦어도 30초 뒤에 거절됩니다. Keycloak이 더는 교환해 주지 않기 때문입니다 |
 

@@ -97,7 +97,7 @@ class GetAccessToolHttpTest {
   }
 
   @Test
-  void aUserWithBothMenusGetsAllNineTools() {
+  void aUserWithBothMenusGetsAllTools() {
     JsonNode payload = golden("access-user", "me.user", "fluxgate_get_access.user");
     assertThat(texts(payload.path("availableTools"))).containsExactlyElementsOf(ToolNames.ALL);
     assertThat(payload.path("readOnly").asBoolean()).isTrue();
@@ -255,7 +255,9 @@ class GetAccessToolHttpTest {
             ToolNames.GET_RULE,
             ToolNames.SIMULATE_RULE,
             ToolNames.GET_PUBLISHED_POLICY,
-            ToolNames.LIST_POLICY_HISTORY);
+            ToolNames.LIST_POLICY_HISTORY,
+            ToolNames.PREPARE_RULE_CHANGE,
+            ToolNames.PREPARE_NEW_RULE);
   }
 
   @Test

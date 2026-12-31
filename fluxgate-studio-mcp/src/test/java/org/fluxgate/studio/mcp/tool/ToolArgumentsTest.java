@@ -256,6 +256,110 @@ class ToolArgumentsTest {
     }
   }
 
+  private static final List<ArgumentSpec> LISTS =
+      List.of(
+          ArgumentSpec.integers("windows", 3, 1, 5_000_000_000L).description("Numbers."),
+          ArgumentSpec.objects(
+                  "limits",
+                  2,
+                  ArgumentSpec.integer("size", 1, 5_000_000_000L).required().description("Size."),
+                  ArgumentSpec.choice("kind", "A", "B").description("Kind."))
+              .description("Objects."));
+
+  private static void assertListRefused(
+      String name, Object value, String argument, String message) {
+    ToolFailure failure =
+        catchThrowableOfType(
+            ToolFailure.class, () -> ToolArguments.validate(LISTS, Map.of(name, value)));
+    assertThat(failure).as("a failure for %s", value).isNotNull();
+    assertThat(failure.code()).isEqualTo(ToolErrorCode.INVALID_ARGUMENT);
+    assertThat(failure.argument()).as("argument for %s", value).isEqualTo(argument);
+    assertThat(failure.getMessage()).as("message for %s", value).isEqualTo(message);
+  }
+
+  @Test
+  void listsAreReadInTheOrderOfTheCallerAndAreEmptyWhenNoneWasSent() {
+    ToolArguments arguments =
+        ToolArguments.validate(
+            LISTS,
+            Map.of(
+                "windows",
+                List.of(5_000_000_000L, 1),
+                "limits",
+                List.of(Map.of("size", 4_000_000_000L, "kind", "B"), Map.of("size", 1))));
+
+    assertThat(arguments.integers("windows")).containsExactly(5_000_000_000L, 1L);
+    List<ToolArguments> limits = arguments.objects("limits");
+    assertThat(limits).hasSize(2);
+    assertThat(limits.get(0).number("size")).isEqualTo(4_000_000_000L);
+    assertThat(limits.get(0).text("kind")).isEqualTo("B");
+    assertThat(limits.get(1).number("size")).isEqualTo(1);
+    assertThat(limits.get(1).text("kind")).isNull();
+    assertThatThrownBy(() -> limits.get(0).integer("size")).isInstanceOf(ArithmeticException.class);
+
+    ToolArguments none = ToolArguments.validate(LISTS, Map.of());
+    assertThat(none.integers("windows")).isEmpty();
+    assertThat(none.objects("limits")).isEmpty();
+    assertThat(none.provided("limits")).isFalse();
+  }
+
+  @Test
+  void aListIsCheckedAsAWholeAndEntryByEntry() {
+    String count = "windows must be a list of 1 to 3 entries.";
+    assertListRefused("windows", List.of(), "windows", count);
+    assertListRefused("windows", List.of(1, 2, 3, 4), "windows", count);
+    assertListRefused("windows", 5, "windows", count);
+    assertListRefused("windows", Map.of("0", 5), "windows", count);
+    assertListRefused(
+        "windows", List.of(7, 7.0), "windows", "windows must not hold the same number twice.");
+    assertListRefused(
+        "windows",
+        List.of(7, "8"),
+        "windows[1]",
+        "windows[1] must be an integer between 1 and 5000000000.");
+
+    String shape = "limits[1] must be an object with no other members than size, kind.";
+    assertListRefused(
+        "limits", List.of(Map.of("size", 1), Map.of("size", 1, "label", "x")), "limits[1]", shape);
+    assertListRefused("limits", List.of(Map.of("size", 1), "size"), "limits[1]", shape);
+    assertListRefused(
+        "limits", List.of(Map.of("kind", "A")), "limits[0].size", "limits[0].size is required.");
+    assertListRefused(
+        "limits",
+        List.of(Map.of("size", 1, "kind", "C")),
+        "limits[0].kind",
+        "limits[0].kind must be one of: A, B.");
+  }
+
+  @Test
+  void theSchemaOfAListNamesItsLengthAndItsEntries() {
+    assertThat(LISTS.get(0).schema())
+        .containsExactly(
+            Map.entry("type", "array"),
+            Map.entry("minItems", 1),
+            Map.entry("maxItems", 3),
+            Map.entry("items", Map.of("type", "integer", "minimum", 1L, "maximum", 5_000_000_000L)),
+            Map.entry("description", "Numbers."));
+    assertThat(LISTS.get(1).schema())
+        .containsEntry("type", "array")
+        .containsEntry("maxItems", 2)
+        .containsEntry(
+            "items",
+            Map.of(
+                "type",
+                "object",
+                "properties",
+                Map.of(
+                    "size",
+                    LISTS.get(1).members().get(0).schema(),
+                    "kind",
+                    LISTS.get(1).members().get(1).schema()),
+                "required",
+                List.of("size"),
+                "additionalProperties",
+                false));
+  }
+
   @Test
   void theFirstViolationInTheOrderOfTheDeclarationsIsReported() {
     Map<String, Object> sent = new LinkedHashMap<>();
@@ -295,8 +399,8 @@ class ToolArgumentsTest {
     assertThat(DECLARED.get(3).schema())
         .containsExactly(
             Map.entry("type", "integer"),
-            Map.entry("minimum", 1),
-            Map.entry("maximum", 100),
+            Map.entry("minimum", 1L),
+            Map.entry("maximum", 100L),
             Map.entry("default", 20),
             Map.entry("description", "A number."));
     assertThat(DECLARED.get(5).schema())
@@ -333,6 +437,8 @@ class ToolArgumentsTest {
     assertThatThrownBy(() -> ArgumentSpec.choice("window", "5m").defaultValue("1h"))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> ArgumentSpec.timestamp("from").defaultValue("2026-12-25T01:00:00Z"))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> ArgumentSpec.integers("windows", 3, 1, 5).defaultValue(List.of(1)))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> ArgumentSpec.integer("count", 1, 5).pattern("x", "y"))
         .isInstanceOf(IllegalArgumentException.class);

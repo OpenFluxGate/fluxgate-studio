@@ -14,9 +14,12 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-/** Publication errors do not expose or log submitted rules, ACLs, actors or driver details. */
+/**
+ * The answers to publication errors hold no submitted rules, ACLs, actors or driver details. The
+ * log names why the store failed, but no submitted rules, ACLs or actors either.
+ */
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes = PolicyController.class)
+@RestControllerAdvice(assignableTypes = {PolicyController.class, RuleSetStatusController.class})
 public class PolicyExceptionHandler {
   @ExceptionHandler(PolicyApiException.class)
   public ResponseEntity<ErrorResponse> policy(PolicyApiException ex, HttpServletRequest request) {

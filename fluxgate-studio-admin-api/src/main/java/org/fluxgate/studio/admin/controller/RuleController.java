@@ -57,8 +57,15 @@ public class RuleController {
 
   private static final Logger log = LoggerFactory.getLogger(RuleController.class);
 
+  private static final String PREPARED =
+      "True when the change was opened from an address that an AI app or another person prepared."
+          + " It is only noted in the activity log.";
+
   private static final String ROLE_READER = "hasAnyRole('USER', 'ADMIN')";
   private static final String ROLE_WRITER = "hasRole('ADMIN')";
+  private static final String TOO_LARGE =
+      ". The code TOKEN_BUCKET_TOO_LARGE says that services with Redis cannot count a token bucket"
+          + " of the rule";
 
   private final RuleService ruleService;
   private final AuditService auditService;
@@ -142,7 +149,7 @@ public class RuleController {
               + "At most 500 rules per request.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Rules imported successfully"),
-    @ApiResponse(responseCode = "400", description = "Invalid request"),
+    @ApiResponse(responseCode = "400", description = "Invalid request" + TOO_LARGE),
     @ApiResponse(responseCode = "403", description = "Admin role required")
   })
   public ResponseEntity<ImportResultResponse> importRules(
@@ -207,12 +214,14 @@ public class RuleController {
   @Operation(summary = "Create rule", description = "Create a new rate limit rule")
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Rule created successfully"),
-    @ApiResponse(responseCode = "400", description = "Invalid request"),
+    @ApiResponse(responseCode = "400", description = "Invalid request" + TOO_LARGE),
     @ApiResponse(responseCode = "403", description = "Admin role required"),
     @ApiResponse(responseCode = "409", description = "Rule already exists")
   })
   public ResponseEntity<RuleResponse> createRule(
-      @Valid @RequestBody CreateRuleRequest request, Authentication authentication) {
+      @Valid @RequestBody CreateRuleRequest request,
+      @Parameter(description = PREPARED) @RequestParam(defaultValue = "false") boolean prepared,
+      Authentication authentication) {
     log.debug("POST /api/rules - id={}", request.id());
     RuleResponse created = ruleService.createRule(request);
     boolean audited =
@@ -222,7 +231,7 @@ public class RuleController {
             RuleDiff.target(created),
             null,
             RuleDiff.snapshot(created),
-            null);
+            origin(prepared));
     return AuditService.flag(ResponseEntity.status(HttpStatus.CREATED), audited).body(created);
   }
 
@@ -244,7 +253,9 @@ public class RuleController {
               + " 409.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Rule updated successfully"),
-    @ApiResponse(responseCode = "400", description = "Invalid request or missing version"),
+    @ApiResponse(
+        responseCode = "400",
+        description = "Invalid request or missing version" + TOO_LARGE),
     @ApiResponse(responseCode = "403", description = "Admin role required"),
     @ApiResponse(responseCode = "404", description = "Rule not found"),
     @ApiResponse(responseCode = "409", description = "Rule was modified concurrently")
@@ -257,6 +268,7 @@ public class RuleController {
       @Valid @RequestBody UpdateRuleRequest request,
       @RequestParam(required = false) String ruleSetId,
       @RequestParam(required = false) String unassigned,
+      @Parameter(description = PREPARED) @RequestParam(defaultValue = "false") boolean prepared,
       Authentication authentication) {
     log.debug("PUT /api/rules/{} - ifMatch={}", id, ifMatch);
     boolean scoped = scoped(ruleSetId, unassigned);
@@ -275,7 +287,7 @@ public class RuleController {
             RuleDiff.target(updated),
             change.before(),
             change.after(),
-            null);
+            origin(prepared));
     return AuditService.flag(ResponseEntity.ok().eTag(String.valueOf(updated.version())), audited)
         .body(updated);
   }
@@ -342,24 +354,33 @@ public class RuleController {
       summary = "Toggle rule",
       description =
           "Toggle rule enabled/disabled status. Written with the same compare-and-set as PUT, so a"
-              + " concurrent edit is answered with 409 instead of overwriting it.")
+              + " concurrent edit is answered with 409 instead of overwriting it. Send the version"
+              + " that you saw as an If-Match header, so that a rule that somebody else switched"
+              + " meanwhile does not go back.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Rule toggled successfully"),
+    @ApiResponse(responseCode = "400", description = "Rule cannot be switched on" + TOO_LARGE),
     @ApiResponse(responseCode = "403", description = "Admin role required"),
     @ApiResponse(responseCode = "404", description = "Rule not found"),
     @ApiResponse(responseCode = "409", description = "Rule was modified concurrently")
   })
   public ResponseEntity<RuleResponse> toggleRule(
       @Parameter(description = "Rule ID", required = true) @PathVariable String id,
+      @Parameter(description = "Expected rule version, optionally quoted as an ETag")
+          @RequestHeader(value = HttpHeaders.IF_MATCH, required = false)
+          String ifMatch,
       @RequestParam(required = false) String ruleSetId,
       @RequestParam(required = false) String unassigned,
       Authentication authentication) {
-    log.debug("PATCH /api/rules/{}/toggle", id);
+    log.debug("PATCH /api/rules/{}/toggle - ifMatch={}", id, ifMatch);
     boolean scoped = scoped(ruleSetId, unassigned);
+    Long expected = parseIfMatch(ifMatch);
     RuleResponse before =
         scoped ? ruleService.getRuleById(ruleSetId, id) : ruleService.getRuleById(id);
     RuleResponse toggled =
-        scoped ? ruleService.toggleRule(ruleSetId, id) : ruleService.toggleRule(id);
+        scoped
+            ? ruleService.toggleRule(ruleSetId, id, expected)
+            : ruleService.toggleRule(id, expected);
     RuleDiff.Change change = RuleDiff.diff(before, toggled);
     boolean audited =
         auditService.recordChange(
@@ -398,6 +419,11 @@ public class RuleController {
                 "message", "Rules deleted successfully",
                 "ruleSetId", ruleSetId,
                 "deletedCount", count));
+  }
+
+  // The browser says so, which makes it a hint for a reader of the log and no proof.
+  private static Map<String, Object> origin(boolean prepared) {
+    return prepared ? Map.of("prepared", true) : null;
   }
 
   private boolean scoped(String ruleSetId, String unassigned) {

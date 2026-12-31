@@ -17,13 +17,16 @@ Keycloak 26.2 이상이 필요합니다. 26.4.7과 26.8.4에서 테스트했습�
 | 클라이언트 `fluxgate-studio-admin-api` | 토큰의 audience에 들어가 Admin API를 가리킵니다. 이 클라이언트로는 로그인할 수 없습니다 |
 | 클라이언트 스코프 `studio.read` | 사용자가 AI 앱에 허용하는 권한 |
 
-이미 있는 항목은 두 가지만 바꿉니다.
+이미 있는 항목은 많아야 세 가지를 바꿉니다.
 
 - Studio UI가 쓰는 클라이언트 `fluxgate-studio`에 `studio-admin-api-audience` 매퍼를 추가합니다. 이 매퍼가 있어야 Admin API가
   토큰의 audience를 검사할 수 있습니다.
 - 클라이언트 스코프 `offline_access`를 realm의 공개 메타데이터에서 숨깁니다. 이 스코프가 보이면 AI 앱이 함께 요청할 수
   있는데, 클라이언트 `fluxgate-mcp-client`에는 이 스코프가 없어서 Keycloak이 `invalid_scope` 오류로 로그인을 거절합니다.
   `STUDIO_MCP_HIDE_OFFLINE_ACCESS=false`로 지정하면 숨기지 않지만, 그런 앱은 로그인할 수 없습니다.
+- `STUDIO_CONSOLE_URL`을 지정하면 클라이언트 `fluxgate-studio`가 로그인 뒤 그 주소로도 돌아갈 수 있게 합니다. 이미 허용된
+  주소는 그대로 둡니다. Compose 스택에서는 Studio의 주소가 기본 스택과 달라서 필요합니다. 지정하지 않으면 주소를 건드리지
+  않습니다.
 
 MCP 서버용 토큰은 항상 RS256으로 서명됩니다. MCP 서버가 다른 알고리즘을 받지 않기 때문입니다. realm에 쓸 수 있는 RS256용 RSA
 키가 없으면 AI 앱에서 처음 로그인할 때 Keycloak이 `fallback-RS256`이라는 키를 추가합니다. 다른 클라이언트의 서명 알고리즘은
@@ -121,6 +124,7 @@ docker compose -f docker-compose.yml -f docker-compose.mcp.yml run --rm --no-dep
 | `KEYCLOAK_REALM` | `fluxgate` | Studio의 realm |
 | `KEYCLOAK_ADMIN_REALM` | `master` | 관리자가 속한 realm |
 | `STUDIO_UI_CLIENT_ID` | `fluxgate-studio` | Studio UI의 클라이언트 |
+| `STUDIO_CONSOLE_URL` | 없음 | Studio UI의 클라이언트가 추가로 허용할 Studio UI의 주소. 예를 들어 `https://studio.example.com`이고 끝에 슬래시가 없습니다 |
 | `STUDIO_MCP_HIDE_OFFLINE_ACCESS` | `true` | `false`면 클라이언트 스코프 `offline_access`를 그대로 둡니다 |
 | `KEYCLOAK_WAIT_SECONDS` | `120` | Keycloak을 기다리는 시간 |
 | `CHECK_CLIENT_ROLES` | `true` | `false`면 `fluxgate-studio-mcp`의 설정에서 클라이언트 역할을 찾는 단계를 건너뜁니다. 클라이언트가 많은 realm에서는 이 단계가 오래 걸립니다. 예시 토큰은 그대로 검사합니다 |

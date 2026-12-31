@@ -2,13 +2,14 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { fetchLiveTraffic } from '@/lib/api';
+import { type ApiLiveTraffic } from '@/lib/api';
 import { formatBucket, formatPercent } from '@/lib/format';
 import { type MessageKey } from '@/lib/i18n';
 import { breaches, rateOf } from '@/lib/liveFeed';
 import { liveTrafficFeed } from '@/lib/liveTrafficFeed';
 import { useTheme } from '@/modules/admin';
 
+import { Badge } from '../controls';
 import { useI18n } from '../I18nProvider';
 import { Panel, type PanelState } from '../ui';
 import { useLive, useNow } from '../useLive';
@@ -94,15 +95,20 @@ function Segment<T extends string>({
 export function LiveTraffic({
   motion,
   onMotion,
+  sample,
+  fetchLive,
 }: {
   motion: Motion;
   onMotion: (motion: Motion) => void;
+  /** True while the page shows invented traffic. */
+  sample: boolean;
+  fetchLive: () => Promise<ApiLiveTraffic>;
 }) {
   const { t, locale } = useI18n();
   const { resolved } = useTheme();
   const now = useNow();
   const [grouping, setGrouping] = useState<'set' | 'client'>('client');
-  const live = useLive('live:traffic', fetchLiveTraffic, LIVE_POLL);
+  const live = useLive(sample ? 'sample:live' : 'live:traffic', fetchLive, LIVE_POLL);
   const feed = useMemo(() => liveTrafficFeed(live.data, grouping), [live.data, grouping]);
 
   const labels: EngineLabels = useMemo(
@@ -196,10 +202,16 @@ export function LiveTraffic({
       <div className={styles.bar}>
         <h2 id="row-live" className="text-fg flex h-8 items-center text-sm font-semibold">
           {t('live.title')}
-          <span className={styles.chip}>
-            <i aria-hidden />
-            {t('live.badge')}
-          </span>
+          {sample ? (
+            <span className="ml-2 font-normal">
+              <Badge tone="warn">{t('sample.badge')}</Badge>
+            </span>
+          ) : (
+            <span className={styles.chip}>
+              <i aria-hidden />
+              {t('live.badge')}
+            </span>
+          )}
         </h2>
         <div className={styles.tools}>
           <span className={styles.label}>{t('live.groupBy')}</span>

@@ -1,7 +1,9 @@
 package org.fluxgate.studio.admin.repository;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import org.fluxgate.core.config.RateLimitRule;
@@ -97,8 +99,30 @@ public class DelegatingStudioRuleRepository implements StudioRuleRepository {
         || RuleVersions.versionOf(stored.get()) != expectedVersion) {
       return false;
     }
-    ruleRepository.save(rule);
+    ruleRepository.save(withKeptFields(rule, stored.get()));
     return true;
+  }
+
+  /**
+   * The SPI replaces a whole rule. Studio does not edit the priority and the matcher, and a request
+   * can leave attributes out. Without the stored values they would be lost without a word.
+   */
+  private static RateLimitRule withKeptFields(RateLimitRule rule, RateLimitRule stored) {
+    Map<String, Object> attributes = new HashMap<>(stored.getAttributes());
+    attributes.putAll(rule.getAttributes());
+    RateLimitRule.Builder builder =
+        RateLimitRule.builder(rule.getId())
+            .name(rule.getName())
+            .enabled(rule.isEnabled())
+            .scope(rule.getScope())
+            .keyStrategyId(rule.getKeyStrategyId())
+            .onLimitExceedPolicy(rule.getOnLimitExceedPolicy())
+            .ruleSetId(rule.getRuleSetIdOrNull())
+            .attributes(attributes)
+            .priority(stored.getPriority())
+            .matcher(stored.getMatcher());
+    rule.getBands().forEach(builder::addBand);
+    return builder.build();
   }
 
   private List<RateLimitRule> findRules(String ruleSetId) {
