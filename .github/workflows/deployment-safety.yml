@@ -8,6 +8,7 @@ on:
       - 'deploy/candidate/**'
       - 'deploy/compatibility/**'
       - 'docker-compose*.yml'
+      - 'docker/*.yml'
       - '**/pom.xml'
       - 'fluxgate-studio-ui-nextjs/package*.json'
       - 'CHANGELOG.md'

@@ -102,6 +102,14 @@ docker compose up --build
 Swagger는 `http://localhost:8090/swagger-ui.html`, Keycloak 관리는 `http://keycloak:8080/admin`입니다.
 3000·8080·8090·18080·27017·6379 포트가 비어 있어야 합니다.
 
+이 스택의 비밀번호는 누구나 볼 수 있으므로, 포트는 스택을 실행한 컴퓨터에서만 접속할 수 있습니다. Linux에서 Docker Engine이
+28보다 낮으면 같은 로컬 네트워크의 다른 컴퓨터도 여전히 접속할 수 있습니다. 다른 컴퓨터에서 콘솔을 쓰려면 SSH 포트
+포워딩으로 3000번과 8080번 포트를 연결하고, 그 컴퓨터의 hosts 파일에도 `127.0.0.1 keycloak`을 추가합니다. 다른 컨테이너의
+서비스는 이 스택의 네트워크에 연결한 뒤 `fluxgate-mongo:27017`과 `fluxgate-redis:6379`를 씁니다.
+
+다른 프로그램이 이미 포트를 쓰고 있어도 Docker가 스택을 시작할 때가 있습니다. `http://localhost:3000`에 다른 프로그램이
+나오면 그 프로그램을 끕니다.
+
 고정된 Git 소스 대신 짝이 맞는 로컬 core checkout을 사용하려면:
 
 ```bash
