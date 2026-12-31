@@ -46,8 +46,8 @@ beforeEach(() => {
 describe('guide for AI apps', () => {
   it('shows every command in order with the address of the installation', () => {
     const html = render({ state: 'ready', url });
-    const shown = [...html.matchAll(/<code id="[^"]*"[^>]*>(.*?)<\/code>/g)].map(([, text]) =>
-      text.replace(/<[^>]*>/g, '')
+    const shown = [...html.matchAll(/<code id="[^"]*"[^>]*>(.*?)<\/code>/g)].map(([, code]) =>
+      [...code.matchAll(/(?:^|>)([^<]+)/g)].map(([, words]) => words).join('')
     );
     const { add, signIn, list, signOut, remove } = appCommands('claude', url);
     expect(add).toContain(url);

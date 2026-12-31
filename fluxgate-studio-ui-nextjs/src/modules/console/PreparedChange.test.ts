@@ -93,7 +93,7 @@ const show = (kind: PreparedKind, rules: Rule[] | null = [rule], changes: Prepar
 
 const buttons = (html: string) =>
   [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(([, attributes, content]) => [
-    content.replace(/<[^>]*>/g, ''),
+    [...content.matchAll(/(?:^|>)([^<]+)/g)].map(([, words]) => words).join(''),
     attributes.includes('aria-disabled="true"') ? 'waits' : 'ready',
   ]);
 
