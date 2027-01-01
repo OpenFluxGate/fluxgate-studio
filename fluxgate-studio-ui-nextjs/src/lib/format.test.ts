@@ -26,6 +26,17 @@ describe('format', () => {
     expect(formatPercent(0)).toBe('0.0%');
     expect(formatCount(61634)).toBe('61,634');
   });
+
+  it('rounds half of the last digit up for every share of two counts', () => {
+    expect(formatPercent(3 / 16)).toBe('18.8%');
+    expect(formatPercent(23 / 80)).toBe('28.8%');
+    expect(formatPercent(0.6 / 3.2)).toBe('18.8%');
+    for (let total = 1; total <= 400; total++)
+      for (let rejected = 0; rejected <= total; rejected++) {
+        const tenths = Math.floor((2000 * rejected + total) / (2 * total));
+        expect(formatPercent(rejected / total)).toBe(`${Math.floor(tenths / 10)}.${tenths % 10}%`);
+      }
+  });
 });
 
 describe('time formatting for panels', () => {

@@ -5,6 +5,7 @@
  * arrows, needles and bars, and redraws a still frame when motion is off, reduced, hidden or off
  * screen. The engine never sees raw identifiers, only the labels the feed already carries.
  */
+import { rounded } from '@/lib/format';
 import {
   arrowScale,
   type LiveFeed,
@@ -362,7 +363,9 @@ export class LiveEngine {
     for (const [key, renderer] of this.renderers) {
       if (kind && key !== kind) continue;
       renderer.resize();
-      if (!this.running) renderer.still();
+      // A new size empties the canvas, so it is drawn at once, also while the panels move.
+      if (this.running) renderer.frame(0);
+      else renderer.still();
     }
   }
 
@@ -1254,6 +1257,7 @@ interface Dial {
   value: number | null;
   v: number;
   vel: number;
+  shown: number;
   digits: number;
   sub: string;
   hot: boolean;
@@ -1271,7 +1275,7 @@ class Gauges extends Base {
     const sum = total.allowed + total.rejected;
     const hottest = engine.hottest(Date.now());
     const max = niceMax(Math.max(engine.peak, sum) * 1.15);
-    const next: Omit<Dial, 'v' | 'vel'>[] = [
+    const next: Omit<Dial, 'v' | 'vel' | 'shown'>[] = [
       {
         label: labels.throughput,
         unit: labels.requestsPerSecond,
@@ -1308,7 +1312,12 @@ class Gauges extends Base {
     ];
     this.dials = next.map((dial, index) => {
       const previous = this.dials[index];
-      return { ...dial, v: previous?.v ?? 0, vel: previous?.vel ?? 0 };
+      return {
+        ...dial,
+        v: previous?.v ?? 0,
+        vel: previous?.vel ?? 0,
+        shown: previous?.shown ?? 0,
+      };
     });
   }
 
@@ -1339,7 +1348,7 @@ class Gauges extends Base {
     const fg = engine.color('--c-fg');
     const muted = engine.color('--c-muted');
     const angle = (value: number) => a0 + sweep * Math.max(0, Math.min(1, value / d.max));
-    const over = d.red !== null && d.value !== null && d.v >= d.red;
+    const over = d.red !== null && d.value !== null && d.value >= d.red;
     ctx.lineCap = 'butt';
     this.arc(
       cx,
@@ -1410,24 +1419,27 @@ class Gauges extends Base {
     ctx.lineWidth = 2;
     ctx.stroke();
     const size = Math.round(Math.max(16, R * 0.26));
+    // The needle never points straight down, so the number stands there and below the marks of the
+    // scale. A small dial has room for it only below the ring.
+    const line = cy + R * (R < 60 ? 1 : 0.76);
     text(
       ctx,
-      d.value === null ? '–' : d.v.toFixed(d.digits),
+      d.value === null ? '–' : rounded(d.shown, d.digits),
       cx,
-      cy + R * 0.42,
+      line,
       this.font(size, 650),
       over ? red : fg,
       'center'
     );
-    text(ctx, d.unit, cx, cy + R * 0.42 + 13, this.font(10.5), muted, 'center');
-    text(ctx, d.label, cx, cy + R * 0.42 + 30, this.font(11.5, 600), fg, 'center');
+    text(ctx, d.unit, cx, line + 13, this.font(10.5), muted, 'center');
+    text(ctx, d.label, cx, line + 30, this.font(11.5, 600), fg, 'center');
     if (d.sub) {
       ctx.font = `10.5px ${MONO}`;
       text(
         ctx,
         clip(ctx, d.sub, R * 2.2),
         cx,
-        cy + R * 0.42 + 44,
+        line + 44,
         `10.5px ${MONO}`,
         d.hot ? red : muted,
         'center'
@@ -1451,6 +1463,10 @@ class Gauges extends Base {
       const acc = (goal - d.v) * 38 - d.vel * 7.5;
       d.vel += acc * dt;
       d.v = Math.max(0, Math.min(d.max * 1.04, d.v + d.vel * dt));
+      // The needle swings and stops at the end of its scale. The number goes straight to the value
+      // and takes the last small step at once, or it would be rounded from just below it.
+      const rest = goal - d.shown;
+      d.shown = Math.abs(rest) < 0.001 ? goal : d.shown + rest * Math.min(1, dt * 9);
     }
     this.draw(true);
   }
@@ -1460,6 +1476,7 @@ class Gauges extends Base {
     for (const d of this.dials) {
       d.v = d.value ?? 0;
       d.vel = 0;
+      d.shown = d.v;
     }
     this.draw(false);
   }

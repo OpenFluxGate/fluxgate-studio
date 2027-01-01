@@ -5,6 +5,13 @@
 - Open the ports of the local stack for one computer only. `docker-compose.yml` opened the console, the Admin API, Keycloak, MongoDB and Redis to the whole network. The passwords of that stack are published in this repository, and its Redis asks for none. `docker/key-cloak.yml` opened its Keycloak in the same way. Every port now answers only on `127.0.0.1`, as the port of the MCP server already did. To change a stack that you already have, run the same `docker compose up` command again in the same folder. Its data stays.
   - A service on another computer no longer reaches the databases of this stack. On Linux, neither does a container outside the stack. It can join the network of the stack instead. The README says how to use the console from another computer.
   - In an earlier release, write `127.0.0.1:` in front of each port in the two files yourself.
+- Show the real rejection rate on the live gauge of the overview. Its needle ends at 20%, and since 0.6.0 the number under it ended there too. With half of the requests rejected it said 20.8% for as long as the animation ran. The needle still stops at the end of its scale, and the number now shows the real rate. The numbers of all three gauges also go straight to their value and no longer run past it first.
+  - A value exactly on the red line, such as 5% rejected, changed between red and the normal color for about eight seconds and could stay in the wrong one. The color now follows the value and not the swinging needle.
+  - The marks of the throughput gauge were rounded, so a small scale read 0, 1, 3, 4, 5. Every mark now names the number that stands there. For that the scale ends at 4, 8, 20, 40, 80, 200 and so on, so the needle can stand elsewhere for the same traffic.
+  - The needle crossed the number when it stood at the end of its scale, on phones also the scale itself lay over it. The number now stands where the needle never points.
+  - Half of the last digit now goes up in every share. 23 rejected of 80 requests read 28.7% and now read 28.8%.
+  - The moving panels were empty while the window changed its size. They are now drawn again at once.
+- Call the peak mark of the live bars a thin line. The legend said "white mark", but the mark is dark in the light theme.
 
 ## 0.7.1
 

@@ -125,7 +125,13 @@ describe('live feed', () => {
     expect(arrowScale(30, 36)).toBe(1);
     expect(arrowScale(100, 36)).toBe(5);
     expect(arrowScale(4000, 36)).toBe(200);
-    expect(niceMax(3)).toBe(5);
+    expect(niceMax(3)).toBe(4);
     expect(niceMax(130)).toBe(200);
+    // A dial names every quarter of its scale.
+    for (const value of [0, 4, 4.1, 8, 8.1, 10, 20, 21, 41, 81, 100, 450, 1100, 7300]) {
+      const max = niceMax(value);
+      expect(max).toBeGreaterThanOrEqual(value);
+      expect(Number.isInteger(max / 4)).toBe(true);
+    }
   });
 });

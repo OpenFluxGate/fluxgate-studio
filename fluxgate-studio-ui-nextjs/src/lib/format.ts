@@ -8,8 +8,14 @@ export function formatAgo(timestamp: number, now: number, locale: Locale): strin
   return translate(locale, 'ago.days', { n: Math.floor(seconds / 86400) });
 }
 
+/** Rounds as on paper. A half goes up, also when the computer keeps it a hair too low. */
+export function rounded(value: number, digits: number): string {
+  const scale = 10 ** digits;
+  return (Math.round(value * scale + 1e-9) / scale).toFixed(digits);
+}
+
 export function formatPercent(rate: number): string {
-  return `${(rate * 100).toFixed(1)}%`;
+  return `${rounded(rate * 100, 1)}%`;
 }
 
 export function formatCount(value: number): string {
