@@ -218,10 +218,10 @@ export function peakRate(feed: LiveFeed | null): number {
   return peak;
 }
 
-/** Round dial maximum above a value, 1, 2 or 5 times a power of ten. */
+/** Round dial maximum above a value. The dial names every quarter of it, so each is a whole number. */
 export function niceMax(value: number): number {
-  if (value <= 5) return 5;
+  if (value <= 4) return 4;
   const power = Math.pow(10, Math.floor(Math.log10(value)));
   const mantissa = value / power;
-  return (mantissa <= 2 ? 2 : mantissa <= 5 ? 5 : 10) * power;
+  return (mantissa <= 2 ? 2 : mantissa <= 4 ? 4 : mantissa <= 8 ? 8 : 20) * power;
 }
