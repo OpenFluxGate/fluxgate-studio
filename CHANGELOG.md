@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Open the ports of the local stack for one computer only. `docker-compose.yml` opened the console, the Admin API, Keycloak, MongoDB and Redis to the whole network. The passwords of that stack are published in this repository, and its Redis asks for none. `docker/key-cloak.yml` opened its Keycloak in the same way. Every port now answers only on `127.0.0.1`, as the port of the MCP server already did. To change a stack that you already have, run the same `docker compose up` command again in the same folder. Its data stays.
+  - A service on another computer no longer reaches the databases of this stack. On Linux, neither does a container outside the stack. It can join the network of the stack instead. The README says how to use the console from another computer.
+  - In an earlier release, write `127.0.0.1:` in front of each port in the two files yourself.
+
 ## 0.7.1
 
 Studio 0.7.1 is built on FluxGate core 0.7.0, like 0.7.0. Install the Admin API and UI as a matching pair. When you use the MCP server, update the Admin API first, then the UI, then the MCP server.

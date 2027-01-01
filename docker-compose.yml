@@ -16,6 +16,9 @@
 # Everything here is a development stack: the credentials below come from the dev realm template in
 # docker/fluxgate-realm.json and must never be reused outside a laptop. For production, start from
 # fluxgate-studio-admin-api/src/main/resources/application-prod.yml and inject real secrets.
+#
+# Only this machine can reach the ports, because everybody can look these credentials up. Docker opens a port
+# without the address in front of it to the whole network.
 
 services:
   keycloak:
@@ -28,8 +31,8 @@ services:
     ports:
       # 8080 is the address both the browser (via the /etc/hosts entry) and the other containers
       # use; 18080 keeps the port of the standalone docker/key-cloak.yml available as well.
-      - '8080:8080'
-      - '18080:8080'
+      - '127.0.0.1:8080:8080'
+      - '127.0.0.1:18080:8080'
     volumes:
       - ./docker/fluxgate-realm.json:/opt/keycloak/data/import/fluxgate-realm.json:ro
       - keycloak_data:/opt/keycloak/data
@@ -55,7 +58,7 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: fluxgate123
       MONGO_INITDB_DATABASE: fluxgate
     ports:
-      - '27017:27017'
+      - '127.0.0.1:27017:27017'
     volumes:
       - mongo_data:/data/db
     healthcheck:
@@ -69,7 +72,7 @@ services:
     container_name: fluxgate-redis
     command: ['redis-server', '--appendonly', 'yes']
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     volumes:
       - redis_data:/data
     healthcheck:
@@ -107,7 +110,7 @@ services:
       FLUXGATE_CONTROL_SECRET: ${FLUXGATE_CONTROL_SECRET:-local-dev-notifier-secret-change-me}
       STUDIO_CHECK_REDIS_LIMITS: ${STUDIO_CHECK_REDIS_LIMITS:-true}
     ports:
-      - '8090:8090'
+      - '127.0.0.1:8090:8090'
     healthcheck:
       test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8090/actuator/health | grep -q UP']
       interval: 10s
@@ -132,7 +135,7 @@ services:
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-fluxgate-studio}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-fluxgate-studio-secret}
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
 
 volumes:
   keycloak_data:

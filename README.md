@@ -103,6 +103,15 @@ Open `http://localhost:3000` and sign in with `admin/admin` (full access) or `us
 Swagger is at `http://localhost:8090/swagger-ui.html`, and Keycloak administration is at
 `http://keycloak:8080/admin`. Ports 3000, 8080, 8090, 18080, 27017 and 6379 must be available.
 
+Only the computer that runs the stack can reach these ports, because everybody can look up its passwords. With a
+Docker Engine older than 28 on Linux, other computers in the same local network can still get in. To use the console
+from another computer, forward the ports 3000 and 8080 over SSH and add `127.0.0.1 keycloak` to the hosts file there
+as well. A service in another container joins the network of the stack and uses `fluxgate-mongo:27017` and
+`fluxgate-redis:6379`.
+
+Docker can start the stack although another program already uses one of the ports. When `http://localhost:3000` shows
+another program, stop that program.
+
 To build against your own matching core checkout instead of the pinned Git source:
 
 ```bash
